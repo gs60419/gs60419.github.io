@@ -113,6 +113,9 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #dreamPanel output{float:right;color:#c4b4ff;font:14px monospace}
 #dreamPanel input{width:100%;height:24px;cursor:pointer;accent-color:#baa3ff;margin:10px 0 3px}
 #dreamPanel small{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.08em}
+#splitControl{margin-top:14px;border-top:1px solid #bacaff2b;padding-top:12px}
+#splitControl small span:first-child{color:#ff99ad}
+#splitControl small span:last-child{color:#83cfff}
 #weather{border:0;border-top:1px solid #bacaff2b;margin:14px 0 0;padding:13px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 #weather strong{width:100%;margin-bottom:4px}
 #weatherState{color:#82e5ee!important;font:12px system-ui!important}
@@ -230,6 +233,11 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <output id="dreamValue" for="dream"></output><strong>夢核濃度</strong>
 <input id="dream" aria-label="夢核濃度" type="range" min="0" max="100" value="35">
 <small><span>原景</span><span>深層夢境</span></small>
+<div id="splitControl">
+<output id="splitValue" for="splitFX"></output><strong>紅藍重影</strong>
+<input id="splitFX" aria-label="紅藍重影" type="range" min="0" max="100" value="0">
+<small><span>← 紅影</span><span>藍影 →</span></small>
+</div>
 <div id="weather" role="group" aria-label="天氣">
 <strong><output id="weatherState"></output>天氣</strong>
 <button data-sky="auto">自動</button><button data-sky="clear">晴夜</button><button data-sky="fog">薄霧</button><button data-sky="rain">小雨</button><button data-sky="storm">大雨</button>
@@ -1762,14 +1770,53 @@ function glow(g,x,y,r,col,alpha=1,ry=r){
 }
 function line(x,y,u,v,w,col){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
 function poly(col,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fillStyle=col;c.fill()}
-let dream=0,deepDream=0,fx;
+let dream=0,deepDream=0,fx,colorSplit=0,splitBuffer;
+function tuneSplit(){
+ const value=$('splitFX').valueAsNumber;
+ colorSplit=value/100;
+ $('splitValue').textContent=value?value+'%':'關閉';
+ $('splitFX').setAttribute('aria-valuetext',$('splitValue').textContent);
+ if(!value)splitBuffer=null
+}
+try{$('splitFX').value=localStorage.getItem('nightDrive.colorSplit')||'0'}catch{}
+tuneSplit();
+$('splitFX').oninput=()=>{
+ tuneSplit();tuneDream();
+ try{localStorage.setItem('nightDrive.colorSplit',$('splitFX').value)}catch{}
+};
+function splitLens(){
+ const scale=min(1,1440/max(W,H)),w=Math.ceil(W*scale),h=Math.ceil(H*scale);
+ if(!splitBuffer||splitBuffer.w!==w||splitBuffer.h!==h){
+  splitBuffer={w,h,source:surface(w,h),layer:surface(w,h)}
+ }
+ const {source,layer}=splitBuffer;
+ source.drawImage(c.canvas,0,0,w,h);
+ const shift=colorSplit*min(36,W*.021,H*.036);
+ // Keep the original exposure, then mix in displaced colour channels.
+ // Weights sum to white on uniform surfaces, even on the glass road.
+ c.save();c.globalAlpha=.61*Math.sqrt(colorSplit);
+ c.globalCompositeOperation='multiply';
+ rect(c,0,0,W,H,'#003000');
+ c.globalCompositeOperation='lighter';
+ for(const [offset,tint] of [[-shift,'#ff3020'],[shift,'#007fdf']]){
+  layer.drawImage(source.canvas,0,0);
+  layer.globalCompositeOperation='multiply';
+  rect(layer,0,0,w,h,tint);
+  layer.globalCompositeOperation='source-over';
+  c.drawImage(layer.canvas,offset,0,W,H);
+  // Continue the outermost column instead of leaving a dark edge.
+  const edge=offset<0?W-shift:0;
+  c.drawImage(layer.canvas,offset<0?w-1:0,0,1,h,edge,0,shift,H)
+ }
+ c.restore()
+}
 function tuneDream(){
  const value=$('dream').valueAsNumber;
  dream=value/100;
  deepDream=ease((dream-.35)/.65);
  $('dreamValue').textContent=value+'%';
  $('dream').setAttribute('aria-valuetext',value+'%');
- $('dreamMenu').classList.toggle('active',value>0)
+ $('dreamMenu').classList.toggle('active',value>0||colorSplit>0)
 }
 try{const value=localStorage.getItem('nightDrive.dream');if(value!==null)$('dream').value=value}catch{}
 tuneDream();
@@ -3904,7 +3951,7 @@ for(const id of ['motionFX','shakeFX']){
 }
 $('normalRide').onclick=()=>setRide(false);
 $('freeRide').onclick=()=>setRide(true);
-$('dreamMenu').title='行駛模式、天氣與夢核濃度';
+$('dreamMenu').title='行駛模式、天氣、夢核與紅藍重影';
 $('dreamMenu').setAttribute('aria-label',$('dreamMenu').title);
 reducedMotion.addEventListener('change',refreshRide);refreshRide();
 const laneWidth=3.56,changeTime=1,signalLead=1.2;
@@ -5316,6 +5363,7 @@ function frame(){
  edgeTrails();
  if(dream)dreamLens();
  if(rainfall>.001)windscreen(shelter);
+ if(colorSplit)splitLens();
  dash();$('distance').textContent=(dist/1000).toFixed(2)+' km';
  // Six different wraps can be visible alongside billboards and vehicles.
  // Evict only after every object has had a chance to request its image.
