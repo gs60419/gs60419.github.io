@@ -56,6 +56,27 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
  .player{padding:0 4%}.player button svg,.player label svg,.logo{display:none}.lamps{padding:1.5vh 1vw;gap:7px}i{width:9px}
  #exitChoice{font-size:10px}#percent{display:none}
 }
+.petDock{display:none}
+@media(orientation:landscape) and (min-width:900px){
+ .companion{left:81.3%;width:16%}
+ .lamps{gap:min(1.28vw,26px);padding-inline:1.85vw}
+ .petDock{
+  display:block;position:absolute;left:95.5%;top:calc(100% - 6.4vh);
+  transform:translate(-50%,-50%);width:min(7.6vw,182px);height:min(4.6vh,2.2vw,49px);
+  border-radius:50%;background:linear-gradient(#455267,#101924 35%,#080e19 72%,#62758a);
+  box-shadow:0 -2px 3px #01040a,0 3px 5px #0009,0 1px 0 #91afc2;
+ }
+ .petDock::before,.petDock::after{content:"";position:absolute;border-radius:50%}
+ .petDock::before{
+  inset:8% 3% 10%;background:radial-gradient(ellipse 52% 52% at 50% 92%,#1c2c3b,#0d1825 81%,#040910 85%,#010409);
+  box-shadow:inset 0 3px 6px #000,0 1px 1px #697e91
+ }
+ .petDock::after{inset:3% 10% 42%;border-top:1px solid #74ecdc99}
+}
+@media(orientation:landscape) and (min-width:900px) and (max-width:1050px){
+ .companion{left:82%}
+ .lamps{gap:1.1vw;padding-inline:1.5vw}
+}
 @media(orientation:portrait){
  :root{--screen:clamp(148px,22vh,244px);--strip:clamp(36px,5.5vh,54px)}
  #console{width:min(96vw,610px);bottom:1vh;grid-template-columns:42% 58%}
@@ -256,6 +277,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </nav></div>
 <section class="companion"><div class="logo">夜駛<small>NEON DRIFT</small></div><div class="lamps"><i style="color:#9985ff"></i><i style="color:#4dffe1"></i><i style="color:#ffdf99"></i><i style="color:#ff906e"></i><i style="color:#ff5485"></i></div><div class="hint" id="mood">陪你夜駛</div></section>
+<div class="petDock" aria-hidden="true"></div>
 </footer><div id="tip" role="status"></div>
 <script>
 'use strict';
