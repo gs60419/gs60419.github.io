@@ -112,14 +112,21 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petKitStatus:empty{display:none}
 #petSample{display:flex;align-items:center;gap:10px;padding:4px 8px;margin-bottom:8px;color:#9effe6;background:#101627;border-radius:8px}
 #petSample img{width:36px;height:48px}
-#seatPet{position:absolute;bottom:38%;left:0;width:100%;height:min(22vh,11.5vw,275px);object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;filter:drop-shadow(0 3px 3px #0009)}
+#petTouch{position:absolute;bottom:38%;left:0;width:100%;height:min(22vh,11.5vw,275px);background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#petTouch[hidden]{display:none}
+#petPose,#seatPet{display:block;width:100%;height:100%;pointer-events:none;transform-origin:50% 100%}
+#seatPet{object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 3px 3px #0009)}
+#petBubble{position:absolute;right:5%;bottom:105%;width:max-content;pointer-events:none;color:var(--mood);background:#0b1428f5;border:1px solid currentColor;border-radius:14px;padding:5px 12px;box-shadow:0 3px 12px #01051566;font:bold clamp(13px,1vw,18px)/1.4 system-ui;white-space:nowrap}
+#petBubble:empty{display:none}
+#petBubble::after{content:"";position:absolute;right:26%;bottom:-5px;width:8px;height:8px;transform:rotate(45deg);background:#0b1428;border:solid currentColor;border-width:0 1px 1px 0}
+@media(hover:hover){#petTouch:hover #seatPet{filter:drop-shadow(0 0 5px #79ffe08f)}}
 @media(max-width:899px),(orientation:portrait){
  .petDock.occupied{display:block;position:absolute;bottom:calc(100% + 3vh);right:2vw;width:min(11vw,15vh);height:1vh}
- #seatPet{height:min(18vh,16vw)}
+ #petTouch{height:min(18vh,16vw)}
 }
 @media(orientation:portrait){
  .petDock.occupied{bottom:calc(100% + 13vh);width:18vw}
- #seatPet{height:24vw}
+ #petTouch{height:24vw}
 }
 #ads label{position:relative;flex:1;padding:0 8px;font-size:13px;height:36px;margin:0}
 #ads input{position:absolute;width:1px;opacity:0}
@@ -415,7 +422,10 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button style="--lamp:#ff906e" popovertarget="dreamPanel" data-page="drive" title="行駛模式與動態效果"><i></i><span>行駛</span></button>
 <button style="--lamp:#ff5485" popovertarget="ads" title="圖庫與桌寵"><i></i><span>圖庫</span></button>
 </div><div class="hint" id="mood">陪你夜駛</div></section>
-<div class="petDock" aria-hidden="true"><img id="seatPet" hidden alt=""></div>
+<div class="petDock"><button id="petTouch" hidden aria-label="摸摸副駕駛桌寵" title="摸摸我">
+<span id="petPose"><img id="seatPet" draggable="false" alt=""></span>
+<span id="petBubble" role="status" aria-live="polite"></span>
+</button></div>
 </footer><div id="tip" role="status"></div>
 <script>
 'use strict';
@@ -1875,7 +1885,7 @@ function steer(d){
  if(!traffic.some(a=>a.gap<13&&(abs(lateral(a)-next*laneWidth)<2.55||a.phase<1&&occupies(a,next))))lane=next
 }
 onkeydown=e=>{
- if(e.target.closest?.('.lamps')&&['Space','Enter'].includes(e.code))return;
+ if(e.target.closest?.('.lamps,#petTouch')&&['Space','Enter'].includes(e.code))return;
  if(e.target.closest?.('#ads,#dreamPanel,#playlist,#scenes')||$('ads').offsetWidth||$('dreamPanel').offsetWidth||$('playlist').offsetWidth||$('scenes').offsetWidth)return;
  if((e.target===$('volume')||e.target===$('seek'))&&e.code.startsWith('Arrow'))return;
  if(e.repeat)return;
@@ -2480,6 +2490,42 @@ $('petGuide').onclick=()=>{
  })
 };
 const pet=$('seatPet'),petMotion=$('petMotion');
+const petTouch=$('petTouch'),petBubble=$('petBubble'),petPose=$('petPose');
+let pats=0,lastPat=-Infinity,patTimer;
+function clearPat(){
+ clearTimeout(patTimer);
+ pats=0;lastPat=-Infinity;petBubble.textContent='';
+ for(const el of [petBubble,petPose])for(const anim of el.getAnimations())anim.cancel()
+}
+petTouch.onclick=e=>{
+ if(!petURL)return;
+ if(e.detail)petTouch.blur();
+ const now=performance.now();
+ pats=now-lastPat<820?pats+1:1;lastPat=now;
+ const reactions=[
+  [running?'(｡•ᴗ•｡) ♫':'(｡•ᴗ•｡) ♡','#ffabc9',-5,7],
+  ['(≧▽≦) ♥','#ffdf98',6,12],
+  ['(⁄ ⁄•⁄ω⁄•⁄ ⁄)','#ff9db6',-8,3],
+  ['Σ(°△°) !','#9cfff2',4,14],
+  ['( ˘•ω•˘ )','#ff9a73',-4,1]
+ ];
+ const [face,tint,tilt,jump]=reactions[min(pats,5)-1];
+ petBubble.textContent=face;petBubble.style.setProperty('--mood',tint);
+ clearTimeout(patTimer);
+ patTimer=setTimeout(clearPat,1550);
+ if(reducedMotion.matches)return;
+ // A separate wrapper keeps the beat and cornering transforms intact.
+ for(const el of [petPose,petBubble])for(const anim of el.getAnimations())anim.cancel();
+ petPose.animate([
+  {transform:'none'},
+  {transform:'scale(1.05,.91)',offset:.14},
+  {transform:'translateY(-'+jump+'%) rotate('+tilt+'deg)',offset:.41},
+  {transform:'rotate('+(-tilt*.45)+'deg)',offset:.72},
+  {transform:'none'}
+ ],{duration:520,easing:'ease-out'});
+ petBubble.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,offset:.1,transform:'none'},{opacity:1,offset:.82},{opacity:0,transform:'translateY(-6px)'}],{duration:1550,fill:'forwards'})
+};
+reducedMotion.addEventListener('change',clearPat);
 const petDance=$('petDance');
 let petNod=0,petSway=0;
 function dancePet(beat,age,duration){
@@ -2532,8 +2578,8 @@ function selectPetMode(mode,persist=true){
  petURL=petMode==='custom'?customPetURL:petMode==='cat'?$('petSample').href:'';
  resetPetPose();
  if(petURL)pet.src=petURL;else pet.removeAttribute('src');
- pet.hidden=!petURL;
- pet.parentElement.classList.toggle('occupied',!!petURL);
+ clearPat();petTouch.hidden=!petURL;
+ petTouch.parentElement.classList.toggle('occupied',!!petURL);
  if(persist)try{localStorage.setItem('nightDrive.petMode',petMode)}catch{}
 }
 for(const button of petModes)button.onclick=()=>selectPetMode(button.dataset.pet);
