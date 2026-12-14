@@ -117,7 +117,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #weather{border:0;border-top:1px solid #bacaff2b;margin:14px 0 0;padding:13px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 #weather strong{width:100%;margin-bottom:4px}
 #weatherState{color:#82e5ee!important;font:12px system-ui!important}
-#weather button{flex:1;padding:0;height:33px;font-size:12px;white-space:nowrap}
+#weather button{flex:1 0 21%;padding:0;height:33px;font-size:12px;white-space:nowrap}
 #weather button[aria-pressed=true]{color:#92fff0;background:#14403e;border-color:#64dfce}
 #dreamPanel{max-height:76vh;overflow:auto}
 #scenes{box-sizing:border-box;width:min(460px,94vw);max-height:82vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid #86e6d766;background:linear-gradient(140deg,#102539,#090d20 70%);box-shadow:0 18px 68px #000b;color:#eefaff}
@@ -238,6 +238,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div id="weather" role="group" aria-label="天氣">
 <strong><output id="weatherState"></output>天氣</strong>
 <button data-sky="auto">自動</button><button data-sky="clear">晴夜</button><button data-sky="fog">薄霧</button><button data-sky="rain">小雨</button><button data-sky="storm">大雨</button>
+<button data-sky="thunder">雷雨</button><button data-sky="typhoon">颱風</button>
 </div>
 <div id="driveSettings">
 <strong>行駛模式</strong>
@@ -245,6 +246,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p id="rideInfo"></p>
 <label><input type="checkbox" id="motionFX" checked>高速漂浮、光軌與速度線</label>
 <label><input type="checkbox" id="shakeFX" checked>重音輕震</label>
+<label><input type="checkbox" id="lightningFX" checked>雷雨閃電</label>
 </div>
 </aside>
 <aside id="scenes" popover aria-label="場景編排">
@@ -3821,13 +3823,16 @@ function dash(){
  c.restore()
 }
 // Weather uses the same timeline as the drive. Stopping the music freezes the glass.
-const climates={clear:[0,0,0],fog:[0,1,0],rain:[.4,.29,.62],storm:[1,.55,1]};
+// Rain, mist, wet road, electrical activity and crosswind.
+const climates={clear:[0,0,0,0,0],fog:[0,1,0,0,0],rain:[.4,.29,.62,0,0],storm:[1,.55,1,0,0],
+ thunder:[.92,.42,1,1,0],typhoon:[1,.79,1,0,1]};
+let thunder=0,wind=0,gust=0,flash=0,boltID=0,cloudBank;
 const skyButtons=Array.from($('weather').querySelectorAll('button'));
 let weatherMode='auto',rainfall=0,mistLevel=0,wetRoad=0,transition=null;
 function chooseWeather(mode,persist=true){
  if(mode!=='auto'&&!Object.hasOwn(climates,mode))return;
  weatherMode=mode;
- transition=running?{time:clock,from:[rainfall,mistLevel,wetRoad]}:null;
+ transition=running?{time:clock,from:[rainfall,mistLevel,wetRoad,thunder,wind]}:null;
  for(const button of skyButtons)button.setAttribute('aria-pressed',button.dataset.sky===mode);
  if(persist)try{localStorage.setItem('nightDrive.weather',mode)}catch{}
 }
@@ -3853,10 +3858,66 @@ function updateWeather(){
   if(!running||age<0||age>=2)transition=null;
   else values=values.map((v,j)=>transition.from[j]+(v-transition.from[j])*ease(age/2))
  }
- [rainfall,mistLevel,wetRoad]=values;
- const state=rainfall>.67?'大雨':rainfall>.03?'小雨':mistLevel>.12?'薄霧':daylight?'晴天':'晴夜';
+ [rainfall,mistLevel,wetRoad,thunder,wind]=values;
+ gust=wind*(reducedMotion.matches?.55:.65+.23*sin(clock*1.7)+.12*sin(clock*3.1));
+ flash=0;
+ if(thunder&&!reducedMotion.matches&&$('lightningFX').checked){
+  const cycle=floor(clock/8);
+  boltID=cycle+journeySeed;
+  const age=clock-cycle*8-1.8-2.7*sin(boltID*71)**2;
+  flash=thunder*ease(age/.13)*ease((.95-age)/.82)
+ }
+ const state=weatherMode==='thunder'?'雷雨':weatherMode==='typhoon'?'颱風':rainfall>.67?'大雨':rainfall>.03?'小雨':mistLevel>.12?'薄霧':daylight?'晴天':'晴夜';
  const label=(weatherMode==='auto'?'自動 · ':'')+state;
  if($('weatherState').textContent!==label)$('weatherState').textContent=label
+}
+// A seamless bank of layered noise slides behind the nearby buildings.
+function stormClouds(){
+ const strength=thunder+wind;
+ if(!strength)return;
+ if(!cloudBank){
+  const g=surface(768,256);
+  let seed=731;
+  for(let n=6;n<=192;n*=2){
+   const tile=surface(n+1,n/2);
+   for(let i=0;i<n;i++)for(let j=0;j<n/2;j++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    rect(tile,i,j,1,1,seed>>>31?'#788fae':'#061023')
+   }
+   tile.drawImage(tile.canvas,0,0,1,n/2,n,0,1,n/2);
+   g.globalAlpha=(6/n)**.66;
+   g.drawImage(tile.canvas,.5,0,n,n/2,0,0,768,256)
+  }
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';
+  rect(g,0,0,768,256,grad(g,0,256,'#fff','#fff','#ffffffac','#fff0'));
+  cloudBank=g.canvas
+ }
+ const horizon=Y+cam.dy*F,size=max(W,H*1.55);
+ const drift=(reducedMotion.matches?0:clock*.024)-cam.dx*.28;
+ const x=(drift-floor(drift))*size;
+ c.save();c.globalAlpha=strength;
+ rect(c,-W,-H,W*3,H*2,grad(c,0,horizon,'#050b1c','#18293bf2','#30466335'));
+ c.globalAlpha*=daylight?.92:.61;
+ for(let i=-2;i<=1;i++)c.drawImage(cloudBank,x+i*size,horizon-H*.73,size+1,H*.78);
+ if(flash>0){
+  const px=W*(.5+.24*sin(boltID*41)-.23*cam.dx),top=horizon-H*.37;
+  c.globalAlpha=flash;
+  glow(c,px,top,W*.57,'#acaaff',.85,H*.56);
+  const bolt=new Path2D(),forks=new Path2D();
+  let a=px,b=top;bolt.moveTo(a,b);
+  for(let j=0;j<32;j++){
+   a+=H*(.018*sin(boltID+j*37)+.011*cos(j*13+boltID)+.008*sin(j*j+boltID));b+=H*.011;
+   bolt.lineTo(a,b);
+   if(j%6===2){
+    forks.moveTo(a,b);
+    for(let k=1;k<=7;k++)forks.lineTo(a+H*(.012*k*(j%4?-1:1)+.009*sin(k*4)),b+H*.009*k)
+   }
+  }
+  c.lineJoin='round';c.strokeStyle='#b2bcff';c.lineWidth=max(1,H*.004);
+  c.stroke(bolt);c.strokeStyle='#f4fdff';c.lineWidth=max(.7,H*.0018);c.stroke(bolt);
+  c.lineWidth*=.55;c.stroke(forks)
+ }
+ c.restore()
 }
 function haze(){
  const y=Y+cam.dy*F;
@@ -3892,7 +3953,7 @@ const bead=(()=>{
  glow(g,25,37,10,'#b7ddff',.9);return g.canvas
 })();
 function windscreen(cover){
- const count=min(drops.length,Math.round(150+W*H/2400));
+ const count=min(drops.length,Math.round(150+W*H/2400+wind*350));
  const scale=min(1.5,max(.7,H/720));
  c.save();
  // The forward motion fans out the streaks around the vanishing point.
@@ -3902,9 +3963,9 @@ function windscreen(cover){
    const [a,b,phase,v,n]=drops[i];
    const t=(phase+(.6+v)*(clock*1.25+dist*.021))%1;
    const x=(a-.5)*W,y=(b-.5)*H;
-   const dx=x*(.54+rush*.6)+H*.05,dy=y*(.54+rush*.6)+H*.49;
+   const dx=x*(.54+rush*.6)+H*(.05+gust*(.92+.5*v)),dy=y*(.54+rush*.6)+H*.49;
    const px=W*.5+x+dx*(t-.45),py=H*.36+y+dy*(t-.45);
-   const length=(.012+.026*n)*(1+.45*layer);
+   const length=(.012+.026*n)*(1+.45*layer)*(1+.55*gust);
    c.moveTo(px,py);c.lineTo(px+dx*length,py+dy*length)
   }
   c.strokeStyle='#bbdaff';c.lineWidth=scale*(.55+layer*.24);
@@ -3914,10 +3975,11 @@ function windscreen(cover){
   const [a,b,phase,v,n]=drops[i];
   const t=(phase+clock*(.26+.54*v))%1;
   const r=scale*(.68+2.75*n*n),slide=t*t*t;
-  const px=W*(a+(a-.5)*.094*slide),py=H*(.76*b+.13*slide*v);
-  const center=abs(a-.5)<.18&&b>.42&&b<.81;
+  const drift=gust*(.09+.15*v)*slide;
+  const px=W*(a+(a-.5)*.094*slide+drift),py=H*(.76*b+.13*slide*v);
+  const center=abs(px/W-.5)<.18&&b>.42&&b<.81;
   c.globalAlpha=rainfall*ease(t*9)*ease((1-t)*5)*(center?.28:.91);
-  if(n>.72)line(px,py,px-W*(a-.5)*.019*slide,py-H*.026*slide*v,r*.46,'#addbff48');
+  if(n>.72)line(px,py,px-W*((a-.5)*.019*slide+drift*.2),py-H*.026*slide*v,r*.46,'#addbff48');
   c.drawImage(bead,px-r,py-r*1.2,r*2,r*2.4)
  }
  c.restore()
@@ -3929,7 +3991,7 @@ function refreshRide(){
  document.querySelector('.cluster small').textContent=unleashed?'OVERDRIVE':'AUTO CRUISE';
  $('rideInfo').textContent=unleashed?'旋律與高潮倍率相乘，最高約 560 km/h。':'平穩巡航，時速 70～300 km/h。';
  if(reducedMotion.matches)$('rideInfo').textContent+=' 系統已開啟減少動態效果。';
- for(const id of ['motionFX','shakeFX'])$(id).disabled=reducedMotion.matches
+ for(const id of ['motionFX','shakeFX','lightningFX'])$(id).disabled=reducedMotion.matches
 }
 function setRide(value){
  if(unleashed===value)return;
@@ -3942,7 +4004,7 @@ function setRide(value){
  offset=oldOffset
 }
 try{unleashed=localStorage.getItem('nightDrive.unleashed')==='true'}catch{}
-for(const id of ['motionFX','shakeFX']){
+for(const id of ['motionFX','shakeFX','lightningFX']){
  try{$(id).checked=localStorage.getItem('nightDrive.'+id)!=='false'}catch{}
  $(id).onchange=()=>{try{localStorage.setItem('nightDrive.'+id,String($(id).checked))}catch{}}
 }
@@ -5154,6 +5216,7 @@ function aquaWorld(river){
    glow(c,sun,sy,r*.008,'#ffffff',.46,r*.21)
   }
  }
+ stormClouds();
  for(let id=floor((dist+480)/40);id*40>dist+4;id--){
   const z=id*40;
   for(const side of [-1,1]){
@@ -5196,7 +5259,15 @@ function aquaWorld(river){
  if(daylight){
   const fog=grad(c,horizon-H*.23,horizon+H*.19,'#e6ffff00','#ddfaff38','#008be300');
   rect(c,0,horizon-H*.23,W,H*.42,fog);
-  if(mistLevel+rainfall>0){c.save();c.globalAlpha=min(.78,.47*mistLevel+.45*rainfall);rect(c,0,0,W,H,grad(c,0,H*.55,'#627c99','#d6e7ed','#e4f1f3'));c.restore()}
+  if(mistLevel+rainfall>0){
+   c.save();
+   const squall=thunder+wind,opacity=min(.78,.47*mistLevel+.45*rainfall);
+   c.globalAlpha=opacity*(1-squall);
+   rect(c,0,0,W,H,grad(c,0,H*.55,'#627c99','#d6e7ed','#e4f1f3'));
+   c.globalAlpha=opacity*squall;
+   rect(c,0,0,W,H,grad(c,0,H*.55,'#101c36','#3d5270','#849bac'));
+   c.restore()
+  }
  }
 }
 function aeroBubbles(){
@@ -5255,6 +5326,7 @@ function frame(){
  cam=sceneCam;x=ramp?0:x;
  if(daylight||futureCity){aquaWorld(river);fireworks()}
  else{
+  stormClouds();
   riverView(river);
   fireworks();
   for(let z=floor(dist/24)*24+360;z>dist+6;z-=24){
@@ -5352,7 +5424,17 @@ function frame(){
    c.globalAlpha=1
   }
  }
- if(aeroStyle&&!reducedMotion.matches)aeroBubbles();
+ if(flash||gust){
+  c.save();
+  c.globalAlpha=(1-shelter)*(.16*flash+.22*gust);
+  rect(c,0,0,W,H,grad(c,0,H*.8,'#b0c5ff66','#d0deff','#88b9ed25'));
+  c.restore()
+ }
+ if(aeroStyle&&!reducedMotion.matches&&thunder+wind<.5)aeroBubbles();
+ if(daylight&&thunder+wind){
+  c.save();c.globalAlpha=.29*(thunder+wind);
+  rect(c,0,0,W,H,'#10233f');c.restore()
+ }
  if(!daylight){
   let shade=c.createRadialGradient(W/2,Y,0,W/2,Y,W*.69);shade.addColorStop(.28,'#01030a20');shade.addColorStop(1,'#01030bb0');rect(c,0,0,W,H,shade)
  }
@@ -5380,7 +5462,7 @@ const sceneCatalog={
   road:{crystal:'半透明水晶路面與發光導引線',asphalt:'柏油路面'},
   vehicles:{maglev:'反重力載具與磁浮捷運',standard:'一般輪式車輛與傳統捷運'},
   signs:{hologram:'電子投影路標、分流警示與施工標誌',standard:'一般交通標誌'},
-  weather:{auto:'自動',clear:'晴朗',fog:'薄霧',rain:'小雨',storm:'大雨'},
+  weather:{auto:'自動',clear:'晴朗',fog:'薄霧',rain:'小雨',storm:'大雨',thunder:'雷雨',typhoon:'颱風'},
   dreamcore:'0–1，夢核濃度',
   traffic:'0–1，雙向車流，0 無車，其餘分低、中、高三級',
   lighting:'兩個 #RRGGBB 字串的陣列，依序為中央、外側路燈與路面反光；省略時跟隨音樂',
