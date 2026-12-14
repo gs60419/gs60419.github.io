@@ -210,6 +210,51 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #lyricView button{display:block;width:100%;height:auto;min-height:32px;padding:5px;white-space:normal;background:transparent;border:0}
 #lyricView button.current{color:#86ffef;background:#143c47}
 @media(max-width:500px){#playlist{padding:11px}#playlist button,#playlist label,#playlist select{font-size:12px;padding:0 6px}}
+/* Keep the hit areas stationary while the five light elements dance. */
+.companion .lamps{width:min(100%,300px);gap:0;padding:0 3%;pointer-events:auto}
+.lamps button{position:relative;flex:1;min-width:0;height:clamp(38px,6.4vh,62px);padding:0;border:none;border-radius:12px;background:transparent;color:var(--lamp);touch-action:manipulation}
+.lamps button::before{content:"";position:absolute;inset:-10px 0 0}
+.lamps span{position:absolute;bottom:4px;font-size:clamp(10px,.7vw,12px);line-height:1.2;white-space:nowrap;color:#b9cce3;letter-spacing:.03em}
+.lamps button:hover,.lamps button[aria-expanded=true]{background:color-mix(in srgb,currentColor 13%,transparent)}
+.lamps button:is(:hover,:focus-visible,[aria-expanded=true]) span{color:inherit}
+.lamps button[aria-expanded=true] i{opacity:1!important;outline:1px solid currentColor;outline-offset:3px}
+.lamps button:focus-visible{outline:1px solid currentColor;outline-offset:-1px}
+.lamps button{padding-bottom:12px}
+@media(orientation:portrait){
+ .companion .lamps{width:min(100%,245px);padding-inline:1%}
+ .lamps button{height:44px}
+ #mood{margin-top:5px}
+}
+@media(orientation:landscape) and (max-width:899px){
+ .companion .lamps{padding:0}
+ .lamps span{font-size:9px;letter-spacing:0}
+}
+@media(orientation:landscape) and (max-width:460px){
+ .lamps span{display:none}.lamps button{padding:0}
+}
+.lampHeading{display:none}
+:is(#dreamPanel,#ads,#scenes).fromLamp{
+ inset:auto auto 20vh min(81%,100vw - min(48vw,160px));margin:0;transform:translateX(-50%);
+ max-height:76dvh;overflow:auto;border-color:color-mix(in srgb,var(--lamp) 48%,transparent);
+ box-shadow:0 14px 60px #000b,0 0 26px color-mix(in srgb,var(--lamp) 10%,transparent)
+}
+#scenes.fromLamp{left:min(81%,100vw - min(48vw,244px))}
+@media(orientation:portrait){
+ #dreamPanel.fromLamp,#ads.fromLamp,#scenes.fromLamp{left:50%;bottom:calc(var(--screen) + 14vh);max-height:calc(82dvh - var(--screen))}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #dreamPanel.fromLamp,#ads.fromLamp,#scenes.fromLamp{bottom:23vh;max-height:74dvh}
+}
+.fromLamp .lampHeading{display:flex;align-items:center;justify-content:space-between;color:var(--lamp);margin-bottom:13px;border-bottom:1px solid #b2c6ff29;padding-bottom:10px}
+.fromLamp .lampHeading button,#ads .lampHeading button{background:transparent;color:#cee1f3;font-size:20px;width:30px;height:28px;padding:0;margin:0}
+#dreamPanel.fromLamp>.sceneLink,#dreamPanel.fromLamp>[data-group]:not(.selected){display:none}
+#dreamPanel.fromLamp :is(#weather,#driveSettings){margin:0;padding:0;border:none}
+#dreamPanel.fromLamp #driveSettings>strong,#dreamPanel.fromLamp #weather strong span{display:none}
+#dreamPanel.fromLamp #weatherState{float:none}
+#dreamPanel.fromLamp #weather strong{margin:0}
+#dreamPanel.fromLamp #driveSettings .row{margin-top:0}
+#stormOption{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;height:30px;border:0;background:none;padding:0;width:100%;color:#ced5f3}
+#stormOption input{margin:0;width:16px;height:16px}
 </style>
 <aside id="playlist" popover>
 <div class="row"><strong>音樂庫</strong><output id="queueStatus"></output><button id="closeList" popovertarget="playlist" popovertargetaction="hide" aria-label="關閉音樂庫">×</button></div>
@@ -227,7 +272,9 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </aside>
 <canvas id="view"></canvas>
 <aside id="dreamPanel" popover>
+<div class="lampHeading"><strong id="lampTitle"></strong><button popovertarget="dreamPanel" popovertargetaction="hide" aria-label="關閉設定">×</button></div>
 <button class="sceneLink">場景編排 · AI 歌單</button>
+<div data-group="filters">
 <output id="dreamValue" for="dream"></output><strong>夢核濃度</strong>
 <input id="dream" aria-label="夢核濃度" type="range" min="0" max="100" value="35">
 <small><span>原景</span><span>深層夢境</span></small>
@@ -235,18 +282,19 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <output id="splitValue" for="splitFX"></output><strong>紅藍重影</strong>
 <input id="splitFX" aria-label="紅藍重影" type="range" min="0" max="100" value="0">
 </div>
-<div id="weather" role="group" aria-label="天氣">
-<strong><output id="weatherState"></output>天氣</strong>
+</div>
+<div id="weather" data-group="weather" role="group" aria-label="天氣">
+<strong><output id="weatherState"></output><span>天氣</span></strong>
 <button data-sky="auto">自動</button><button data-sky="clear">晴夜</button><button data-sky="fog">薄霧</button><button data-sky="rain">小雨</button><button data-sky="storm">大雨</button>
 <button data-sky="thunder">雷雨</button><button data-sky="typhoon">颱風</button>
+<label id="stormOption"><input type="checkbox" id="lightningFX" checked>雷雨閃電跟隨重拍</label>
 </div>
-<div id="driveSettings">
+<div id="driveSettings" data-group="drive">
 <strong>行駛模式</strong>
 <div class="row"><button id="normalRide">巡航</button><button id="freeRide">解放</button></div>
 <p id="rideInfo"></p>
 <label><input type="checkbox" id="motionFX" checked>高速漂浮、光軌與速度線</label>
 <label><input type="checkbox" id="shakeFX" checked>重音輕震</label>
-<label><input type="checkbox" id="lightningFX" checked>雷雨閃電跟隨重拍</label>
 </div>
 </aside>
 <aside id="scenes" popover aria-label="場景編排">
@@ -263,6 +311,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p>③ 把 AI 回傳的 JSON 存到裝置，在上方開啟。沒有指定的項目沿用遊戲設定。</p>
 </aside>
 <aside id="ads" popover>
+<div class="lampHeading"><strong>圖庫與桌寵</strong><button popovertarget="ads" popovertargetaction="hide" aria-label="關閉圖庫">×</button></div>
 <strong>沿途看板與車身彩繪</strong>
 <p>圖片只會出現在你自己的遊戲畫面，不會傳到伺服器。此瀏覽器會自動保留最近的圖庫，清除副本不會刪除原圖。</p>
 <p>可選多張圖片或整個資料夾（含子資料夾）。看板、卡車、公車、遊覽車和彩繪捷運會依檔名輪播，也支援動態 GIF。</p>
@@ -305,7 +354,14 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <output id="percent" for="volume">65%</output></div>
 <button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </nav></div>
-<section class="companion"><div class="logo">夜駛<small>NEON DRIFT</small></div><div class="lamps"><i style="color:#9985ff"></i><i style="color:#4dffe1"></i><i style="color:#ffdf99"></i><i style="color:#ff906e"></i><i style="color:#ff5485"></i></div><div class="hint" id="mood">陪你夜駛</div></section>
+<section class="companion"><div class="logo">夜駛<small>NEON DRIFT</small></div>
+<div class="lamps" role="group" aria-label="儀表板設定">
+<button style="--lamp:#9985ff" popovertarget="dreamPanel" data-page="filters" title="夢核與紅藍重影"><i></i><span>濾鏡</span></button>
+<button style="--lamp:#4dffe1" popovertarget="dreamPanel" data-page="weather" title="天氣與閃電"><i></i><span>天氣</span></button>
+<button style="--lamp:#ffdf99" popovertarget="scenes" title="場景編排與 AI 歌單"><i></i><span>場景</span></button>
+<button style="--lamp:#ff906e" popovertarget="dreamPanel" data-page="drive" title="行駛模式與動態效果"><i></i><span>行駛</span></button>
+<button style="--lamp:#ff5485" popovertarget="ads" title="圖庫與桌寵"><i></i><span>圖庫</span></button>
+</div><div class="hint" id="mood">陪你夜駛</div></section>
 <div class="petDock" aria-hidden="true"><img id="seatPet" hidden alt=""></div>
 </footer><div id="tip" role="status"></div>
 <script>
@@ -314,7 +370,36 @@ const $=id=>document.getElementById(id),c=$('view').getContext('2d'),{sin,cos,PI
 let seed=71;
 function rand(){return (seed=seed*16807%2147483647)/2147483647}
 let ac,src,gain,an,buf,beats=[],levels=[],running=false,clock=0,offset=0,start=0,dist=0,lane=0,x=0,energy=0,pulse=0,muted=false,busy=false;
-const bins=new Uint8Array(512),lights=document.querySelectorAll('i');
+const lampKeys=document.querySelectorAll('.lamps button');
+for(const key of lampKeys){
+ const panel=key.popoverTargetElement;
+ key.setAttribute('aria-label',key.textContent);
+ key.setAttribute('aria-expanded','false');
+ key.onclick=e=>{
+  e.preventDefault();
+  if(panel.matches(':popover-open')&&key.getAttribute('aria-expanded')==='true'){
+   panel.hidePopover();return
+  }
+  panel.classList.add('fromLamp');
+  panel.style.setProperty('--lamp',key.style.getPropertyValue('--lamp'));
+  if(key.dataset.page){
+   $('lampTitle').textContent=key.title;
+   for(const group of panel.querySelectorAll('[data-group]'))group.classList.toggle('selected',group.dataset.group===key.dataset.page)
+  }
+  if(!panel.matches(':popover-open'))panel.showPopover({source:key});
+  panel.scrollTop=0;
+  for(const other of lampKeys)other.setAttribute('aria-expanded',String(other===key))
+ }
+}
+for(const panel of new Set([...lampKeys].map(key=>key.popoverTargetElement))){
+ panel.addEventListener('beforetoggle',e=>{
+  if(e.newState==='closed'){
+   panel.classList.remove('fromLamp');
+   for(const key of lampKeys)if(key.popoverTargetElement===panel)key.setAttribute('aria-expanded','false')
+  }
+ })
+}
+const bins=new Uint8Array(512),lights=document.querySelectorAll('.lamps i');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const dancers=[2,5,12,24,49].map((bin,j)=>({bin,average:0,lift:0,velocity:0,
  fast:null,lastHit:-Infinity,kick:0,direction:j%2?1:-1}));
@@ -1729,6 +1814,7 @@ function steer(d){
  if(!traffic.some(a=>a.gap<13&&(abs(lateral(a)-next*laneWidth)<2.55||a.phase<1&&occupies(a,next))))lane=next
 }
 onkeydown=e=>{
+ if(e.target.closest?.('.lamps')&&['Space','Enter'].includes(e.code))return;
  if(e.target.closest?.('#ads,#dreamPanel,#playlist,#scenes')||$('ads').offsetWidth||$('dreamPanel').offsetWidth||$('playlist').offsetWidth||$('scenes').offsetWidth)return;
  if((e.target===$('volume')||e.target===$('seek'))&&e.code.startsWith('Arrow'))return;
  if(e.repeat)return;
