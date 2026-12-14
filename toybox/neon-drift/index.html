@@ -329,14 +329,88 @@ function blendColor(a,b,t){
  }
  return out
 }
-function makeTone(value){
- const palette=palettes[styleName],step=Math.round(max(0,min(1,value))*24);
+function makeTone(value,palette=palettes[styleName]){
+ const step=Math.round(max(0,min(1,value))*24);
  const j=step<12?0:1,t=step/12-j;
  const colors=[0,1].map(k=>{
   const halo=blendColor(palette[j][k],palette[j+1][k],t);
   return {halo,core:blendColor(halo.slice(1),'ffffff',.66)}
  });
- return {colors,light:.76+.32*step/24}
+ return {colors,step,light:.76+.32*step/24}
+}
+// Clockwise neon swatches. Keep a gap of at least four steps across the road.
+const nightWheel=[
+ 'ff4659','ff6842','ff923b','ffb747','ffda59','d3e34f',
+ 'a1e85b','70e86b','45e692','3fe4b4','3ae2d1','41e1e9',
+ '49d8ff','49b9ff','5298ff','5c79ff','7162ff','9355ff',
+ 'b453ff','d24aff','f24be7','ff48bd','ff4999','ff4475'
+];
+const songLights=new Map(),recentLights=[];
+function lightingSeed(audio){
+ // Sample the sound, independent of file names, folders and playback position.
+ const pcm=audio.getChannelData?.(0);
+ let hash=2166136261;
+ for(let i=0;i<512;i++){
+  const v=pcm?pcm[floor((i+.5)*pcm.length/512)]:levels[i%levels.length];
+  hash=Math.imul(hash^Math.round(v*32768),16777619)
+ }
+ return (hash^(hash>>>16))>>>0
+}
+function nightPalette(code,shift){
+ const left=code%24,right=left+4+floor(code/24);
+ const direction=code%2?1:-1;
+ return palettes[styleName].map((pair,stage)=>pair.map((base,k)=>{
+  const hue=(k?right:left)+direction*(shift+(stage-1)*(k?2:3));
+  return blendColor(base,nightWheel[(hue+24)%24],[.58,.79,.82][stage]).slice(1)
+ }))
+}
+function chooseLights(seed){
+ const key=styleName+'/'+seed;
+ let choice=songLights.get(key);
+ if(!choice){
+  let best=-1;
+  // Compare both actual RGB pairs at cruising and peak intensity.
+  for(let i=0;i<32;i++){
+   const code=(seed+157*i)%408;
+   const rgb=nightPalette(code,0).slice(1).flat().flatMap(s=>s.match(/../g).map(v=>parseInt(v,16)));
+   let score=Infinity;
+   recentLights.forEach((prev,j)=>{
+    const distance=Math.sqrt(rgb.reduce((sum,v,k)=>sum+(v-prev.rgb[k])**2,0)/4);
+    score=min(score,distance*(1+j*.33))
+   });
+   if(score>best){best=score;choice={code,rgb}}
+   if(best>=142)break
+  }
+  songLights.set(key,choice)
+ }
+ const at=recentLights.indexOf(choice);
+ if(at>=0)recentLights.splice(at,1);
+ recentLights.unshift(choice);recentLights.length=min(4,recentLights.length);
+ return choice.code
+}
+function arrangeLights(){
+ const code=chooseLights(lightingSeed(buf));
+ const stages=[],tones=new Map(),ramps=new Map();
+ // Follow 16-beat phrases. Reserve the widest shift for a strong late section.
+ for(let i=0;i<beats.length;i+=16){
+  let energy=0,peak=0;
+  const end=min(i+16,beats.length);
+  for(let j=i;j<end;j++){
+   energy+=lampTones[j].step/24;
+   peak=max(peak,highlights[j],motionBeats[j].strong)
+  }
+  const drive=energy/(end-i)*.65+peak*.35;
+  const shift=i===0?-2:drive>.68?(i>=beats.length*.7?4:2):drive<.34?-2:(i/16%2?0:1);
+  stages.push(shift)
+ }
+ lampTones=lampTones.map(({step},i)=>{
+  const bar=floor(i/16),previous=stages[max(0,bar-1)];
+  const shift=Math.round(previous+(stages[bar]-previous)*ease((i%16)/10));
+  const key=shift*25+step;
+  if(!ramps.has(shift))ramps.set(shift,nightPalette(code,shift));
+  if(!tones.has(key))tones.set(key,makeTone(step/24,ramps.get(shift)));
+  return tones.get(key)
+ })
 }
 function scoreLighting(power,onset,bass,treble,lag){
  const n=power.length;
@@ -584,6 +658,7 @@ function setup(isDemo=false,keepDrive=false,palette='合成波',cursor=0){
  lengthM+=(velocities[i]+velocities[i+1])*.5*((beats[i+1]??buf.duration)-beats[i])
  }
  if(isDemo){styleName=palette;lampTones=levels.map(v=>makeTone((v-.17)/.52))}
+ arrangeLights();
  glows={};
  planTurns(isDemo?levels:phrases);
  planWidths(isDemo?levels:phrases);
