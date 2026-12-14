@@ -87,7 +87,22 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 }
 @media(max-width:380px){.player label svg{display:none}#exitChoice{font-size:10px}}
 #ads{inset:auto 0 calc(var(--strip) + 3vh);margin:0 auto;width:min(292px,92vw);padding:18px;border:1px solid #81d9ed44;border-radius:18px;background:#07111bf5;color:#e5faff;box-shadow:0 14px 60px #0009}
+#ads{max-height:calc(94dvh - var(--strip));overflow:auto}
 #ads p{font-size:12px;color:#aac3d4;line-height:1.7;margin:8px 0 14px}
+#petSection{border-top:1px solid #405362;margin-top:15px;padding-top:13px}
+#ads #petSection button{width:auto;margin:0;height:36px}
+#ads #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
+#ads #petMotion{position:static;width:auto;opacity:1;accent-color:#75f9e0}
+#petState{display:block;color:#87eadb;font-size:12px;overflow-wrap:anywhere}
+#seatPet{position:absolute;bottom:38%;left:0;width:100%;height:min(22vh,11.5vw,275px);object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;filter:drop-shadow(0 3px 3px #0009)}
+@media(max-width:899px),(orientation:portrait){
+ .petDock.occupied{display:block;position:absolute;bottom:calc(100% + 3vh);right:2vw;width:min(11vw,15vh);height:1vh}
+ #seatPet{height:min(18vh,16vw)}
+}
+@media(orientation:portrait){
+ .petDock.occupied{bottom:calc(100% + 13vh);width:18vw}
+ #seatPet{height:24vw}
+}
 #ads label{position:relative;flex:1;padding:0 8px;font-size:13px;height:36px;margin:0}
 #ads input{position:absolute;width:1px;opacity:0}
 #ads button{width:100%;height:32px;margin-top:10px;font-size:12px;color:#81ffeb}
@@ -248,6 +263,13 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <label>選擇圖片<input id="pictures" type="file" multiple accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp"></label></div>
 <output id="adState">使用內建霓虹看板</output>
 <button id="resetAds" hidden>清除本機圖庫副本，恢復內建看板</button>
+<section id="petSection">
+<strong>副駕駛桌寵</strong>
+<p>選一張 PNG、WebP 或 GIF，透明背景效果最好。桌寵只保存在這個瀏覽器，與看板圖庫分開。</p>
+<div class="row"><label>選擇桌寵圖片<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除桌寵</button></div>
+<label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
+<output id="petState" aria-live="polite"></output>
+</section>
 </aside>
 <footer>
 <section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div></section>
@@ -268,7 +290,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </button></div></section>
 <nav>
 <button id="dreamMenu" popovertarget="dreamPanel" title="天氣與夢核濃度" aria-label="天氣與夢核濃度"><svg viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11A8.3 8.3 0 0 1 10 3Z"/><path d="m17 2 1.1 3.9L22 7l-3.9 1.1L17 12l-1.1-3.9L12 7l3.9-1.1Z"/></svg></button>
-<button id="adMenu" popovertarget="ads" title="看板與車身圖片" aria-label="看板與車身圖片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m4 16 5-5 3 3 3-4 6 6M9 21h6m-3-3v3"/><circle cx="8" cy="8" r="1"/></svg></button>
+<button id="adMenu" popovertarget="ads" title="看板、車身與桌寵圖片" aria-label="看板、車身與桌寵圖片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m4 16 5-5 3 3 3-4 6 6M9 21h6m-3-3v3"/><circle cx="8" cy="8" r="1"/></svg></button>
 <button id="help" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 14h8"/></svg></button>
 <div class="volumeBox">
 <button id="mute" title="靜音" aria-label="靜音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="sound" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
@@ -277,7 +299,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </nav></div>
 <section class="companion"><div class="logo">夜駛<small>NEON DRIFT</small></div><div class="lamps"><i style="color:#9985ff"></i><i style="color:#4dffe1"></i><i style="color:#ffdf99"></i><i style="color:#ff906e"></i><i style="color:#ff5485"></i></div><div class="hint" id="mood">陪你夜駛</div></section>
-<div class="petDock" aria-hidden="true"></div>
+<div class="petDock" aria-hidden="true"><img id="seatPet" hidden alt=""></div>
 </footer><div id="tip" role="status"></div>
 <script>
 'use strict';
@@ -2105,6 +2127,86 @@ function neonArt(i,vertical){
 }
 const tubes=shopNames.map((_,i)=>neonArt(i,true));
 const posters=campaigns.map((_,i)=>neonArt(i,false));
+const pet=$('seatPet'),petMotion=$('petMotion');
+let petURL='',petLean=0,petVelocity=0,petLift=0;
+function resetPetPose(){
+ petLean=petVelocity=petLift=0;pet.style.transform=''
+}
+function ridePet(dt){
+ if(!petURL)return;
+ if(!running||!petMotion.checked||reducedMotion.matches||dt<=0||dt>.25){
+  if(pet.style.transform)resetPetPose();
+  return
+ }
+ // The change in road heading includes sweeping riverside bends and exit ramps.
+ const slope=z=>{
+  const d=z-fork;
+  return pose(z).dx+(chosen?(linkX(d+1)-linkX(d-1))*.5:0)
+ };
+ const curve=(slope(dist+16)-slope(dist))/16;
+ const target=-9*Math.tanh(curve*145*(.45+.75*rush));
+ // Damped spring at the feet, substepped for low frame rates.
+ for(let left=dt;left>0;left-=1/90){
+  const h=min(left,1/90);
+  petVelocity+=((target-petLean)*130-15*petVelocity)*h;
+  petLean+=petVelocity*h
+ }
+ const bounce=5*ease((impact-.25)/.65)*min(1,pulse);
+ petLift+=(bounce-petLift)*(1-exp(-dt*(bounce>petLift?36:13)));
+ pet.style.transform='translateY(-'+petLift.toFixed(2)+'%) rotate('+petLean.toFixed(2)+'deg)'
+}
+function showPet(url){
+ if(petURL)URL.revokeObjectURL(petURL);
+ petURL=url;resetPetPose();
+ if(url)pet.src=url;else pet.removeAttribute('src');
+ pet.hidden=$('removePet').hidden=!url;
+ pet.parentElement.classList.toggle('occupied',!!url)
+}
+async function changePet(file,restore=false){
+ const status=$('petState'),picker=$('petFile'),remove=$('removePet');
+ picker.disabled=remove.disabled=true;
+ let url='';
+ try{
+  if(restore){
+   file=await musicStore('get',undefined,'seatPet');
+   if(!file)return
+  }
+  if(file){
+   status.textContent='正在讀取桌寵…';
+   const head=String.fromCharCode(...new Uint8Array(await file.slice(0,12).arrayBuffer()));
+   const type=head.startsWith('\x89PNG\r\n\x1a\n')?'image/png':/^GIF8[79]a/.test(head)?'image/gif':
+    head.startsWith('RIFF')&&head.slice(8)==='WEBP'?'image/webp':'';
+   if(!type)throw Error('format');
+   if(!restore)file=(await localCopies([file],()=>true))[0];
+   url=URL.createObjectURL(file.slice(0,file.size,type));
+   const preview=new Image();preview.src=url;await preview.decode();
+  }
+  showPet(url);url='';
+  if(restore){status.textContent='已還原桌寵';return}
+  try{
+   await musicStore(file?'put':'delete',file,'seatPet');
+   status.textContent=file?'桌寵已保存在這個瀏覽器':'已移除桌寵，原圖仍保留'
+  }catch{
+   status.textContent=file?'本次可顯示，瀏覽器未能保存桌寵。':'無法清除本機副本，請重試。';
+   remove.hidden=false
+  }
+ }catch{
+  if(url)URL.revokeObjectURL(url);
+  if(restore)remove.hidden=false;
+  status.textContent='無法讀取桌寵，請選擇有效的 PNG、WebP 或 GIF。'
+ }finally{picker.disabled=remove.disabled=false}
+}
+$('petFile').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(file)changePet(file)
+};
+$('removePet').onclick=()=>changePet(null);
+try{petMotion.checked=localStorage.getItem('nightDrive.petMotion')!=='off'}catch{}
+petMotion.onchange=()=>{
+ resetPetPose();
+ try{localStorage.setItem('nightDrive.petMotion',petMotion.checked?'on':'off')}catch{}
+};
+changePet(null,true);
 let adFiles=[],adCache=new Map(),badAds=new Set();
 let galleryVersion=0,gallerySaved=false;
 const frameAds=new Set();
@@ -4955,6 +5057,7 @@ function frame(){
   cam.dx+=(linkX(d+1)-linkX(d-1))*.5;
   cam.dy+=(linkY(d+1)-linkY(d-1))*.5
  }
+ ridePet(elapsed);
  moveCamera(elapsed);
  rect(c,-12,-12,W+24,H+24,"#010207");c.drawImage(bg,-W*.5-max(-.5,min(.5,cam.dx*.39))*W,-cam.dy*F);
  if(dream)glow(c,W*(.637-max(-.5,min(.5,cam.dx*.39))),Y*.31-cam.dy*F,min(W,H)*.29,'#b9acff',dream*.58);
