@@ -92,7 +92,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petSection{border-top:1px solid #405362;margin-top:15px;padding-top:13px}
 #ads #petSection button{width:auto;margin:0;height:36px}
 #ads #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
-#ads #petMotion{position:static;width:auto;opacity:1;accent-color:#75f9e0}
+#ads .petMotion input{position:static;width:auto;opacity:1;accent-color:#75f9e0}
 #petState{display:block;color:#87eadb;font-size:12px;overflow-wrap:anywhere}
 #petKit{border:1px solid #5f8aa655;border-radius:10px;background:#0d1c2a;margin-top:7px;font-size:13px}
 #petKit summary{cursor:pointer;padding:10px;color:#a0ffed;font-weight:600}
@@ -102,8 +102,12 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petKit textarea{display:block;box-sizing:border-box;width:100%;height:106px;resize:vertical;border-radius:6px;border:1px solid #3e5369;background:#060e18;color:#e0edf9;font:13px/1.6 system-ui;padding:8px;user-select:text}
 #ads #petKit button{flex:1;margin-top:7px;padding:0 6px;font-size:12px;white-space:nowrap}
 #ads #petKit #petCopy{width:100%;background:#154442;color:#bcfff8;border-color:#377875}
+#ads #petKit #petFormats button{margin:0 0 8px;color:#c3d0e4}
+#ads #petKit #petFormats button[aria-pressed=true]{background:#184442;color:#acfff0;border-color:#64dfce}
 #petKitStatus{display:block;color:#a0ffed;font-size:12px;margin-top:5px}
 #petKitStatus:empty{display:none}
+#petSample{display:flex;align-items:center;gap:10px;padding:4px 8px;margin-bottom:8px;color:#9effe6;background:#101627;border-radius:8px}
+#petSample img{width:36px;height:48px}
 #seatPet{position:absolute;bottom:38%;left:0;width:100%;height:min(22vh,11.5vw,275px);object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;filter:drop-shadow(0 3px 3px #0009)}
 @media(max-width:899px),(orientation:portrait){
  .petDock.occupied{display:block;position:absolute;bottom:calc(100% + 3vh);right:2vw;width:min(11vw,15vh);height:1vh}
@@ -334,11 +338,20 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p>選一張 PNG、WebP 或 GIF，透明背景效果最好。桌寵只保存在這個瀏覽器，與看板圖庫分開。</p>
 <div class="row"><label>選擇桌寵圖片<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除桌寵</button></div>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
+<label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
 <output id="petState" aria-live="polite"></output>
 <details id="petKit">
 <summary>自己做桌寵 · AI 繪圖公版</summary>
 <div class="kitBody">
-<p>改寫前兩行，複製給你的繪圖 AI。也可以附上自己的角色圖和構圖參考圖。</p>
+<div class="row" id="petFormats" role="group" aria-label="桌寵公版格式">
+<button id="petPNG" aria-pressed="true">靜態 PNG</button>
+<button id="petGIF" aria-pressed="false">動態 GIF</button>
+</div>
+<p>改寫前兩行，複製給你的 AI。也可以附上自己的角色圖和構圖參考圖。</p>
+<div id="gifTip" hidden>
+<p>請使用能輸出動畫的 AI。也可以下載範例，再到上方選擇桌寵圖片。</p>
+<a id="petSample" href="pet-kit/Neon-Cat.gif" download="Neon-Cat.gif" target="_blank" rel="noopener"><img alt="" loading="lazy" width="36" height="48">下載機器貓 GIF 範例</a>
+</div>
 <textarea id="petPrompt" aria-label="可編輯的桌寵繪圖提示詞" spellcheck="false">角色設定｜【填入角色外觀、服裝、配色和招牌特徵，或依照我附的角色圖】
 畫風與姿勢｜【例如 Q 版、正面站立、微笑揮手】
 
@@ -781,10 +794,11 @@ let unleashed=false,flight=0,impact=0,highlights=[];
 let motionBeats=[],trailStrength=0;
 let lightningBeats=[],lastStrike=null;
 const strikeGap=4.5;
-function planLightning(profile,rhythm){
+function planAccents(profile,rhythm){
  // Pick the strongest hit in each neighbourhood before playback so a
  // quieter pickup can't claim the cooldown just before the chorus drops.
  const hits=[];
+ let lastStep=-Infinity,direction=1;
  for(let i=0;i<beats.length;i++){
   const {strong,burst,accent}=motionBeats[i];
   const bass=profile?.rhythm[i]??rhythm[i];
@@ -792,6 +806,13 @@ function planLightning(profile,rhythm){
   const level=profile?.level?.[i]??rhythm[i];
   const kick=ease((punch-.16)/.48)*ease((bass-.24)/.63);
   const score=ease((level-.36)/.46)*(.46*kick+.25*strong+.17*burst+.12*accent);
+  // The passenger can follow a drum pattern even during lightning cooldown.
+  const interval=beats[i]-lastStep;
+  if(score>.17&&kick>.09&&interval>=.29){
+   motionBeats[i].nod=.32+.68*ease((score-.17)/.57);
+   motionBeats[i].sway=interval<=1.4?direction*motionBeats[i].nod:0;
+   direction=-direction;lastStep=beats[i]
+  }
   if(score>=.27&&kick>.09)hits.push({i,time:beats[i],score})
  }
  const gap=strikeGap,blocked=new Uint8Array(beats.length);
@@ -862,7 +883,7 @@ function setup(isDemo=false,keepDrive=false,palette='合成波',cursor=0){
   const burst=gate*ease((highlights[i]-.24)/.56);
   return {burst,strong,accent,trail:gate*highlights[i]}
  });
- planLightning(profile,rhythm);
+ planAccents(profile,rhythm);
  impact=trailStrength=0;
  let surge=0;
  velocities=base.map((v,i)=>{
@@ -1890,6 +1911,7 @@ function tick(timelineOnly=false){
  const from=sectionCurve[i-1]||0,to=sectionCurve[i]||0;
  tension=from+(to-from)*ease((t-a)/(b-a||1));
  const motion=motionBeats[i-1];
+ dancePet(motion,t-a,b-a);
  if(motion){
   const {burst,strong,accent,trail}=motion;
   // Leave space between impacts, even when the chorus stays loud.
@@ -2366,6 +2388,44 @@ function neonArt(i,vertical){
 const tubes=shopNames.map((_,i)=>neonArt(i,true));
 const posters=campaigns.map((_,i)=>neonArt(i,false));
 const promptBox=$('petPrompt'),kitStatus=$('petKitStatus');
+const petDrafts={png:promptBox.value,gif:null};
+let petFormat='png';
+function selectPetFormat(format){
+ if(format===petFormat)return;
+ petDrafts[petFormat]=promptBox.value;
+ if(petDrafts.gif===null){
+  const description=promptBox.value.split('\n').slice(0,2).join('\n');
+  const layout=promptBox.defaultValue.split('畫布與構圖')[1].split('輸出要求')[0];
+  petDrafts.gif=description+'\n\n'+`請為《夜駛 NEON DRIFT》製作單一角色的透明背景動態 GIF。輸出一個可以直接播放、無限循環的 .gif 檔案。
+
+動作設計
+• 3 秒一輪，每秒 10 幀，共 30 幀。固定鏡頭，角色自然呼吸一次，肩膀和胸口輕微起伏，途中眨眼一次。若有耳朵或尾巴，可輕輕擺動。
+• 每幀保持同一角色、比例、服裝與配色。腳底固定，身體不整體平移、旋轉或跳躍。遊戲會另外加上過彎側傾、點頭、搖擺和重拍彈跳。
+• 最後一幀自然銜接第一幀，避免停頓、殘影和閃爍。
+
+畫布與構圖`+layout+`輸出要求
+所有幀共用相同尺寸和透明背景。保持輪廓乾淨，避免半透明光暈和白邊。不要畫棋盤格、地面、投影、杯架、車內、文字、水印或外框。交付前請確認 GIF 會動，且每幀都完整顯示角色。`
+ }
+ petFormat=format;
+ promptBox.value=petDrafts[format];promptBox.scrollTop=0;
+ $('petGIF').setAttribute('aria-pressed',String(format==='gif'));
+ $('petPNG').setAttribute('aria-pressed',String(format==='png'));
+ $('gifTip').hidden=format!=='gif';
+ const sample=$('petSample').querySelector('img');
+ if(format==='gif'&&!reducedMotion.matches&&!sample.src)sample.src=$('petSample').href;
+ kitStatus.textContent=''
+}
+$('petGIF').onclick=()=>selectPetFormat('gif');
+$('petSample').onclick=async e=>{
+ if(location.protocol==='file:')return;
+ e.preventDefault();
+ try{
+  const res=await fetch($('petSample').href);
+  if(!res.ok)throw Error('sample');
+  downloadLocal('Neon-Cat.gif',await res.blob())
+ }catch{kitStatus.textContent='範例暫時無法下載，請稍後重試。'}
+};
+$('petPNG').onclick=()=>selectPetFormat('png');
 $('petKit').ontoggle=()=>{
  if($('petKit').open)$('petKit').scrollIntoView({block:'nearest'})
 };
@@ -2379,7 +2439,7 @@ $('petCopy').onclick=async()=>{
   kitStatus.textContent='已選取文字，請用裝置的複製功能。'
  }
 };
-$('petText').onclick=()=>downloadLocal('NEON-DRIFT-Pet-v1.txt',new Blob(['\uFEFF',promptBox.value],{type:'text/plain;charset=utf-8'}));
+$('petText').onclick=()=>downloadLocal(petFormat==='gif'?'NEON-DRIFT-Pet-GIF-v1.txt':'NEON-DRIFT-Pet-v1.txt',new Blob(['\uFEFF',promptBox.value],{type:'text/plain;charset=utf-8'}));
 $('petGuide').onclick=()=>{
  // The reference uses the same bottom-centre anchor as the dashboard.
  const g=surface(768,1024);
@@ -2413,13 +2473,24 @@ $('petGuide').onclick=()=>{
  })
 };
 const pet=$('seatPet'),petMotion=$('petMotion');
+const petDance=$('petDance');
+let petNod=0,petSway=0;
+function dancePet(beat,age,duration){
+ petNod=petSway=0;
+ if(!petURL||!beat?.nod||!petDance.checked||reducedMotion.matches||duration<=0)return;
+ // Fast downbeat, relaxed recovery. Follow the audio clock across seeks.
+ const phase=age/min(.53,duration);
+ if(phase<0||phase>=1)return;
+ petNod=beat.nod*ease(phase/.19)*ease((1-phase)/.81);
+ petSway=beat.sway*sin(PI*phase)**2
+}
 let petURL='',petLean=0,petVelocity=0,petLift=0;
 function resetPetPose(){
- petLean=petVelocity=petLift=0;pet.style.transform=''
+ petNod=petSway=petLean=petVelocity=petLift=0;pet.style.transform=''
 }
 function ridePet(dt){
  if(!petURL)return;
- if(!running||!petMotion.checked||reducedMotion.matches||dt<=0||dt>.25){
+ if(!running||(!petMotion.checked&&!petDance.checked)||reducedMotion.matches||dt<=0||dt>.25){
   if(pet.style.transform)resetPetPose();
   return
  }
@@ -2428,7 +2499,7 @@ function ridePet(dt){
   const d=z-fork;
   return pose(z).dx+(chosen?(linkX(d+1)-linkX(d-1))*.5:0)
  };
- const curve=(slope(dist+16)-slope(dist))/16;
+ const curve=petMotion.checked?(slope(dist+16)-slope(dist))/16:0;
  const target=-9*Math.tanh(curve*145*(.45+.75*rush));
  // Damped spring at the feet, substepped for low frame rates.
  for(let left=dt;left>0;left-=1/90){
@@ -2436,9 +2507,10 @@ function ridePet(dt){
   petVelocity+=((target-petLean)*130-15*petVelocity)*h;
   petLean+=petVelocity*h
  }
- const bounce=5*ease((impact-.25)/.65)*min(1,pulse);
+ const bounce=petMotion.checked?5*ease((impact-.25)/.65)*min(1,pulse):0;
  petLift+=(bounce-petLift)*(1-exp(-dt*(bounce>petLift?36:13)));
- pet.style.transform='translateY(-'+petLift.toFixed(2)+'%) rotate('+petLean.toFixed(2)+'deg)'
+ const tilt=petLean+5*petSway;
+ pet.style.transform='translateY(-'+petLift.toFixed(2)+'%) rotate('+tilt.toFixed(2)+'deg) skewX('+(-1.8*petSway).toFixed(2)+'deg) scale('+(1+.027*petNod).toFixed(3)+','+(1-.091*petNod).toFixed(3)+')'
 }
 function showPet(url){
  if(petURL)URL.revokeObjectURL(petURL);
@@ -2486,11 +2558,19 @@ $('petFile').onchange=e=>{
  if(file)changePet(file)
 };
 $('removePet').onclick=()=>changePet(null);
-try{petMotion.checked=localStorage.getItem('nightDrive.petMotion')!=='off'}catch{}
-petMotion.onchange=()=>{
- resetPetPose();
- try{localStorage.setItem('nightDrive.petMotion',petMotion.checked?'on':'off')}catch{}
-};
+for(const option of [petMotion,petDance]){
+ const key='nightDrive.'+option.id;
+ try{
+  const stored=localStorage.getItem(key);
+  option.checked=stored===null?petMotion.checked:stored!=='off'
+ }catch{}
+ option.onchange=()=>{
+  resetPetPose();
+  try{
+   for(const control of [petMotion,petDance])localStorage.setItem('nightDrive.'+control.id,control.checked?'on':'off')
+  }catch{}
+ }
+}
 changePet(null,true);
 let adFiles=[],adCache=new Map(),badAds=new Set();
 let galleryVersion=0,gallerySaved=false;
