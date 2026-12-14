@@ -4337,28 +4337,60 @@ function buildAeroFacade(type){
   for(const y of floors)terrace(x,y,r+14,true)
  }
  if(type===1){
-  tower(140,54,92,'round',[]);
-  for(const [y,r] of [[467,102],[218,87],[154,123]]){
-   oval(g,140,y+13,r*.83,25,day?'#437892':'#0b294f');
-   oval(g,140,y,r,22,steel(140,r));
-   rect(g,140-r*.89,y-25,r*1.78,27,steel(140,r));
-   oval(g,140,y-22,r*.89,13,steel(140,r));
-   stroke(arc(140,y-23,r*.88,18),day?'#196d94':'#143964',13);
-   stroke(arc(140,y-30,r*.88,18),ice,3);
-   for(let i=0;i<30;i++){
-    const a=PI*i/30;
-    rect(g,140+r*.88*cos(a),y-29+18*sin(a),1.5,12,edge)
+  // Looking up from the road, the near rim arches above the far rim.
+  // All glazing and trim use the same section to keep the ends flush.
+  const decks=[[467,102,.105],[237,87,.148],[154,123,.17]];
+  function observationDeck(y,r,pitch,front){
+   const dir=front?-1:1,finish=steel(140,r);
+   function point(radius,level,i){
+    const a=PI*i/64;
+    return [140+radius*cos(a),y+level+dir*radius*pitch*sin(a)]
    }
-   stroke(arc(140,y-14,r*.91,21),steel(140,r),5);
-   terrace(140,y+1,r,false)
+   function skin(r1,h1,r2,h2,color){
+    g.beginPath();
+    for(let i=0;i<=64;i++)g.lineTo(...point(r1,h1,i));
+    for(let i=64;i>=0;i--)g.lineTo(...point(r2,h2,i));
+    g.closePath();g.fillStyle=color;g.fill()
+   }
+   const wall=r-6;
+   // Taper the underside into the structural collar around the shaft.
+   skin(54,30,58,20,finish);
+   skin(58,21,r-9,6,day?'#47778f':'#0b263e');
+   skin(r-9,7,r,2,edge);
+   skin(r,3,r,-6,finish);
+   skin(r,-5,r,-7,ice);
+   if(!front)return;
+   for(let i=4;i<64;i+=4){
+    const rib=new Path2D();
+    rib.moveTo(...point(58,20,i));rib.lineTo(...point(r-9,6,i));
+    stroke(rib,edge,1.25)
+   }
+   // Recessed observation windows sit between the roof and lower lip.
+   skin(wall,-6,wall,-28,day?'#135476':'#071b39');
+   const glass=g.createLinearGradient(140-wall,0,140+wall,0);
+   const tones=day?['#144264','#278cb4','#a1ebf9','#2d9ec6','#105681','#429eb7']:['#0c2242','#175478','#6ab4c6','#225679','#082040','#256586'];
+   tones.forEach((v,i)=>glass.addColorStop(i/5,v));
+   skin(wall,-10,wall,-24,glass);
+   for(let i=2;i<64;i+=2){
+    const post=new Path2D();
+    post.moveTo(...point(wall,-25,i));post.lineTo(...point(wall,-9,i));
+    stroke(post,i%8===0?ice:edge,i%8===0?1.7:.8)
+   }
+   skin(wall,-10,r,-7,finish);
+   skin(wall,-26,r-3,-28,day?'#416780':'#071e39');
+   skin(r-3,-28,r-3,-31,finish);
+   skin(r-3,-31,r-3,-32.5,ice)
   }
+  for(const deck of decks)observationDeck(...deck,false);
+  tower(140,54,92,'round',[]);
   rect(g,139,6,2,59,edge);
   const dome=g.createRadialGradient(119,80,0,140,105,60);
   [ice,'#6cdbec','#107fb1','#053264',edge].forEach((v,i)=>dome.addColorStop(i/4,v));
   oval(g,140,105,60,58,dome);
   stroke(arc(140,111,60,16),'#e3ffff76',1.6);
   stroke(arc(140,116,60,16),'#e3ffff76',1);
-  oval(g,123,78,14,6,'#ffffffbb');terrace(140,145,118,false)
+  oval(g,123,78,14,6,'#ffffffbb');
+  for(const deck of decks)observationDeck(...deck,true)
  }else if(type===4){
   tower(84,52,136,'fin',[]);tower(194,56,42,'sail',[]);
   for(const y of [252,464]){
