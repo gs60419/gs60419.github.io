@@ -246,7 +246,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p id="rideInfo"></p>
 <label><input type="checkbox" id="motionFX" checked>高速漂浮、光軌與速度線</label>
 <label><input type="checkbox" id="shakeFX" checked>重音輕震</label>
-<label><input type="checkbox" id="lightningFX" checked>雷雨閃電</label>
+<label><input type="checkbox" id="lightningFX" checked>雷雨閃電跟隨重拍</label>
 </div>
 </aside>
 <aside id="scenes" popover aria-label="場景編排">
@@ -661,6 +661,34 @@ function analyse(b){
 const minKmh=70,maxKmh=300;
 let unleashed=false,flight=0,impact=0,highlights=[];
 let motionBeats=[],trailStrength=0;
+let lightningBeats=[],lastStrike=null;
+const strikeGap=4.5;
+function planLightning(profile,rhythm){
+ // Pick the strongest hit in each neighbourhood before playback so a
+ // quieter pickup can't claim the cooldown just before the chorus drops.
+ const hits=[];
+ for(let i=0;i<beats.length;i++){
+  const {strong,burst,accent}=motionBeats[i];
+  const bass=profile?.rhythm[i]??rhythm[i];
+  const punch=profile?.punch?.[i]??bass;
+  const level=profile?.level?.[i]??rhythm[i];
+  const kick=ease((punch-.16)/.48)*ease((bass-.24)/.63);
+  const score=ease((level-.36)/.46)*(.46*kick+.25*strong+.17*burst+.12*accent);
+  if(score>=.27&&kick>.09)hits.push({i,time:beats[i],score})
+ }
+ const gap=strikeGap,blocked=new Uint8Array(beats.length);
+ lightningBeats=[];
+ for(const hit of hits.sort((a,b)=>b.score-a.score)){
+  const {i,time}=hit;
+  if(blocked[i])continue;
+  lightningBeats.push(hit);
+  for(let j=i-1;j>=0&&time-beats[j]<gap;j--)blocked[j]=1;
+  for(let j=i+1;j<beats.length&&beats[j]-time<gap;j++)blocked[j]=1;
+  if(time<gap)for(let j=beats.length-1;j>i&&buf.duration-beats[j]+time<gap;j--)blocked[j]=1;
+  if(buf.duration-time<gap)for(let j=0;j<i&&buf.duration-time+beats[j]<gap;j++)blocked[j]=1
+ }
+ lightningBeats.sort((a,b)=>a.time-b.time)
+}
 const speedFraction=kmh=>max(0,min(1,(kmh-minKmh)/(maxKmh-minKmh)));
 let phrases=[],turns=[];
 let tension=0,sectionCurve=[];
@@ -716,6 +744,7 @@ function setup(isDemo=false,keepDrive=false,palette='合成波',cursor=0){
   const burst=gate*ease((highlights[i]-.24)/.56);
   return {burst,strong,accent,trail:gate*highlights[i]}
  });
+ planLightning(profile,rhythm);
  impact=trailStrength=0;
  let surge=0;
  velocities=base.map((v,i)=>{
@@ -3861,11 +3890,26 @@ function updateWeather(){
  [rainfall,mistLevel,wetRoad,thunder,wind]=values;
  gust=wind*(reducedMotion.matches?.55:.65+.23*sin(clock*1.7)+.12*sin(clock*3.1));
  flash=0;
- if(thunder&&!reducedMotion.matches&&$('lightningFX').checked){
-  const cycle=floor(clock/8);
-  boltID=cycle+journeySeed;
-  const age=clock-cycle*8-1.8-2.7*sin(boltID*71)**2;
-  flash=thunder*ease(age/.13)*ease((.95-age)/.82)
+ if(thunder&&running&&buf&&!reducedMotion.matches&&$('lightningFX').checked){
+  const elapsed=max(0,clock-trackTime),t=elapsed%buf.duration;
+  let lo=0,hi=lightningBeats.length;
+  while(lo<hi){
+   const mid=(lo+hi)>>1;
+   if(lightningBeats[mid].time<=t)lo=mid+1;else hi=mid
+  }
+  const hit=lightningBeats[lo-1];
+  if(hit){
+   const age=t-hit.time,cycle=floor(elapsed/buf.duration);
+   // Enforce spacing across track switches, short loops and seeks too.
+   const now=performance.now()/1000;
+   if(age<.16&&(!lastStrike||now-lastStrike.at>=strikeGap)){
+    lastStrike={hit,cycle,at:now-age}
+   }
+   if(lastStrike?.hit===hit&&lastStrike.cycle===cycle&&abs(now-lastStrike.at-age)<.16){
+    boltID=hit.i+journeySeed+cycle;
+    flash=thunder*(.48+.52*hit.score)*ease(1-age/(.46+.4*hit.score))
+   }
+  }
  }
  const state=weatherMode==='thunder'?'雷雨':weatherMode==='typhoon'?'颱風':rainfall>.67?'大雨':rainfall>.03?'小雨':mistLevel>.12?'薄霧':daylight?'晴天':'晴夜';
  const label=(weatherMode==='auto'?'自動 · ':'')+state;
