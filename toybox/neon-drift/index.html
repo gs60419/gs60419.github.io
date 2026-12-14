@@ -114,7 +114,10 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petSample img{width:36px;height:48px}
 #petTouch{position:absolute;bottom:38%;left:0;width:100%;height:min(22vh,11.5vw,275px);background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #petTouch[hidden]{display:none}
-#petPose,#seatPet{display:block;width:100%;height:100%;pointer-events:none;transform-origin:50% 100%}
+#petPose,#petRig,#seatPet{display:block;width:100%;height:100%;pointer-events:none;transform-origin:50% 100%}
+#petPose{container-type:size}
+#petRig{position:relative}
+#petHead{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% calc(100% - min(40%,53.33cqw));filter:drop-shadow(0 2px 1px #050a2859)}
 #seatPet{object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 3px 3px #0009)}
 #petBubble{position:absolute;right:5%;bottom:105%;width:max-content;pointer-events:none;color:var(--mood);background:#0b1428f5;border:1px solid currentColor;border-radius:14px;padding:5px 12px;box-shadow:0 3px 12px #01051566;font:bold clamp(13px,1vw,18px)/1.4 system-ui;white-space:nowrap}
 #petBubble:empty{display:none}
@@ -320,6 +323,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p id="rideInfo"></p>
 <label><input type="checkbox" id="motionFX" checked>高速漂浮、光軌與速度線</label>
 <label><input type="checkbox" id="shakeFX" checked>重音輕震</label>
+<label><input type="checkbox" id="suspensionFX" checked>車身避震與伸縮縫回彈</label>
 </div>
 </aside>
 <aside id="scenes" popover aria-label="場景編排">
@@ -353,6 +357,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row"><label>載入自己的桌寵<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除自訂</button></div>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
 <label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
+<label class="petMotion"><input type="checkbox" id="petSpring" checked>彈簧搖頭娃娃</label>
 <output id="petState" aria-live="polite"></output>
 <details id="petKit">
 <summary>自己做桌寵 · AI 繪圖公版</summary>
@@ -423,7 +428,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button style="--lamp:#ff5485" popovertarget="ads" title="圖庫與桌寵"><i></i><span>圖庫</span></button>
 </div><div class="hint" id="mood">陪你夜駛</div></section>
 <div class="petDock"><button id="petTouch" hidden aria-label="摸摸副駕駛桌寵" title="摸摸我">
-<span id="petPose"><img id="seatPet" draggable="false" alt=""></span>
+<span id="petPose"><span id="petRig"><img id="seatPet" draggable="false" alt=""><img id="petHead" hidden alt=""></span></span>
 <span id="petBubble" role="status" aria-live="polite"></span>
 </button></div>
 </footer><div id="tip" role="status"></div>
@@ -2209,6 +2214,7 @@ function drawLink(z){
  }
  band(-w,near,-k,far,pavement(z,b,v,2));
  if(crystalRoad)crystalPane(z,a-w*s,a+near*s,b,s,u-k*t,u+far*t,v,t);
+ expansionJoint(z,a-w*s,a+near*s,b,u-k*t,u+far*t,v);
  band(near-.22,near-.12,far-.22,far-.12,'#b6dae3');
  if(d>=0||z%12===0)band(-w+.15,-w+.27,-k+.15,-k+.27,d>=0?'#f5ba64':'#d7eeea');
  for(const side of [-1,1]){
@@ -2515,6 +2521,7 @@ petTouch.onclick=e=>{
  patTimer=setTimeout(clearPat,1550);
  if(reducedMotion.matches)return;
  // A separate wrapper keeps the beat and cornering transforms intact.
+ if(running&&petSpring.checked)neckRate+=tilt*8;
  for(const el of [petPose,petBubble])for(const anim of el.getAnimations())anim.cancel();
  petPose.animate([
   {transform:'none'},
@@ -2527,6 +2534,34 @@ petTouch.onclick=e=>{
 };
 reducedMotion.addEventListener('change',clearPat);
 const petDance=$('petDance');
+const petSpring=$('petSpring'),petHead=$('petHead'),petRig=$('petRig');
+let neck=0,neckRate=0,bob=0,bobRate=0;
+function resetNeck(){
+ neck=neckRate=bob=bobRate=0;
+ petHead.style.transform='';
+ if(petMode==='custom')petRig.style.transform=''
+}
+function bobble(dt){
+ if(!running||!petURL||!petSpring.checked||reducedMotion.matches||dt<=0||dt>.25){
+  if(neck||bob||neckRate||bobRate)resetNeck();
+  return
+ }
+ const turn=pose(dist+12).dx-pose(dist).dx;
+ const aim=-4*Math.tanh(turn*12)+1.75*sin(dist*.15)+1.15*sin(dist*.27)+petSway*3;
+ const dip=petNod*6+chassis.lift*75+chassis.velocity*5;
+ for(let left=dt;left>0;left-=1/120){
+  const h=min(left,1/120);
+  neckRate+=((aim-neck)*65-3.8*neckRate)*h;neck+=neckRate*h;
+  bobRate+=((dip-bob)*102-5.4*bobRate)*h;bob+=bobRate*h
+ }
+ const angle=11*Math.tanh(neck/11),nod=7*Math.tanh(bob/7);
+ if(petMode==='cat'){
+  petHead.style.transform='translateY('+(nod*.35).toFixed(2)+'%) rotate('+angle.toFixed(2)+'deg) scaleY('+(1-.009*nod).toFixed(3)+')'
+ }else{
+  // A custom image has no neck coordinates. Keep its feet anchored.
+  petRig.style.transform='rotate('+(angle*.55).toFixed(2)+'deg) scaleY('+(1-.006*nod).toFixed(3)+')'
+ }
+}
 let petNod=0,petSway=0;
 function dancePet(beat,age,duration){
  petNod=petSway=0;
@@ -2539,12 +2574,12 @@ function dancePet(beat,age,duration){
 }
 let petURL='',petLean=0,petVelocity=0,petLift=0;
 function resetPetPose(){
- petNod=petSway=petLean=petVelocity=petLift=0;pet.style.transform=''
+ petNod=petSway=petLean=petVelocity=petLift=0;pet.style.transform='';petRig.style.transform=''
 }
 function ridePet(dt){
  if(!petURL)return;
  if(!running||(!petMotion.checked&&!petDance.checked)||reducedMotion.matches||dt<=0||dt>.25){
-  if(pet.style.transform)resetPetPose();
+  if(pet.style.transform||petMode==='cat'&&petRig.style.transform)resetPetPose();
   return
  }
  // The change in road heading includes sweeping riverside bends and exit ramps.
@@ -2563,7 +2598,8 @@ function ridePet(dt){
  const bounce=petMotion.checked?5*ease((impact-.25)/.65)*min(1,pulse):0;
  petLift+=(bounce-petLift)*(1-exp(-dt*(bounce>petLift?36:13)));
  const tilt=petLean+5*petSway;
- pet.style.transform='translateY(-'+petLift.toFixed(2)+'%) rotate('+tilt.toFixed(2)+'deg) skewX('+(-1.8*petSway).toFixed(2)+'deg) scale('+(1+.027*petNod).toFixed(3)+','+(1-.091*petNod).toFixed(3)+')'
+ const targetElement=petMode==='cat'?petRig:pet;
+ targetElement.style.transform='translateY(-'+petLift.toFixed(2)+'%) rotate('+tilt.toFixed(2)+'deg) skewX('+(-1.8*petSway).toFixed(2)+'deg) scale('+(1+.027*petNod).toFixed(3)+','+(1-.091*petNod).toFixed(3)+')'
 }
 const petModes=document.querySelectorAll('#petModes button');
 let customPetURL='',petMode='custom';
@@ -2575,8 +2611,10 @@ function selectPetMode(mode,persist=true){
   button.disabled=button.dataset.pet==='custom'&&!customPetURL;
   button.setAttribute('aria-pressed',String(button.dataset.pet===petMode))
  }
- petURL=petMode==='custom'?customPetURL:petMode==='cat'?$('petSample').href:'';
- resetPetPose();
+ petURL=petMode==='custom'?customPetURL:petMode==='cat'?'pet-kit/cat-body.gif':'';
+ resetPetPose();resetNeck();
+ petHead.hidden=petMode!=='cat';
+ if(!petHead.hidden)petHead.src='pet-kit/cat-head.gif';else petHead.removeAttribute('src');
  if(petURL)pet.src=petURL;else pet.removeAttribute('src');
  clearPat();petTouch.hidden=!petURL;
  petTouch.parentElement.classList.toggle('occupied',!!petURL);
@@ -2625,16 +2663,17 @@ $('petFile').onchange=e=>{
  if(file)changePet(file)
 };
 $('removePet').onclick=()=>changePet(null);
-for(const option of [petMotion,petDance]){
+const petOptions=[petMotion,petDance,petSpring];
+for(const option of petOptions){
  const key='nightDrive.'+option.id;
  try{
   const stored=localStorage.getItem(key);
   option.checked=stored===null?petMotion.checked:stored!=='off'
  }catch{}
  option.onchange=()=>{
-  resetPetPose();
+  resetPetPose();resetNeck();
   try{
-   for(const control of [petMotion,petDance])localStorage.setItem('nightDrive.'+control.id,control.checked?'on':'off')
+   for(const control of petOptions)localStorage.setItem('nightDrive.'+control.id,control.checked?'on':'off')
   }catch{}
  }
 }
@@ -3148,6 +3187,7 @@ function opposingRamp(z,d,A,y,s,U,w,t){
  const lip=B<V?-1:1;
  poly(B<V?(daylight?'#7394a6':'#080e19'):pavement(z,B,V,1),L,B+lip,R,B+lip,N,V,M,V);
  if(crystalRoad)crystalPane(z,L,R,B,s,M,N,V,t);
+ expansionJoint(z,L,R,B,M,N,V);
  poly('#9daebf',L+.4*s,B,L+.52*s,B,M+.52*t,V,M+.4*t,V);
  if(d>0)poly('#c49858',R-.38*s,B,R-.5*s,B,N-.5*t,V,N-.38*t,V);
  for(const [X,Y] of d>0?[[L,M],[R,N]]:[[L,M]]){
@@ -3190,6 +3230,7 @@ function opposingDeck(z,a,b,s,u,v,t){
  const seam=underside?-1:1;
  poly(underside?(daylight?'#7496ad':'#070d17'):pavement(z,y,w,1),A,y+seam,I,y+seam,J,w,U,w);
  if(crystalRoad)crystalPane(z,A,I,y,s,U,J,w,t);
+ expansionJoint(z,A,I,y,U,J,w);
  if(!underside)poly('#bc955e',I-.54*s,y,I-.41*s,y,J-.41*t,w,J-.54*t,w);
  const d=oppositeAt(z).fork-z,opening=d<=0&&d>-160;
  if(d>-160&&d<=280)opposingRamp(z,d,A,y,s,U,w,t);
@@ -3262,12 +3303,38 @@ function glassPanel(A,b,s,U,v,t,k){
   line(A,b-.25*s,A,b-.97*s,.025*s,'#6b9aaa')
  }
 }
+const jointSpacing=48;
+function expansionJoint(z,L,R,y,U,V,v){
+ const d=z-dist;
+ if(z%jointSpacing||d<1||d>115||y<=v||R<=L)return;
+ // Interpolate inside this projected four-metre deck segment.
+ const at=m=>m*(d+4)/(4*(d+m));
+ function band(from,to,color){
+  const a=at(from),b=at(to);
+  poly(color,L+(U-L)*a,y+(v-y)*a,R+(V-R)*a,y+(v-y)*a,
+   R+(V-R)*b,y+(v-y)*b,L+(U-L)*b,y+(v-y)*b)
+ }
+ band(0,.42,crystalRoad?'#174559':daylight?'#35475a':'#030611');
+ const rim=crystalRoad?'#c3faff':daylight?'#a6b5bb':'#76869b';
+ band(.025,.095,rim);band(.325,.395,rim);
+ band(.15,.27,'#071624');
+ if(d<25){
+  const a=at(.2),l=L+(U-L)*a,r=R+(V-R)*a;
+  const width=F*.105/d;
+  for(let i=0;i<32;i++){
+   const x=l+(r-l)*(i+.5)/32;
+   if(x<0||x>W)continue;
+   rect(c,x-width/2,y+(v-y)*a,width,max(.6,(y-v)*(at(.26)-a)),rim)
+  }
+ }
+}
 function road(z){
  let [a,b,s]=project(z),[u,v,t]=project(z+4);
  function strip(l,r,col,L=l,R=r){poly(col,a+s*l,b+.7,a+s*r,b+.7,u+t*R,v,u+t*L,v)}
  const e=rightEdge(z),h=rightEdge(z+4);
  strip(-6,e+.1,pavement(z,b,v),-6,h+.1);
  if(crystalRoad)crystalPane(z,a-6*s,a+e*s,b,s,u-6*t,u+h*t,v,t,true);
+ expansionJoint(z,a-6*s,a+e*s,b,u-6*t,u+h*t,v);
  medianWall(z,a,b,s,u,v,t);
  const section=floor(z/640),local=z%640;
  const barrier=local>=180&&local<308;
@@ -3340,10 +3407,6 @@ function markings(z){
   const center=available(z)*laneWidth;
   const points=[[0,0],[.24,0],[.24,2.4],[-.32,4.8],[.13,4.8],[-.78,7],[-.94,3.6],[-.56,4.2],[0,2]];
   poly(holoSigns?guideGold:'#9cabbc',...points.flatMap(([l,d])=>project(z+d,center+l).slice(0,2)))
- }
- if(!crystalRoad&&z%40===0&&z-dist<90){
-  line(a-5.7*s,b,a+(outer-.2)*s,b,max(.6,s*.019),daylight?'#71899b':'#03060c');
-  line(a-5.7*s,b+1,a+(outer-.2)*s,b+1,.6,'#374050')
  }
  for(const side of [-1,1]){
   const l=side*1.78;
@@ -4348,7 +4411,7 @@ function refreshRide(){
  document.querySelector('.cluster small').textContent=unleashed?'OVERDRIVE':'AUTO CRUISE';
  $('rideInfo').textContent=unleashed?'旋律與高潮倍率相乘，最高約 560 km/h。':'平穩巡航，時速 70～300 km/h。';
  if(reducedMotion.matches)$('rideInfo').textContent+=' 系統已開啟減少動態效果。';
- for(const id of ['motionFX','shakeFX','lightningFX'])$(id).disabled=reducedMotion.matches
+ for(const id of ['motionFX','shakeFX','lightningFX','suspensionFX','petSpring'])$(id).disabled=reducedMotion.matches
 }
 function setRide(value){
  if(unleashed===value)return;
@@ -4361,7 +4424,7 @@ function setRide(value){
  offset=oldOffset
 }
 try{unleashed=localStorage.getItem('nightDrive.unleashed')==='true'}catch{}
-for(const id of ['motionFX','shakeFX','lightningFX']){
+for(const id of ['motionFX','shakeFX','lightningFX','suspensionFX']){
  try{$(id).checked=localStorage.getItem('nightDrive.'+id)!=='false'}catch{}
  $(id).onchange=()=>{try{localStorage.setItem('nightDrive.'+id,String($(id).checked))}catch{}}
 }
@@ -4953,6 +5016,35 @@ function construction(items,site,other=false){
   })
  }
 }
+const chassis={lift:0,velocity:0,pitch:0,rate:0};
+function suspension(dt,from){
+ const distance=dist-from;
+ if(!running||reducedMotion.matches||!$('suspensionFX').checked||dt<=0||dt>.25||distance<=0||distance>190*dt){
+  chassis.lift=chassis.velocity=chassis.pitch=chassis.rate=0;return
+ }
+ // Relative heave responds to changes of grade, not a constant incline.
+ const speed=distance/dt,d=dist-fork;
+ const ahead=pose(dist+6).dy+(chosen?(linkY(d+7)-linkY(d+5))*.5:0);
+ const load=6*Math.tanh((ahead-cam.dy)*speed*speed/36);
+ const strike=(maglev?.42:1)*(.18+.13*ease(speed/60));
+ const steps=Math.ceil(dt*150),h=dt/steps;
+ for(let i=0;i<steps;i++){
+  const z=from+distance*i/steps,next=from+distance*(i+1)/steps;
+  for(const axle of [1.35,-1.35]){
+   const prev=floor((z+axle-.21)/jointSpacing);
+   const joint=floor((next+axle-.21)/jointSpacing);
+   if(joint>prev&&joint>0){
+    chassis.velocity+=strike;
+    chassis.rate+=axle*strike*.28;
+    if(petURL&&petSpring.checked)neckRate+=(joint%2?1:-1)*strike*77
+   }
+  }
+  chassis.velocity+=(-load-135*chassis.lift-10*chassis.velocity)*h;
+  chassis.lift+=chassis.velocity*h;
+  chassis.rate+=(-load*.18-175*chassis.pitch-13*chassis.rate)*h;
+  chassis.pitch+=chassis.rate*h
+ }
+}
 function moveCamera(dt){
  const enabled=!reducedMotion.matches;
  const speed=unleashed?ease((cruise*3.6-245)/125):0;
@@ -4962,9 +5054,9 @@ function moveCamera(dt){
  const shake=enabled&&$('shakeFX').checked&&running?impact:0;
  const unit=min(W,H)/720;
  // The camera rises gently. Fast oscillations are confined to the start of a beat.
- cam.y+=flight*(.42+.095*sin(clock*2.7));
+ cam.y+=flight*(.42+.095*sin(clock*2.7))+.065*Math.tanh(chassis.lift/.065);
  const dx=unit*(flight*2.4*sin(clock*1.8)+shake*(1.65*sin(clock*59)+.67*sin(clock*103)));
- const dy=unit*(flight*3.6*sin(clock*2.7)+shake*(2.1*cos(clock*76)+.72*sin(clock*121)));
+ const dy=unit*(flight*3.6*sin(clock*2.7)+shake*(2.1*cos(clock*76)+.72*sin(clock*121)))+F*.008*Math.tanh(chassis.pitch/.008);
  c.save();
  if(maglev&&enabled&&$('motionFX').checked){
   const turn=bend(dist),roll=-turn.side*.038*ease(turn.d/80)*ease((240-turn.d)/80);
@@ -5651,7 +5743,7 @@ function frame(){
  updateWeather();
  updateRoute();
  const ramp=onRamp(),d=dist-fork;
- const elapsed=min(.5,clock-trafficTime);
+ const elapsed=min(.5,clock-trafficTime),previousDistance=trafficDist;
  const player=elapsed>0&&clock-trafficTime<=.5?(dist-trafficDist)/elapsed:cruise;
  if(lane>available(dist)){
   lane=available(dist);
@@ -5671,7 +5763,8 @@ function frame(){
   cam.dx+=(linkX(d+1)-linkX(d-1))*.5;
   cam.dy+=(linkY(d+1)-linkY(d-1))*.5
  }
- ridePet(elapsed);
+ suspension(elapsed,previousDistance);
+ ridePet(elapsed);bobble(elapsed);
  moveCamera(elapsed);
  rect(c,-12,-12,W+24,H+24,"#010207");c.drawImage(bg,-W*.5-max(-.5,min(.5,cam.dx*.39))*W,-cam.dy*F);
  if(dream)glow(c,W*(.637-max(-.5,min(.5,cam.dx*.39))),Y*.31-cam.dy*F,min(W,H)*.29,'#b9acff',dream*.58);
