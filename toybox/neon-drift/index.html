@@ -94,6 +94,16 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #ads #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
 #ads #petMotion{position:static;width:auto;opacity:1;accent-color:#75f9e0}
 #petState{display:block;color:#87eadb;font-size:12px;overflow-wrap:anywhere}
+#petKit{border:1px solid #5f8aa655;border-radius:10px;background:#0d1c2a;margin-top:7px;font-size:13px}
+#petKit summary{cursor:pointer;padding:10px;color:#a0ffed;font-weight:600}
+#petKit .kitBody{padding:0 10px 10px}
+#ads #petKit p{margin:0 0 8px}
+#ads #petKit p:last-child{margin:8px 0 0}
+#petKit textarea{display:block;box-sizing:border-box;width:100%;height:106px;resize:vertical;border-radius:6px;border:1px solid #3e5369;background:#060e18;color:#e0edf9;font:13px/1.6 system-ui;padding:8px;user-select:text}
+#ads #petKit button{flex:1;margin-top:7px;padding:0 6px;font-size:12px;white-space:nowrap}
+#ads #petKit #petCopy{width:100%;background:#154442;color:#bcfff8;border-color:#377875}
+#petKitStatus{display:block;color:#a0ffed;font-size:12px;margin-top:5px}
+#petKitStatus:empty{display:none}
 #seatPet{position:absolute;bottom:38%;left:0;width:100%;height:min(22vh,11.5vw,275px);object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;filter:drop-shadow(0 3px 3px #0009)}
 @media(max-width:899px),(orientation:portrait){
  .petDock.occupied{display:block;position:absolute;bottom:calc(100% + 3vh);right:2vw;width:min(11vw,15vh);height:1vh}
@@ -325,6 +335,29 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row"><label>選擇桌寵圖片<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除桌寵</button></div>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
 <output id="petState" aria-live="polite"></output>
+<details id="petKit">
+<summary>自己做桌寵 · AI 繪圖公版</summary>
+<div class="kitBody">
+<p>改寫前兩行，複製給你的繪圖 AI。也可以附上自己的角色圖和構圖參考圖。</p>
+<textarea id="petPrompt" aria-label="可編輯的桌寵繪圖提示詞" spellcheck="false">角色設定｜【填入角色外觀、服裝、配色和招牌特徵，或依照我附的角色圖】
+畫風與姿勢｜【例如 Q 版、正面站立、微笑揮手】
+
+請為《夜駛 NEON DRIFT》畫一隻能站在副駕駛杯架裡的桌寵。只輸出一張單一角色的完整全身透明 PNG。
+
+畫布與構圖
+• 直式 3:4，建議 768 × 1024 像素。若提供了構圖參考圖，只參考位置，成品移除所有標記。
+• 角色置中，從最高處到腳底約占畫面高度 94%。頭頂留約 5%，左右各留至少 6%。耳朵、尾巴、翅膀和配件都要完整入鏡。
+• 雙腳或身體的最低支撐點靠近畫布底邊，底部只留約 1% 透明空間。以 768 × 1024 為例，腳底約在 y=1012，支撐中心對準 x=384。
+• 角色縮小到手機上仍要看得清表情。輪廓乾淨，深淺背景都能辨識，避免過細的裝飾。
+
+輸出要求
+背景完全透明，保留 Alpha 通道。不要畫棋盤格、白底、地面、投影、杯架、車內、文字、水印或外框。遊戲會自動加上陰影、過彎側傾與重拍彈跳，請保留自然穩定的姿勢。</textarea>
+<button id="petCopy">複製 AI 提示詞</button>
+<div class="row"><button id="petText">下載公版 TXT</button><button id="petGuide">構圖參考 PNG</button></div>
+<output id="petKitStatus" aria-live="polite"></output>
+<p>畫好後，回上方選擇桌寵圖片。參考圖只用來說明構圖。</p>
+</div>
+</details>
 </section>
 </aside>
 <footer>
@@ -2332,6 +2365,53 @@ function neonArt(i,vertical){
 }
 const tubes=shopNames.map((_,i)=>neonArt(i,true));
 const posters=campaigns.map((_,i)=>neonArt(i,false));
+const promptBox=$('petPrompt'),kitStatus=$('petKitStatus');
+$('petKit').ontoggle=()=>{
+ if($('petKit').open)$('petKit').scrollIntoView({block:'nearest'})
+};
+promptBox.oninput=()=>{kitStatus.textContent=''};
+$('petCopy').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(promptBox.value);
+  kitStatus.textContent='已複製，可以貼給繪圖 AI。'
+ }catch{
+  promptBox.focus();promptBox.select();
+  kitStatus.textContent='已選取文字，請用裝置的複製功能。'
+ }
+};
+$('petText').onclick=()=>downloadLocal('NEON-DRIFT-Pet-v1.txt',new Blob(['\uFEFF',promptBox.value],{type:'text/plain;charset=utf-8'}));
+$('petGuide').onclick=()=>{
+ // The reference uses the same bottom-centre anchor as the dashboard.
+ const g=surface(768,1024);
+ const fill=g.createLinearGradient(0,0,768,1024);
+ fill.addColorStop(0,'#172942');fill.addColorStop(1,'#070e1c');
+ rect(g,0,0,768,1024,fill);
+ for(let x=0;x<768;x+=32)rect(g,x,0,1,1024,'#a0ebff10');
+ for(let y=0;y<1024;y+=32)rect(g,0,y,768,1,'#a0ebff10');
+ const mint='#79ffe0',gold='#ffd490';
+ g.strokeStyle=mint;g.lineWidth=3;g.setLineDash([12,9]);g.strokeRect(46,52,676,960);
+ g.strokeStyle='#72c9ff99';g.beginPath();g.moveTo(384,52);g.lineTo(384,1012);g.stroke();
+ g.textAlign='center';
+ function note(y,text,size,color){
+  g.font='600 '+size+'px system-ui,sans-serif';
+  const width=g.measureText(text).width+32;
+  rect(g,384-width/2,y-size,width,size+10,'#112036');
+  g.fillStyle=color;g.fillText(text,384,y)
+ }
+ note(34,'NEON DRIFT    /    PET   01     +     768 × 1024',20,mint);
+ note(103,'頭頂、耳朵和配件從這裡往下畫',23,mint);
+ note(444,'角色完整入鏡',46,'#f1f9ff');
+ note(496,'左右各留 46 px 以上',26,mint);
+ note(553,'身體中線   x = 384',23,'#9edbff');
+ note(867,'只供構圖參考，成品請用透明背景',22,'#cedfff');
+ note(965,'腳底對齊   y = 1012',26,gold);
+ rect(g,185,1010,398,4,gold);
+ g.fillStyle=gold;g.beginPath();g.moveTo(370,986);g.lineTo(398,986);g.lineTo(384,1006);g.fill();
+ g.canvas.toBlob(blob=>{
+  if(blob)downloadLocal('NEON-DRIFT-Pet-Guide-v1.png',blob);
+  else kitStatus.textContent='無法產生參考圖，請重試。'
+ })
+};
 const pet=$('seatPet'),petMotion=$('petMotion');
 let petURL='',petLean=0,petVelocity=0,petLift=0;
 function resetPetPose(){
@@ -5621,10 +5701,14 @@ ${JSON.stringify(sceneCatalog,null,2)}
 ${JSON.stringify(fogRide,null,2)}
 
 ${JSON.stringify(aeroRide,null,2)}`;
-function saveSceneFile(name,value){
- const plain=typeof value==='string',a=document.createElement('a');
- a.download=name;a.href=URL.createObjectURL(new Blob([plain?value:JSON.stringify(value,null,2)],{type:plain?'text/markdown;charset=utf-8':'application/json'}));
+function downloadLocal(name,blob){
+ const a=document.createElement('a');
+ a.download=name;a.href=URL.createObjectURL(blob);
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function saveSceneFile(name,value){
+ const plain=typeof value==='string';
+ downloadLocal(name,new Blob([plain?value:JSON.stringify(value,null,2)],{type:plain?'text/markdown;charset=utf-8':'application/json'}))
 }
 const songKey=name=>name.trim().normalize('NFC').toLowerCase();
 function sceneTemplate(){
