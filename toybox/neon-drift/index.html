@@ -229,7 +229,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button class="sceneLink">場景編排 · AI 歌單</button>
 <output id="dreamValue" for="dream"></output><strong>夢核濃度</strong>
 <input id="dream" aria-label="夢核濃度" type="range" min="0" max="100" value="35">
-<small><span>原版夜景</span><span>朦朧夢境</span></small>
+<small><span>原景</span><span>深層夢境</span></small>
 <div id="weather" role="group" aria-label="天氣">
 <strong><output id="weatherState"></output>天氣</strong>
 <button data-sky="auto">自動</button><button data-sky="clear">晴夜</button><button data-sky="fog">薄霧</button><button data-sky="rain">小雨</button><button data-sky="storm">大雨</button>
@@ -1762,10 +1762,11 @@ function glow(g,x,y,r,col,alpha=1,ry=r){
 }
 function line(x,y,u,v,w,col){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
 function poly(col,...pts){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fillStyle=col;c.fill()}
-let dream=0,fx;
+let dream=0,deepDream=0,fx;
 function tuneDream(){
  const value=$('dream').valueAsNumber;
  dream=value/100;
+ deepDream=ease((dream-.35)/.65);
  $('dreamValue').textContent=value+'%';
  $('dream').setAttribute('aria-valuetext',value+'%');
  $('dreamMenu').classList.toggle('active',value>0)
@@ -1776,8 +1777,8 @@ $('dream').oninput=()=>{
  tuneDream();
  try{localStorage.setItem('nightDrive.dream',$('dream').value)}catch{}
 };
-// Only the scenery passes through the soft lens. Keep the road markings,
-// instruments and controls legible, even with the slider at maximum.
+// Diffuse the skyline before drawing traffic. The final light pass
+// precedes the dashboard so the instruments remain sharp.
 function lens(){
  if(fx&&fx.width===W&&fx.height===H)return fx;
  const scale=min(.45,720/W),w=Math.ceil(W*scale),h=Math.ceil(H*scale);
@@ -1793,6 +1794,34 @@ function lens(){
  vignette.addColorStop(0,'#09021b00');vignette.addColorStop(.62,'#0a032431');vignette.addColorStop(1,'#020010cf');
  return fx={width:W,height:H,w,h,soft:surface(w,h),light:surface(w,h),
   halo:surface(Math.ceil(w/3),Math.ceil(h/3)),grain:c.createPattern(grain.canvas,'repeat'),vignette}
+}
+function dreamSky(){
+ const {soft,halo,w,h}=lens();
+ const horizon=Y+cam.dy*F;
+ const t=reducedMotion.matches?0:clock*.16;
+ const drift=sin(t)*.034,pan=max(-.22,min(.22,cam.dx*.22));
+ soft.drawImage(c.canvas,0,0,w,h);
+ halo.clearRect(0,0,w,h);
+ halo.save();halo.filter='blur(1.6px)';
+ halo.drawImage(soft.canvas,0,0,halo.canvas.width,halo.canvas.height);
+ halo.restore();
+ c.save();
+ c.globalAlpha=deepDream*.32;
+ c.drawImage(halo.canvas,0,0,W,H);
+ // A second, slightly magnified exposure drifts around the vanishing point.
+ const spread=.034+.006*sin(t*.83);
+ c.globalAlpha=deepDream*(daylight?.21:.35);
+ c.drawImage(soft.canvas,-W*spread/2,-horizon*spread-H*.009,W*(1+spread),H*(1+spread));
+ c.globalAlpha=deepDream;
+ const wash=daylight?['#8240ed98','#ef6bea63','#ff9cbc7b','#ffe2c42e','#65baff00']:
+  ['#19034355','#5023803a','#a239a737','#fe89bf24','#41156700'];
+ rect(c,0,0,W,H,grad(c,horizon-H*.52,horizon+H*.23,...wash));
+ c.globalCompositeOperation='screen';
+ c.globalAlpha=deepDream*(daylight?.72:.46);
+ glow(c,W*(.22+drift-pan),horizon-H*.1,W*.53,daylight?'#fff0b5':'#ff58b5',.72,H*.55);
+ glow(c,W*(.79-drift-pan),horizon-H*.12,W*.58,daylight?'#87fff3':'#3adfff',.62,H*.47);
+ glow(c,W*(.5-pan),horizon-H*.025,W*.75,daylight?'#ffdfef':'#ffc0ff',.56,H*.105);
+ c.restore()
 }
 function dreamCity(){
  const {soft,w,h}=lens();
@@ -1817,21 +1846,36 @@ function dreamLens(){
  halo.save();halo.clearRect(0,0,w,h);halo.filter='blur(2.6px)';
  halo.drawImage(light.canvas,0,0,halo.canvas.width,halo.canvas.height);halo.restore();
  c.save();c.globalCompositeOperation='screen';
- c.globalAlpha=dream*.83;c.drawImage(halo.canvas,0,0,W,H);
+ const daylightCut=daylight?1-deepDream*.73:1;
+ c.globalAlpha=dream*.83*daylightCut;c.drawImage(halo.canvas,0,0,W,H);
+ if(deepDream&&!daylight){
+  // Wide diffusion and horizontal flare from the actual bright lights.
+  c.globalAlpha=deepDream*.42;
+  c.drawImage(halo.canvas,-.025*W,-.025*H,1.05*W,1.05*H);
+  for(const side of [-1,1]){
+   c.globalAlpha=deepDream*.09;
+   c.drawImage(halo.canvas,side*.022*W,0,W,H)
+  }
+ }
  // Slightly different magnification for the two colour bands at the edges.
  for(const [tint,delta] of [['#ff0044',1],['#00ddff',-1]]){
   light.save();light.globalCompositeOperation='multiply';rect(light,0,0,w,h,tint);light.restore();
-  const shift=delta*dream*min(3,W*.0026);
-  c.globalAlpha=dream*.43;
+  const shift=delta*dream*min(3,W*.0026)*(1+deepDream*1.45);
+  c.globalAlpha=dream*.43*daylightCut;
   c.drawImage(light.canvas,-shift,-shift*H/W,W+2*shift,H+2*shift*H/W);
   if(delta>0)light.drawImage(soft.canvas,0,0)
  }
  c.globalAlpha=dream;
  rect(c,0,0,W,H,grad(c,0,H,'#0c0820','#120b22','#060516'));
  c.globalCompositeOperation='source-over';
+ if(deepDream){
+  c.globalAlpha=deepDream;
+  rect(c,0,0,W,H,daylight?grad(c,0,H,'#a772ff3a','#ffb0d021','#33419c45'):grad(c,0,H,'#1e054027','#4a155110','#26166942'));
+ }
+ c.globalAlpha=dream;
  c.save();c.translate(W/2,H/2);c.scale(W/2,H/2);
  rect(c,-1,-1,2,2,vignette);c.restore();
- const tick=floor(clock*18),dx=tick*73%192,dy=tick*37%192;
+ const tick=reducedMotion.matches?0:floor(clock*18),dx=tick*73%192,dy=tick*37%192;
  c.globalAlpha=dream*.044;c.translate(-dx,-dy);
  rect(c,dx,dy,W,H,grain);
  c.restore()
@@ -5175,6 +5219,7 @@ function frame(){
   }
   if(dream)dreamCity()
  }
+ if(deepDream)dreamSky();
  if(!daylight&&mistLevel>0)haze();
  if(crystalRoad||maglev){
   const pair=sceneColors??(lamps.find(l=>l.z>=dist+22)?.tone||lampTones[0]).colors;
