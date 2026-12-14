@@ -162,16 +162,17 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </style>
 <aside id="playlist" popover>
 <div class="row"><strong>音樂庫</strong><output id="queueStatus"></output><button id="closeList" popovertarget="playlist" popovertargetaction="hide" aria-label="關閉音樂庫">×</button></div>
+<p>歌曲、封面和歌詞只在這台裝置上使用，不會傳到伺服器。此瀏覽器會自動保留最近的曲庫和播放進度，可隨時清除本機副本。</p>
 <button id="demoList" hidden>回到內建歌單</button>
-<div class="tools"><label>選擇資料夾<input id="musicFolder" type="file" webkitdirectory multiple></label><label>選擇歌曲<input id="pick" type="file" accept="audio/*,.flac,.m4a,.opus,.lrc,.txt,.jpg,.jpeg,.png,.webp,.gif" multiple></label>
+<div class="tools"><label>開啟本機資料夾<input id="musicFolder" type="file" webkitdirectory multiple></label><label>選擇歌曲<input id="pick" type="file" accept="audio/*,.flac,.m4a,.opus,.lrc,.txt,.jpg,.jpeg,.png,.webp,.gif" multiple></label>
 </div>
 <div class="tools"><button id="allList">全部歌曲</button><button id="subList">臨時歌單</button><button id="clearList">清空臨時</button><button id="showLyrics">歌詞</button></div>
 <p id="queueInfo">選取資料夾會包含子資料夾。用 ＋ 挑歌，再按「臨時歌單」切換播放範圍。</p>
 <input id="search" type="search" placeholder="搜尋歌名或資料夾" aria-label="搜尋歌曲">
 <div id="queue"></div>
 <div id="lyricView" hidden></div>
-<div class="tools"><button id="saveMusic">記住歌單</button><button id="loadMusic" disabled>還原歌單</button><button id="forgetMusic" disabled>清除記憶</button></div>
-<p id="memoryInfo">最近載入的曲庫、封面和歌詞會自動保存在此瀏覽器。可另外記住一份歌單。臨時歌單不保存。</p>
+<div class="tools"><button id="saveMusic">另存歌單到本機</button><button id="loadMusic" disabled>還原歌單</button><button id="forgetMusic" disabled>清除本機副本</button></div>
+<p id="memoryInfo">可在此瀏覽器另存一份歌單。臨時歌單不會保留。</p>
 </aside>
 <canvas id="view"></canvas>
 <aside id="dreamPanel" popover>
@@ -191,12 +192,13 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </div>
 </aside>
 <aside id="ads" popover>
-<strong>沿途廣告看板</strong>
-<p>選取資料夾（含子資料夾）或多張圖片，沿路依檔名輪播。看板、大卡車、公車、遊覽車和彩繪捷運共用圖庫，支援動態 GIF。最近的圖庫會自動保存在此瀏覽器。</p>
-<div class="row"><label>選擇資料夾<input id="folder" type="file" webkitdirectory multiple></label>
+<strong>沿途看板與車身彩繪</strong>
+<p>圖片只會出現在你自己的遊戲畫面，不會傳到伺服器。此瀏覽器會自動保留最近的圖庫，清除副本不會刪除原圖。</p>
+<p>可選多張圖片或整個資料夾（含子資料夾）。看板、卡車、公車、遊覽車和彩繪捷運會依檔名輪播，也支援動態 GIF。</p>
+<div class="row"><label>開啟本機資料夾<input id="folder" type="file" webkitdirectory multiple></label>
 <label>選擇圖片<input id="pictures" type="file" multiple accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp"></label></div>
 <output id="adState">使用內建霓虹看板</output>
-<button id="resetAds" hidden>清除圖庫記憶並恢復內建看板</button>
+<button id="resetAds" hidden>清除本機圖庫副本，恢復內建看板</button>
 </aside>
 <footer>
 <section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div></section>
@@ -217,7 +219,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </button></div></section>
 <nav>
 <button id="dreamMenu" popovertarget="dreamPanel" title="天氣與夢核濃度" aria-label="天氣與夢核濃度"><svg viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11A8.3 8.3 0 0 1 10 3Z"/><path d="m17 2 1.1 3.9L22 7l-3.9 1.1L17 12l-1.1-3.9L12 7l3.9-1.1Z"/></svg></button>
-<button id="adMenu" popovertarget="ads" title="廣告圖片" aria-label="廣告圖片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m4 16 5-5 3 3 3-4 6 6M9 21h6m-3-3v3"/><circle cx="8" cy="8" r="1"/></svg></button>
+<button id="adMenu" popovertarget="ads" title="看板與車身圖片" aria-label="看板與車身圖片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m4 16 5-5 3 3 3-4 6 6M9 21h6m-3-3v3"/><circle cx="8" cy="8" r="1"/></svg></button>
 <button id="help" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 14h8"/></svg></button>
 <div class="volumeBox">
 <button id="mute" title="靜音" aria-label="靜音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="sound" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
@@ -1084,9 +1086,40 @@ async function changeTrack(files,index,direction,play,options={}){
 }
 $('prev').onclick=()=>stepMusic(-1);
 $('next').onclick=()=>stepMusic(1);
-for(const input of [$('pick'),$('musicFolder')])input.onchange=()=>{
- const selected=Array.from(input.files),files=selected.filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|aac|m4a|flac|ogg|oga|opus|aif|aiff|webm|weba)$/i.test(f.name));
- input.value='';
+function localPicker(single,folder,accept,report){
+ for(const input of [single,folder])input.onchange=()=>{
+  const files=Array.from(input.files);input.value='';accept(files)
+ };
+ // Prefer a read-only directory picker. Keep the native input for other browsers.
+ if(!window.showDirectoryPicker||window.self!==window.top)return;
+ folder.onclick=async event=>{
+  event.preventDefault();
+  const files=[];
+  async function visit(dir,path){
+   for await(const entry of dir.values()){
+    if(entry.kind==='directory')await visit(entry,path+entry.name+'/');
+    else{
+     const file=await entry.getFile();
+     savedPaths.set(file,path+file.name);files.push(file)
+    }
+   }
+  }
+  try{
+   const root=await window.showDirectoryPicker({mode:'read'});
+   await visit(root,root.name+'/')
+  }catch(error){
+   if(error.name!=='AbortError'){
+    folder.onclick=null;
+    report('無法開啟這個資料夾。請再按一次「開啟本機資料夾」改用瀏覽器選檔，或直接選取檔案。')
+   }
+   return
+  }
+  accept(files)
+ }
+}
+localPicker($('pick'),$('musicFolder'),selectMusic,text=>$('queueInfo').textContent=text);
+function selectMusic(selected){
+ const files=selected.filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|aac|m4a|flac|ogg|oga|opus|aif|aiff|webm|weba)$/i.test(f.name));
  if(busy)return;
  if(!files.length){$('queueInfo').textContent='沒有找到音樂檔，請選擇其他資料夾。';return}
  files.sort((a,b)=>byName.compare(filePath(a),filePath(b)));
@@ -1186,7 +1219,7 @@ async function localCopies(files,current,progress){
 async function libraryCopy(id,files,media,current){
  const keys=[...media.keys()];
  const copied=await localCopies([...files,...media.values()],current,(n,total)=>{
-  memoryNote('正在保存曲庫與附檔 '+n+' / '+total+'，請等候完成再重新整理。')
+  memoryNote('正在本機保存曲庫、封面和歌詞 '+n+' / '+total+'，請等候完成再重新整理。')
  });
  if(!copied)return null;
  return {id,files:copied.slice(0,files.length),paths:files.map(filePath),media:keys.map((key,i)=>[key,copied[files.length+i]])}
@@ -1195,7 +1228,7 @@ async function saveRecentMusic(files,media){
  const version=++musicVersion;
  const id=Date.now()+'-'+Math.random();
  musicWrites++;
- memoryNote('正在保存最近的曲庫，完成後即可重新整理。');
+ memoryNote('正在本機保存最近的曲庫，完成後即可重新整理。');
  try{
   const copy=await libraryCopy(id,files,media,()=>version===musicVersion);
   if(!copy)return;
@@ -1203,7 +1236,7 @@ async function saveRecentMusic(files,media){
   recentMusic=true;
   if(library!==files)return;
   cacheID=id;cacheSlot='recent';bookmark(true);
-  memoryNote('已自動保存 '+files.length+' 首，重新整理後會接續進度。臨時歌單不保存。')
+  memoryNote('已在本機保存 '+files.length+' 首，重新整理後會接續進度。臨時歌單不保存。')
  }catch{
   if(library===files){
    memoryNote('曲庫無法自動保存，請檢查瀏覽器儲存空間。原有副本仍保留。');
@@ -1214,7 +1247,7 @@ async function saveRecentMusic(files,media){
 $('saveMusic').onclick=()=>storageAction(async()=>{
  if(remembered&&!confirm('要用目前的完整歌單覆蓋已保存的歌單嗎？'))return;
  const id=Date.now()+'',files=library;
- memoryNote('儲存歌曲到本機中…');
+ memoryNote('正在本機另存歌單…');
  const promote=cacheID&&cacheSlot==='recent';
  const recent=promote?await musicStore('get',undefined,'recent'):null;
  const copy=recent&&recent.id===cacheID?{...recent,id}:await libraryCopy(id,files,mediaFiles,()=>library===files);
@@ -1222,7 +1255,7 @@ $('saveMusic').onclick=()=>storageAction(async()=>{
  await musicStore('put',copy,'saved',!!promote);
  remembered=true;if(promote)recentMusic=false;
  if(library===files){cacheID=id;cacheSlot='saved';bookmark(true)}
- memoryNote('已記住 '+files.length+' 首。載入其他曲庫後仍可按「還原歌單」找回。')
+ memoryNote('已在本機另存 '+files.length+' 首。載入其他曲庫後仍可按「還原歌單」找回。')
 });
 async function restoreMusic(slot,automatic=false){
  const data=await musicStore('get',undefined,slot);
@@ -1248,7 +1281,7 @@ async function restoreLibraries(){
 }
 $('loadMusic').onclick=()=>storageAction(()=>restoreMusic(recentMusic&&(!remembered||cacheID&&cacheSlot==='saved')?'recent':'saved'));
 $('forgetMusic').onclick=()=>storageAction(async()=>{
- if(!confirm('清除最近的曲庫、手動記住的歌單和播放進度？原始檔案和廣告圖庫會保留。'))return;
+ if(!confirm('要清除此瀏覽器中的曲庫副本、另存的歌單和播放進度嗎？原始檔案和看板圖庫會保留。'))return;
  await musicStore('delete');cacheID='';remembered=recentMusic=false;
  try{for(const k of ['resume','recent','lastLibrary'])localStorage.removeItem('nightDrive.'+k)}catch{}
  memoryNote('本機副本已清除，目前播放不受影響。')
@@ -1943,27 +1976,26 @@ async function restoreGallery(){
 async function replaceGallery(files){
  const version=++galleryVersion;
  setAds(files);
- adStatus(files.length?'正在保存圖庫…':'正在清除圖庫記憶…');
+ adStatus(files.length?'正在本機保存圖庫…':'正在清除本機圖庫副本…');
  try{
-  const copy=await localCopies(files,()=>version===galleryVersion,(n,total)=>adStatus('正在保存圖庫 '+n+' / '+total+'，請等候完成再重新整理。'));
+  const copy=await localCopies(files,()=>version===galleryVersion,(n,total)=>adStatus('正在本機保存圖庫 '+n+' / '+total+'，請等候完成再重新整理。'));
   if(!copy)return;
   await musicStore(files.length?'put':'delete',copy,'pictures');
   if(version!==galleryVersion)return;
   gallerySaved=!!files.length;
-  adStatus(files.length?'已自動保存 '+files.length+' 張圖片':'已清除圖庫記憶，使用內建看板')
+  adStatus(files.length?'已在本機保存 '+files.length+' 張圖片':'已清除本機圖庫副本，使用內建看板')
  }catch{
   if(version!==galleryVersion)return;
-  const message=files.length?'圖庫未保存，請檢查瀏覽器儲存空間。本次仍可使用。':'未能清除圖庫記憶，請重試。';
+  const message=files.length?'圖庫未保存，請檢查瀏覽器儲存空間。本次仍可使用。':'未能清除本機圖庫副本，請重試。';
   adStatus(message);notice(message)
  }
 }
-for(const input of [$('folder'),$('pictures')])input.onchange=()=>{
- const files=Array.from(input.files).filter(f=>/\.(png|jpe?g|webp|avif|gif|bmp)$/i.test(f.name));
- input.value='';
+localPicker($('pictures'),$('folder'),selected=>{
+ const files=selected.filter(f=>/\.(png|jpe?g|webp|avif|gif|bmp)$/i.test(f.name));
  if(!files.length){adStatus('找不到圖片，可試試 JPG、PNG、WebP 或 GIF');return}
  files.sort((a,b)=>a.name.localeCompare(b.name,'zh-TW',{numeric:true}));
  replaceGallery(files);$('ads').hidePopover()
-};
+},adStatus);
 $('resetAds').onclick=()=>{replaceGallery([]);$('ads').hidePopover()};
 const animatedAds=new WeakMap();
 function adSurface(w,h){
