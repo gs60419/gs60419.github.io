@@ -4499,7 +4499,84 @@ function edgeTrails(){
 // Sunlit waterfront. Cache the cloud bank and tower facades, then project
 // individual landmarks in metres so their parallax follows the highway.
 let azureSky=null,aeroAccent=['#74fada','#96eaff'];
-const aeroFacades=new Map();
+const aeroFacades=new Map(),aeroProfiles=new Map();
+// Keep the outline of the glass itself, excluding gardens and balcony rails.
+// Sample once per design, in the same coordinates as the front artwork.
+function facadeProfile(body,top,rows,floors){
+ const mask=surface(560,800);
+ mask.scale(2,1);mask.fill(body);
+ const pixels=mask.getImageData(0,0,560,800).data;
+ const edges=[[],[]];
+ for(let y=top;y<=800;y+=rows){
+  const start=min(799,y)*560;
+  let l=0,r=559;
+  while(l<r&&!pixels[(start+l)*4+3])l++;
+  while(l<r&&!pixels[(start+r)*4+3])r--;
+  if(l===r)continue;
+  edges[0].push([l/2,y]);edges[1].push([(r+1)/2,y])
+ }
+ return {edges,floors}
+}
+function aeroSides(type,X,B,width,height){
+ const horizon=Y+F*cam.dy,center=W*.5;
+ const left=X>center,dir=left?-1:1;
+ const depth=width*.65/F;
+ const ratio=1/(1+depth);
+ const profiles=aeroProfiles.get(type);
+ if(!profiles?.length||height<45)return;
+ for(const {edges,floors} of profiles){
+  const edge=edges[left?0:1];
+  const x=X+width*(edge.at(-1)[0]/280-.5);
+  const span=(center-x)*(1-ratio);
+  if(span*dir<.6||min(x,x+span)>W+width||max(x,x+span)<-width)continue;
+  c.save();
+  c.globalAlpha*=ease((abs(span)-.6)/2)*ease((height-45)/40);
+  const wall=new Path2D(),glass=c.createLinearGradient(x,0,x+span,0);
+  const colors=daylight?['#083d66','#136695','#248cb1','#82d6e5','#1c769f','#174e78']:['#030f26','#0a2d50','#0c4264','#236185','#103455','#051831'];
+  colors.forEach((col,j)=>glass.addColorStop([0,.16,.46,.63,.75,1][j],col));
+  const rows=edge.map(([u,v])=>[X+width*(u/280-.5),B+height*(v/800-1),v]);
+  const last=rows.at(-1);
+  rows.push([last[0],B+1,800]);
+  for(const [a,b] of rows)wall.lineTo(a,b);
+  for(let i=rows.length-1;i>=0;i--){
+   const [a,b]=rows[i];wall.lineTo(center+(a-center)*ratio,horizon+(b-horizon)*ratio)
+  }
+  wall.closePath();c.fillStyle=glass;c.fill(wall);
+  c.clip(wall);
+  const ribs=new Path2D(),trim=new Path2D(),bands=new Path2D(),fine=new Path2D();
+  const segments=12,detail=ease((abs(span)-20)/40);
+  for(let j=1;j<=segments;j++){
+   if(!detail&&j%2)continue;
+   const scale=1/(1+depth*j/segments),p=j%2?fine:j%4?ribs:trim;
+   for(let i=0;i<rows.length;i++){
+    const [a,b]=rows[i],u=center+(a-center)*scale,v=horizon+(b-horizon)*scale;
+    if(!i)p.moveTo(u,v);else p.lineTo(u,v)
+   }
+  }
+  for(let i=0;i<rows.length;i++){
+   const [a,b,v]=rows[i],u=center+(a-center)*ratio,w=horizon+(b-horizon)*ratio;
+   if(i%5===0||floors.some(y=>abs(y-v)<9)){
+    bands.moveTo(a,b);bands.lineTo(u,w)
+   }else{
+    const p=i%2?fine:ribs;
+    p.moveTo(a,b);p.lineTo(u,w)
+   }
+  }
+  function stroke(path,size,col){c.strokeStyle=col;c.lineWidth=size;c.stroke(path)}
+  stroke(ribs,max(.65,height*.0028),'#042c535e');
+  stroke(ribs,max(.42,height*.0012),daylight?'#a3f1ff9c':'#52c9ff73');
+  if(detail){
+   c.save();c.globalAlpha*=detail;
+   stroke(fine,max(.6,height*.0028),'#042c535e');
+   stroke(fine,max(.42,height*.0012),daylight?'#a3f1ff9c':'#52c9ff73');
+   c.restore()
+  }
+  stroke(trim,max(.85,height*.003),daylight?'#bbf2ffbd':'#45cafa94');
+  stroke(bands,max(1.6,height*.006),'#0f405f');
+  stroke(bands,max(.86,height*.0035),daylight?'#b9e2eb':'#5696bd');
+  c.restore()
+ }
+}
 const sunPosters=new Map();
 function sunPoster(index){
  const i=index%5;
@@ -4566,6 +4643,21 @@ function blueSky(){
 }
 // Facades are drawn once at twice their design resolution. Curved floor
 // bands, glazing, structural ribs and cast shadows share one cross section.
+// On a circular shaft the silhouette is invariant. Shift its highlight
+// with the viewing angle and leave the projecting observation decks clear.
+function shaftReflection(X,B,width,height){
+ const r=width*52/280,angle=Math.atan((X-W*.5)/F);
+ const shine=c.createLinearGradient(X-r,0,X+r,0);
+ const center=.5-.33*sin(angle*1.7);
+ shine.addColorStop(0,'#02234788');
+ shine.addColorStop(center-.12,'#44caff00');
+ shine.addColorStop(center,'#ddffff75');
+ shine.addColorStop(center+.12,'#44caff00');
+ shine.addColorStop(1,'#02234799');
+ for(const [top,end] of [[296,445],[526,800]]){
+  rect(c,X-r,B-height*(1-top/800),2*r,height*(end-top)/800,shine)
+ }
+}
 function aeroFacade(type,height){
  const key=type+(daylight?0:8);
  if(!aeroFacades.has(key)){
@@ -4583,6 +4675,8 @@ function aeroFacade(type,height){
 }
 function buildAeroFacade(type){
  const g=surface(560,1600);g.scale(2,2);
+ const profiles=[];
+ if(!aeroProfiles.has(type))aeroProfiles.set(type,profiles);
  let state=107+type*891;
  const rand=()=>((state=Math.imul(state,16807)>>>0)/4294967296);
  const day=daylight,ice=day?'#f6ffff':'#89d6ff',edge=day?'#92c6d7':'#256197';
@@ -4659,6 +4753,7 @@ function buildAeroFacade(type){
    }
   }
   const depth=r*.109,rows=r>70?19:16;
+  if(type!==1&&profiles===aeroProfiles.get(type))profiles.push(facadeProfile(body,top,rows,floors));
   for(let i=0;i<22;i++){
    const a=PI*i/22,px=x-r*cos(a),w=r*(cos(a)-cos(a+PI/22));
    for(let y=top;y<800;y+=rows){
@@ -4982,7 +5077,10 @@ function aquaWorld(river){
    if(n%5===0)breeze(X,B,k,n,side);
    else if((n%3!==1||!futureCity)&&(side<0||river<.55||n%4===0)){
     if(futureCity){
-     c.drawImage(aeroFacade(type,h*k),X-w*k/2,B-h*k,w*k,h*k+1);
+     const face=aeroFacade(type,h*k);
+     aeroSides(type,X,B,w*k,h*k);
+     c.drawImage(face,X-w*k/2,B-h*k,w*k,h*k+1);
+     if(type===1)shaftReflection(X,B,w*k,h*k);
      glow(c,X-w*k*.12,B-h*k*.62,w*k*.62,aeroAccent[side<0?0:1],.12+.18*energy,w*k*.85);
      if(aeroStyle&&n%2===1){
       const sx=X-w*k*.2,sy=B-h*k*.72,a=(.15+.75*pulse)*(.55+.45*cos(z*.3+clock));
