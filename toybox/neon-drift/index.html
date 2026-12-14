@@ -91,6 +91,10 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #ads p{font-size:12px;color:#aac3d4;line-height:1.7;margin:8px 0 14px}
 #petSection{border-top:1px solid #405362;margin-top:15px;padding-top:13px}
 #ads #petSection button{width:auto;margin:0;height:36px}
+#ads #petModes{gap:4px;margin:10px 0}
+#ads #petModes button{flex:1;padding:0 3px;color:#c8d5e6}
+#ads #petModes button[aria-pressed=true]{background:#164644;color:#baffee;border-color:#66e7d0}
+#petModes button:disabled{opacity:.45;cursor:default}
 #ads #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
 #ads .petMotion input{position:static;width:auto;opacity:1;accent-color:#75f9e0}
 #petState{display:block;color:#87eadb;font-size:12px;overflow-wrap:anywhere}
@@ -335,8 +339,11 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button id="resetAds" hidden>清除本機圖庫副本，恢復內建看板</button>
 <section id="petSection">
 <strong>副駕駛桌寵</strong>
-<p>選一張 PNG、WebP 或 GIF，透明背景效果最好。桌寵只保存在這個瀏覽器，與看板圖庫分開。</p>
-<div class="row"><label>選擇桌寵圖片<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除桌寵</button></div>
+<div class="row" id="petModes" role="group" aria-label="桌寵顯示">
+<button data-pet="cat">機器貓</button><button data-pet="custom" disabled>自訂</button><button data-pet="off">關閉</button>
+</div>
+<p>可選透明 PNG、WebP 或 GIF。自訂桌寵只保存在這個瀏覽器，切換或關閉都會保留。</p>
+<div class="row"><label>載入自己的桌寵<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除自訂</button></div>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
 <label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
 <output id="petState" aria-live="polite"></output>
@@ -2512,13 +2519,24 @@ function ridePet(dt){
  const tilt=petLean+5*petSway;
  pet.style.transform='translateY(-'+petLift.toFixed(2)+'%) rotate('+tilt.toFixed(2)+'deg) skewX('+(-1.8*petSway).toFixed(2)+'deg) scale('+(1+.027*petNod).toFixed(3)+','+(1-.091*petNod).toFixed(3)+')'
 }
-function showPet(url){
- if(petURL)URL.revokeObjectURL(petURL);
- petURL=url;resetPetPose();
- if(url)pet.src=url;else pet.removeAttribute('src');
- pet.hidden=$('removePet').hidden=!url;
- pet.parentElement.classList.toggle('occupied',!!url)
+const petModes=document.querySelectorAll('#petModes button');
+let customPetURL='',petMode='custom';
+// Existing players with a saved image keep it on first launch.
+try{petMode=localStorage.getItem('nightDrive.petMode')||'custom'}catch{}
+function selectPetMode(mode,persist=true){
+ petMode=mode==='off'?'off':mode==='custom'&&customPetURL?'custom':'cat';
+ for(const button of petModes){
+  button.disabled=button.dataset.pet==='custom'&&!customPetURL;
+  button.setAttribute('aria-pressed',String(button.dataset.pet===petMode))
+ }
+ petURL=petMode==='custom'?customPetURL:petMode==='cat'?$('petSample').href:'';
+ resetPetPose();
+ if(petURL)pet.src=petURL;else pet.removeAttribute('src');
+ pet.hidden=!petURL;
+ pet.parentElement.classList.toggle('occupied',!!petURL);
+ if(persist)try{localStorage.setItem('nightDrive.petMode',petMode)}catch{}
 }
+for(const button of petModes)button.onclick=()=>selectPetMode(button.dataset.pet);
 async function changePet(file,restore=false){
  const status=$('petState'),picker=$('petFile'),remove=$('removePet');
  picker.disabled=remove.disabled=true;
@@ -2526,7 +2544,7 @@ async function changePet(file,restore=false){
  try{
   if(restore){
    file=await musicStore('get',undefined,'seatPet');
-   if(!file)return
+   if(!file){selectPetMode(petMode,false);return}
   }
   if(file){
    status.textContent='正在讀取桌寵…';
@@ -2538,18 +2556,21 @@ async function changePet(file,restore=false){
    url=URL.createObjectURL(file.slice(0,file.size,type));
    const preview=new Image();preview.src=url;await preview.decode();
   }
-  showPet(url);url='';
-  if(restore){status.textContent='已還原桌寵';return}
+  if(customPetURL)URL.revokeObjectURL(customPetURL);
+  customPetURL=url;url='';
+  remove.hidden=!customPetURL;
+  selectPetMode(restore?petMode:file?'custom':petMode==='off'?'off':'cat',!restore);
+  if(restore)return;
   try{
    await musicStore(file?'put':'delete',file,'seatPet');
-   status.textContent=file?'桌寵已保存在這個瀏覽器':'已移除桌寵，原圖仍保留'
+   status.textContent=file?'桌寵已保存在這個瀏覽器':'已移除自訂桌寵，原圖仍保留'
   }catch{
    status.textContent=file?'本次可顯示，瀏覽器未能保存桌寵。':'無法清除本機副本，請重試。';
    remove.hidden=false
   }
  }catch{
   if(url)URL.revokeObjectURL(url);
-  if(restore)remove.hidden=false;
+  if(restore){remove.hidden=false;selectPetMode(petMode,false)}
   status.textContent='無法讀取桌寵，請選擇有效的 PNG、WebP 或 GIF。'
  }finally{picker.disabled=remove.disabled=false}
 }
