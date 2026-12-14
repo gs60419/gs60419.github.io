@@ -2405,17 +2405,20 @@ function reflectSky(){
  deckMirror.setTransform(new DOMMatrix([W/w,0,0,-H/h*.75,0,(Y+cam.dy*F)*1.75]));
 }
 function crystalPane(z,L,R,b,s,U,V,v,t,main=false){
- if(z-dist>140||b<=v||R<=L)return;
+ if(b<=v||R<=L)return;
  const alpha=c.globalAlpha;
  const pane=color=>poly(color,L,b,R,b,V,v,U,v);
- c.globalAlpha*=daylight?.34:.23;
+ const detail=ease((b-v)/1.6);
+ c.globalAlpha*=(daylight?.34:.23)*(.62+.38*detail);
  if(deckMirror)pane(deckMirror);
  c.globalAlpha=alpha;
  // Recessed cross members, faceted edges and expansion joints.
- if(z%12===0){
+ if(z%12===0&&detail>.01){
+  c.globalAlpha=alpha*detail;
   const y=v+(b-v)*.08;
   poly(daylight?'#21678099':'#071e3f',U,v,V,v,V+(R-V)*.08,y,U+(L-U)*.08,y);
-  line(U,v,V,v,max(.6,.045*t),daylight?'#f4ffff':'#5dbaca')
+  line(U,v,V,v,max(.6,.045*t),daylight?'#f4ffff':'#5dbaca');
+  c.globalAlpha=alpha
  }
  if(!main)return;
  const moving=!reducedMotion.matches&&$('motionFX').checked;
@@ -2431,15 +2434,19 @@ function crystalPane(z,L,R,b,s,U,V,v,t,main=false){
   band(-.031,.031,'#e6ffff');
   c.globalAlpha=alpha*(.12+.45*surge);
   band(-.24,.24,driveTint);c.globalAlpha=alpha;
-  if(z%12===0&&z>dist+3){
+  if(z%12===0&&z>dist+3&&detail>.15){
    line(a-.22*s,b,a+.22*s,b,max(.7,s*.025),'#d6ffff')
   }
  }
 }
 function pavement(z,y,end,deck=0){
- if(crystalRoad&&z-dist<140&&y>end){
-  const tint=daylight?(wetRoad>.5?'#196188c4':'#1686b4b8'):'#072147bf';
-  return tint
+ if(crystalRoad){
+  // Retain the blue glass to the vanishing point. Distant or back-facing
+  // surfaces need higher opacity to hide the road and terrain behind them.
+  const coverage=y>end?ease((z-dist-50)/240):1;
+  const opacity=daylight?(wetRoad>.5?.77:.72):.75;
+  const rgb=daylight?(wetRoad>.5?'25,97,136':'22,134,180'):'7,33,71';
+  return 'rgba('+rgb+','+(opacity+(1-opacity)*coverage)+')'
  }
  if(daylight){
   const light=1-min(1,(z-dist)/220);
@@ -3821,7 +3828,74 @@ function trainPoster(point,center,img){
  }
  c.restore()
 }
-function coach(point,u,wrap=null,index=0){
+// The end cars use the same tapered profile on the transverse and parallel lines.
+function skyTrain(point,u,wrap,index,reverse){
+ const nose=index===0||index===5;
+ const lead=reverse?index===0:index===5;
+ const P=(x,h)=>point(u+(index===5?18-x:x),h);
+ const shape=(color,...coords)=>poly(color,...coords.flatMap(([x,h])=>P(x,h)));
+ const band=(a,b,y,t,col)=>shape(col,[a,y],[b,y],[b,t],[a,t]);
+ const accent=wrap?.color||driveTint;
+ const shell=daylight?'#fbffff':'#bcdaf2',edge=daylight?'#80a7be':'#365674';
+ const glass=daylight?'#125073':'#0c2346',trim=daylight?'#138dae':'#2874aa';
+ const start=nose?4.8:.23;
+ const p=P(9,3.54),q=P(9,.42),s=abs(q[1]-p[1])/3.12;
+ if(!nose)band(0,18,.82,3.01,'#294562');
+ else band(17.5,18,.82,3.01,'#294562');
+ // A light gap and a dark keel separate the cabin from the guideway.
+ band(.9,17.5,.28,.46,'#16334d');
+ band(.84,17.52,.22,.31,accent);
+ shape(grad(c,p[1],q[1],shell,shell,edge),[.21,.92],[.68,.46],[17.44,.46],[17.84,.85],[17.84,3.13],[17.5,3.51],[start,3.51],
+  ...(nose?[[3.83,3.37],[3.1,3.01],[1.04,1.84],[.36,1.53],[.14,1.26]]:[[.19,3.1]]));
+ shape(glass,[start,1.42],[17.57,1.42],[17.57,2.91],[17.25,3.18],[start,3.18],
+  ...(nose?[[3.79,3.04],[1.16,1.62]]:[[.27,2.94]]));
+ band(start,17.45,1.38,1.48,accent);
+ band(start,17.38,3.22,3.29,trim);
+ for(let x=start+.12;x<16.8;x+=1.52){
+  const end=min(x+1.42,17.42);
+  band(x,end,1.59,3.01,daylight?'#237ba0':'#265478');
+  band(x,end,2.65,2.99,daylight?'#6bcde4':'#63bbd3');
+  shape('#ffffff2e',[x,1.64],[x+.23,1.64],[end,2.97],[end-.23,2.97])
+ }
+ for(const x of [nose?4.8:1.1,15.05]){
+  band(x,x+1.28,.7,3.2,edge);
+  for(const d of [.04,.66]){
+   band(x+d,x+d+.56,.74,3.16,shell);
+   band(x+d+.04,x+d+.52,1.57,2.91,glass)
+  }
+ }
+ shape(trim,[.52,.92],[3.8,.62],[16.75,.62],[17.56,.92],[9,.82],[4.7,1.18]);
+ band(2.15,16.94,.53,.63,accent);
+ if(nose){
+  shape('#84eaff8c',[1.76,1.8],[3.9,3.02],[4.35,3.06],[2.1,1.78]);
+  const col=lead?'#ebffff':'#ff355d';
+  shape(col,[.28,1.19],[1.94,1.38],[1.4,1.1],[.35,1.04]);
+  glow(c,...P(.65,1.19),s*1.52,col,.8,s*.35)
+ }
+ if(wrap){
+  band(5.87,12.13,.46,3.41,glass);
+  // Keep the artwork upright even when the cab profile is mirrored.
+  trainPoster(point,u+9,adImage(wrap.first+index,true))
+ }
+}
+function skyTrainEnd(point,z,dir,other){
+ // Build the windscreen across the moving rail axis, not a flat end plate.
+ const P=(d,x,h)=>{const [a,b,k]=point(z+d,3.55+h);return [a+x*dir*k,b]};
+ const panel=(color,...pts)=>poly(color,...pts.flatMap(p=>P(...p)));
+ const light=other?'#f1ffff':'#ff3650';
+ const skin=daylight?'#f6ffff':'#92b7d4';
+ panel(skin,[.14,0,1.26],[.14,3,1.26],[1,3,1.84],[3.8,2.68,3.37],[4.8,2.46,3.51],[4.8,.54,3.51],[3.8,.32,3.37],[1,0,1.84]);
+ panel('#123858',[1,.16,1.76],[1,2.84,1.76],[3.8,2.55,3.09],[4.24,2.3,3.17],[4.24,.7,3.17],[3.8,.45,3.09]);
+ panel('#60b4d2',[2.8,.45,2.62],[2.8,2.55,2.62],[3.82,2.36,3.06],[3.82,.64,3.06]);
+ panel('#7294ab',[.14,0,1.28],[.14,3,1.28],[.5,2.88,.58],[.9,2.67,.43],[.9,.33,.43],[.5,.12,.58]);
+ panel(driveTint,[.55,.22,.59],[.55,2.78,.59],[.7,2.58,.49],[.7,.42,.49]);
+ for(const x of [.48,2.52]){
+  panel(light,[.18,x-.33,1.26],[.18,x+.33,1.26],[.22,x+.22,1.06],[.22,x-.22,1.06]);
+  glow(c,...P(.2,x,1.15),point(z,3.55)[2]*.76,light,.82)
+ }
+}
+function coach(point,u,wrap=null,index=0,reverse=false){
+ if(maglev)return skyTrain(point,u,wrap,index,reverse);
  function panel(l,r,b,t,color){
   poly(color,...point(u+l,b),...point(u+r,b),...point(u+r,t),...point(u+l,t))
  }
@@ -3873,6 +3947,12 @@ function parallelRail(items,start,other=false){
     poly(daylight?'#8eacbe':'#283448',P,Q+k,P+3.4*dx,Q+k,P+2.3*dx,Q+3*k,P+dx,Q+3*k)
    }
    const beam=(a,b,col)=>poly(col,...side(z,a),...side(z+8,a),...side(z+8,b),...side(z,b));
+   if(maglev){
+    beam(2.42,3.55,daylight?'#c3e8f2':'#183555');
+    beam(2.76,3.36,daylight?'#337698':'#081b30');beam(2.91,3.08,driveTint);
+    beam(3.43,3.55,daylight?'#ffffff':'#79c7ec');
+    c.restore();return
+   }
    beam(2,3.55,daylight?'#d7f2fa':'#162337');beam(2,2.34,daylight?'#6795ac':'#080f1d');beam(3.29,3.54,daylight?'#fff':'#526479');
    rect(c,P,Q+.55*k,.33*k,.12*k,'#ffba64');c.restore()
   }])
@@ -3884,8 +3964,9 @@ function parallelRail(items,start,other=false){
   if(z<start||z+18>end||z+18<dist+3||z>dist+365)continue;
   items.push([z+9,()=>{
    c.save();c.globalAlpha=ease((365-z+dist)/85)*ease(min(z-start,end-z-18)/50);
-   coach((u,h)=>side(u,h+3.55),z,wrap,j);
+   coach((u,h)=>side(u,h+3.55),z,wrap,j,other);
    if(!j&&z>dist+2){
+    if(maglev){skyTrainEnd(point,z,dir,other);c.restore();return}
     const [P,Q,s]=point(z,3.55);
     c.translate(P,Q);c.scale(dir*s,s);
     poly('#405770',0,-.27,0,-3, .36,-3.4,2.66,-3.4,3,-3,3,-.27);
@@ -4003,7 +4084,12 @@ function crossBridge(z,metro=false){
    const center=(clock-songTime(z-95))*19*(z%8?1:-1);
    const point=(u,h)=>[X+(center+u)*s,near-(2.5+h)*s];
    const wrap=trainWrap(z);
-   for(let j=-3;j<3;j++)coach(point,j*18,wrap,j+3);
+   if(maglev){
+    rect(c,left,near-2.37*s,width,.86*s,daylight?'#317596':'#0b2038');
+    rect(c,left,near-2.06*s,width,.18*s,driveTint);
+    rect(c,left,near-2.5*s,width,.14*s,daylight?'#efffff':'#70d9ff')
+   }
+   for(let j=-3;j<3;j++)coach(point,j*18,wrap,j+3,z%8===0);
    c.restore();return
   }
   for(let i=floor(lo/27);i<=hi/27+1;i++){
@@ -4837,7 +4923,7 @@ const sceneCatalog={
   time:{noon:'正午',night:'深夜'},
   style:{aero:'Frutiger Aero，泡泡、玻璃光澤與水舞',classic:'原色，無泡泡與水舞'},
   road:{crystal:'半透明水晶路面與發光導引線',asphalt:'柏油路面'},
-  vehicles:{maglev:'反重力載具',standard:'一般輪式車輛'},
+  vehicles:{maglev:'反重力載具與磁浮捷運',standard:'一般輪式車輛與傳統捷運'},
   weather:{auto:'自動',clear:'晴朗',fog:'薄霧',rain:'小雨',storm:'大雨'},
   dreamcore:'0–1，夢核濃度',
   traffic:'0–1，雙向車流，0 無車，其餘分低、中、高三級',
