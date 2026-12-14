@@ -110,6 +110,22 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #ads #petKit #petFormats button[aria-pressed=true]{background:#184442;color:#acfff0;border-color:#64dfce}
 #petKitStatus{display:block;color:#a0ffed;font-size:12px;margin-top:5px}
 #petKitStatus:empty{display:none}
+#petLayers{margin:8px 0;padding:9px;background:#0b1724;border:1px solid #375166;border-radius:10px;font-size:13px}
+#petLayers summary{cursor:pointer;color:#9cffe9;font-weight:600}
+#petFormats{gap:4px}
+#ads #petKit #petFormats button{padding:0 3px}
+#petLayers label{min-width:0;display:grid;text-align:center}
+#petLayers label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#petLayers .row{margin-top:8px}
+#petLayers button:disabled{opacity:.5;cursor:default}
+#ads #petLayers button{width:100%;margin-top:8px}
+#ads #petLayers p{margin:7px 0}
+#petLayers a{color:#91dfef}
+#ads #neckPivot{position:static;opacity:1;accent-color:#72f9dd;width:100%;margin:6px 0}
+#layerStatus{display:block;font-size:12px;color:#ffd49c;overflow-wrap:anywhere}
+#layerView{position:relative;width:96px;height:128px;margin:10px auto;background:linear-gradient(140deg,#354463,#162235);border-radius:8px}
+#layerView img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+#layerView::after{content:"";position:absolute;left:50%;top:var(--pivot);width:7px;height:7px;transform:translate(-50%,-50%);background:#ffd677;box-shadow:0 0 0 1px #332931;border-radius:50%}
 #petSample{display:flex;align-items:center;gap:10px;padding:4px 8px;margin-bottom:8px;color:#9effe6;background:#101627;border-radius:8px}
 #petSample img{width:36px;height:48px}
 #petTouch{position:absolute;bottom:38%;left:0;width:100%;height:min(22vh,11.5vw,275px);background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -355,6 +371,22 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </div>
 <p>可選透明 PNG、WebP 或 GIF。自訂桌寵只保存在這個瀏覽器，切換或關閉都會保留。</p>
 <div class="row"><label>載入自己的桌寵<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除自訂</button></div>
+<details id="petLayers">
+<summary>進階 · 載入頭身分層桌寵</summary>
+<p>選兩張尺寸相同的透明圖，保留完整畫布。可用 PNG、WebP 或 GIF。</p>
+<div class="row">
+<label><span id="headName">選擇頭部</span><input id="headFile" aria-label="選擇頭部" type="file" accept="image/png,image/webp,image/gif"></label>
+<label><span id="bodyName">選擇身體</span><input id="bodyFile" aria-label="選擇身體" type="file" accept="image/png,image/webp,image/gif"></label>
+</div>
+<div id="layerPreview" hidden>
+<div id="layerView"><img id="bodyThumb" alt=""><img id="headThumb" alt=""></div>
+脖子支點（黃點）　<output id="pivotValue" for="neckPivot">60%</output>
+<input type="range" id="neckPivot" min="25" max="85" value="60" aria-label="脖子支點距畫面頂部百分比">
+</div>
+<output id="layerStatus" aria-live="polite"></output>
+<button id="applyLayers" disabled>套用並取代目前的自訂桌寵</button>
+<p>下載機器貓範例　<a href="pet-kit/cat-head.gif" download>頭部</a> · <a href="pet-kit/cat-body.gif" download>身體</a></p>
+</details>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
 <label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
 <label class="petMotion"><input type="checkbox" id="petSpring" checked>彈簧搖頭娃娃</label>
@@ -365,6 +397,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row" id="petFormats" role="group" aria-label="桌寵公版格式">
 <button id="petPNG" aria-pressed="true">靜態 PNG</button>
 <button id="petGIF" aria-pressed="false">動態 GIF</button>
+<button id="petParts" aria-pressed="false">頭身分層</button>
 </div>
 <p>改寫前兩行，複製給你的 AI。也可以附上自己的角色圖和構圖參考圖。</p>
 <div id="gifTip" hidden>
@@ -383,11 +416,11 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 • 角色縮小到手機上仍要看得清表情。輪廓乾淨，深淺背景都能辨識，避免過細的裝飾。
 
 輸出要求
-背景完全透明，保留 Alpha 通道。不要畫棋盤格、白底、地面、投影、杯架、車內、文字、水印或外框。遊戲會自動加上陰影、過彎側傾與重拍彈跳，請保留自然穩定的姿勢。</textarea>
+背景完全透明，保留 Alpha 通道。不要畫棋盤格、白底、地面、投影、杯架、車內、文字、水印或外框。遊戲會自動加上陰影、過彎側傾、節奏彈跳和整體彈簧搖擺。點擊時會顯示表情泡泡，請保留自然站姿，不要畫入泡泡或動作線。</textarea>
 <button id="petCopy">複製 AI 提示詞</button>
 <div class="row"><button id="petText">下載公版 TXT</button><button id="petGuide">構圖參考 PNG</button></div>
 <output id="petKitStatus" aria-live="polite"></output>
-<p>畫好後，回上方選擇桌寵圖片。參考圖只用來說明構圖。</p>
+<p id="petHowTo">畫好後，回上方選擇桌寵圖片。參考圖只用來說明構圖。</p>
 </div>
 </details>
 </section>
@@ -2411,33 +2444,46 @@ function neonArt(i,vertical){
 const tubes=shopNames.map((_,i)=>neonArt(i,true));
 const posters=campaigns.map((_,i)=>neonArt(i,false));
 const promptBox=$('petPrompt'),kitStatus=$('petKitStatus');
-const petDrafts={png:promptBox.value,gif:null};
+const petDrafts={png:promptBox.value,gif:null,parts:null};
 let petFormat='png';
 function selectPetFormat(format){
  if(format===petFormat)return;
  petDrafts[petFormat]=promptBox.value;
- if(petDrafts.gif===null){
+ if(petDrafts[format]===null){
   const description=promptBox.value.split('\n').slice(0,2).join('\n');
   const layout=promptBox.defaultValue.split('畫布與構圖')[1].split('輸出要求')[0];
-  petDrafts.gif=description+'\n\n'+`請為《夜駛 NEON DRIFT》製作單一角色的透明背景動態 GIF。輸出一個可以直接播放、無限循環的 .gif 檔案。
+  petDrafts[format]=description+'\n\n'+(format==='parts'?`請為《夜駛 NEON DRIFT》製作一隻彈簧搖頭桌寵，交付 head.png 和 body.png 兩個可直接疊合的透明圖檔。
+
+頭身分層
+• 先設計同一個角色，再依相同座標拆成兩張 768 × 1024 的透明 PNG。兩張都要保留原畫布、比例和透明留白，不可各自裁切、置中或拼成一張圖。
+• head.png 在上層。只畫完整的頭、臉、耳朵、頭髮和跟著頭部擺動的配件。其餘區域透明。
+• body.png 在下層。只畫脖子、軀幹、服裝、手腳、尾巴和身體配件。補齊被頭部遮住的領口、肩膀和後頸，讓頭部轉動時不會露出缺口。
+• 脖子轉軸設在畫布水平 50%、垂直 60%（x=384、y≈614）。下巴與領口在支點附近重疊約 40～60 像素。試將頭部左右各轉 11 度，確認不露縫、不切到耳朵。
+
+畫布與構圖`+layout+`輸出要求
+以上構圖指兩層疊合後的完整角色。保留真正的透明背景，去除支點、標記、文字、棋盤格、地面、杯架和陰影。遊戲會驅動頭部彈簧回擺、車身震動、節奏動作與點擊表情泡泡，兩層都請保持自然正立。若只能一次生成一張，先給我 body.png，再依同一角色與構圖生成 head.png。`
+   :`請為《夜駛 NEON DRIFT》製作單一角色的透明背景動態 GIF。輸出一個可以直接播放、無限循環的 .gif 檔案。
 
 動作設計
 • 3 秒一輪，每秒 10 幀，共 30 幀。固定鏡頭，角色自然呼吸一次，肩膀和胸口輕微起伏，途中眨眼一次。若有耳朵或尾巴，可輕輕擺動。
-• 每幀保持同一角色、比例、服裝與配色。腳底固定，身體不整體平移、旋轉或跳躍。遊戲會另外加上過彎側傾、點頭、搖擺和重拍彈跳。
+• 每幀保持同一角色、比例、服裝與配色。腳底固定，身體不整體平移、旋轉或跳躍。遊戲會另外加上過彎側傾、點頭、整體彈簧搖擺、重拍彈跳與點擊表情泡泡。
 • 最後一幀自然銜接第一幀，避免停頓、殘影和閃爍。
 
 畫布與構圖`+layout+`輸出要求
-所有幀共用相同尺寸和透明背景。保持輪廓乾淨，避免半透明光暈和白邊。不要畫棋盤格、地面、投影、杯架、車內、文字、水印或外框。交付前請確認 GIF 會動，且每幀都完整顯示角色。`
+所有幀共用相同尺寸和透明背景。保持輪廓乾淨，避免半透明光暈和白邊。不要畫棋盤格、地面、投影、杯架、車內、文字、水印或外框。交付前請確認 GIF 會動，且每幀都完整顯示角色。`)
  }
  petFormat=format;
  promptBox.value=petDrafts[format];promptBox.scrollTop=0;
  $('petGIF').setAttribute('aria-pressed',String(format==='gif'));
  $('petPNG').setAttribute('aria-pressed',String(format==='png'));
+ $('petParts').setAttribute('aria-pressed',String(format==='parts'));
  $('gifTip').hidden=format!=='gif';
+ $('petHowTo').textContent=format==='parts'?'畫好後，展開上方的「進階 · 載入頭身分層桌寵」，分別選取頭部與身體圖。':'畫好後，回上方選擇桌寵圖片。參考圖只用來說明構圖。';
  const sample=$('petSample').querySelector('img');
  if(format==='gif'&&!reducedMotion.matches&&!sample.src)sample.src=$('petSample').href;
  kitStatus.textContent=''
 }
+$('petParts').onclick=()=>selectPetFormat('parts');
 $('petGIF').onclick=()=>selectPetFormat('gif');
 $('petSample').onclick=async e=>{
  if(location.protocol==='file:')return;
@@ -2462,7 +2508,10 @@ $('petCopy').onclick=async()=>{
   kitStatus.textContent='已選取文字，請用裝置的複製功能。'
  }
 };
-$('petText').onclick=()=>downloadLocal(petFormat==='gif'?'NEON-DRIFT-Pet-GIF-v1.txt':'NEON-DRIFT-Pet-v1.txt',new Blob(['\uFEFF',promptBox.value],{type:'text/plain;charset=utf-8'}));
+$('petText').onclick=()=>{
+ const suffix={png:'',gif:'-GIF',parts:'-Layers'}[petFormat];
+ downloadLocal('NEON-DRIFT-Pet'+suffix+'-v1.txt',new Blob(['\uFEFF',promptBox.value],{type:'text/plain;charset=utf-8'}))
+};
 $('petGuide').onclick=()=>{
  // The reference uses the same bottom-centre anchor as the dashboard.
  const g=surface(768,1024);
@@ -2486,12 +2535,20 @@ $('petGuide').onclick=()=>{
  note(444,'角色完整入鏡',46,'#f1f9ff');
  note(496,'左右各留 46 px 以上',26,mint);
  note(553,'身體中線   x = 384',23,'#9edbff');
+ const layered=petFormat==='parts';
+ if(layered){
+  rect(g,46,590,676,48,'#ffd49030');
+  rect(g,46,613,676,2,gold);
+  g.fillStyle=gold;g.beginPath();g.arc(384,614,10,0,tau);g.fill();
+  note(672,'脖子支點   (384, 614)   ·   60%',24,gold);
+  note(721,'頭部在上層，與領口重疊 40–60 px',22,gold)
+ }
  note(867,'只供構圖參考，成品請用透明背景',22,'#cedfff');
  note(965,'腳底對齊   y = 1012',26,gold);
  rect(g,185,1010,398,4,gold);
  g.fillStyle=gold;g.beginPath();g.moveTo(370,986);g.lineTo(398,986);g.lineTo(384,1006);g.fill();
  g.canvas.toBlob(blob=>{
-  if(blob)downloadLocal('NEON-DRIFT-Pet-Guide-v1.png',blob);
+  if(blob)downloadLocal(layered?'NEON-DRIFT-Pet-Layers-Guide-v1.png':'NEON-DRIFT-Pet-Guide-v1.png',blob);
   else kitStatus.textContent='無法產生參考圖，請重試。'
  })
 };
@@ -2539,7 +2596,7 @@ let neck=0,neckRate=0,bob=0,bobRate=0;
 function resetNeck(){
  neck=neckRate=bob=bobRate=0;
  petHead.style.transform='';
- if(petMode==='custom')petRig.style.transform=''
+ if(petHead.hidden)petRig.style.transform=''
 }
 function bobble(dt){
  if(!running||!petURL||!petSpring.checked||reducedMotion.matches||dt<=0||dt>.25){
@@ -2555,7 +2612,7 @@ function bobble(dt){
   bobRate+=((dip-bob)*102-5.4*bobRate)*h;bob+=bobRate*h
  }
  const angle=11*Math.tanh(neck/11),nod=7*Math.tanh(bob/7);
- if(petMode==='cat'){
+ if(!petHead.hidden){
   petHead.style.transform='translateY('+(nod*.35).toFixed(2)+'%) rotate('+angle.toFixed(2)+'deg) scaleY('+(1-.009*nod).toFixed(3)+')'
  }else{
   // A custom image has no neck coordinates. Keep its feet anchored.
@@ -2579,7 +2636,7 @@ function resetPetPose(){
 function ridePet(dt){
  if(!petURL)return;
  if(!running||(!petMotion.checked&&!petDance.checked)||reducedMotion.matches||dt<=0||dt>.25){
-  if(pet.style.transform||petMode==='cat'&&petRig.style.transform)resetPetPose();
+  if(pet.style.transform||!petHead.hidden&&petRig.style.transform)resetPetPose();
   return
  }
  // The change in road heading includes sweeping riverside bends and exit ramps.
@@ -2598,11 +2655,78 @@ function ridePet(dt){
  const bounce=petMotion.checked?5*ease((impact-.25)/.65)*min(1,pulse):0;
  petLift+=(bounce-petLift)*(1-exp(-dt*(bounce>petLift?36:13)));
  const tilt=petLean+5*petSway;
- const targetElement=petMode==='cat'?petRig:pet;
+ const targetElement=petHead.hidden?pet:petRig;
  targetElement.style.transform='translateY(-'+petLift.toFixed(2)+'%) rotate('+tilt.toFixed(2)+'deg) skewX('+(-1.8*petSway).toFixed(2)+'deg) scale('+(1+.027*petNod).toFixed(3)+','+(1-.091*petNod).toFixed(3)+')'
 }
 const petModes=document.querySelectorAll('#petModes button');
 let customPetURL='',petMode='custom';
+let customHeadURL='',customOrigin='';
+const parts={head:null,body:null},pivot=$('neckPivot');
+function positionPreview(){
+ const pct=pivot.valueAsNumber;
+ $('pivotValue').textContent=pct+'%';
+ $('layerView').style.setProperty('--pivot',pct+'%');
+ $('headThumb').style.transformOrigin='50% '+pct+'%'
+}
+pivot.oninput=positionPreview;
+pivot.onchange=()=>{
+ const thumb=$('headThumb');
+ for(const anim of thumb.getAnimations())anim.cancel();
+ if(!reducedMotion.matches)thumb.animate([0,-11,11,-4,0].map(a=>({transform:'rotate('+a+'deg)'})),{duration:1150,easing:'ease-in-out'})
+};
+function releaseParts(){
+ for(const key of ['head','body']){
+  if(parts[key])URL.revokeObjectURL(parts[key].url);
+  parts[key]=null;
+  $(key+'Thumb').removeAttribute('src');
+  $(key+'Name').textContent=key==='head'?'選擇頭部':'選擇身體';
+  $(key+'File').value=''
+ }
+ pivot.value=60;
+ $('layerPreview').hidden=true;$('applyLayers').disabled=true;$('layerStatus').textContent=''
+}
+function previewParts(){
+ const {head,body}=parts;
+ const ready=head&&body&&head.w===body.w&&head.h===body.h;
+ $('layerPreview').hidden=$('applyLayers').disabled=!ready;
+ $('layerStatus').textContent=ready?'':head&&body?'兩張圖的寬高必須一致，請保留完整透明畫布。':head?'請再選擇身體圖。':body?'請再選擇頭部圖。':'';
+ if(!ready)return;
+ $('layerView').style.width=min(150,128*head.w/head.h)+'px';
+ $('layerView').style.height=min(128,150*head.h/head.w)+'px';
+ for(const key of ['head','body'])$(key+'Thumb').src=parts[key].url;
+ positionPreview()
+}
+async function readPetImage(file,restore){
+ const bytes=String.fromCharCode(...new Uint8Array(await file.slice(0,12).arrayBuffer()));
+ const type=bytes.startsWith('\x89PNG\r\n\x1a\n')?'image/png':/^GIF8[79]a/.test(bytes)?'image/gif':
+  bytes.startsWith('RIFF')&&bytes.slice(8)==='WEBP'?'image/webp':'';
+ if(!type)throw Error('format');
+ if(!restore)file=(await localCopies([file],()=>true))[0];
+ const url=URL.createObjectURL(file.slice(0,file.size,type));
+ try{
+  const image=new Image();image.src=url;await image.decode();
+  return {file,url,w:image.naturalWidth,h:image.naturalHeight}
+ }catch(e){URL.revokeObjectURL(url);throw e}
+}
+function lockPetInputs(busy){
+ for(const id of ['petFile','removePet','headFile','bodyFile','neckPivot'])$(id).disabled=busy;
+ $('applyLayers').disabled=busy||$('layerPreview').hidden
+}
+for(const key of ['head','body'])$(key+'File').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ lockPetInputs(true);
+ if(parts[key])URL.revokeObjectURL(parts[key].url);
+ parts[key]=null;$(key+'Name').textContent=key==='head'?'選擇頭部':'選擇身體';
+ try{
+  parts[key]=await readPetImage(file,false);
+  $(key+'Name').textContent=(key==='head'?'頭 · ':'身 · ')+file.name;
+  previewParts()
+ }catch{
+  previewParts();$('layerStatus').textContent='無法讀取圖片，請重新選擇。'
+ }finally{lockPetInputs(false)}
+};
+$('applyLayers').onclick=()=>changePet({kind:'layers',body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber});
 // Existing players with a saved image keep it on first launch.
 try{petMode=localStorage.getItem('nightDrive.petMode')||'custom'}catch{}
 function selectPetMode(mode,persist=true){
@@ -2613,8 +2737,10 @@ function selectPetMode(mode,persist=true){
  }
  petURL=petMode==='custom'?customPetURL:petMode==='cat'?'pet-kit/cat-body.gif':'';
  resetPetPose();resetNeck();
- petHead.hidden=petMode!=='cat';
- if(!petHead.hidden)petHead.src='pet-kit/cat-head.gif';else petHead.removeAttribute('src');
+ const headURL=petMode==='cat'?'pet-kit/cat-head.gif':petMode==='custom'?customHeadURL:'';
+ petHead.hidden=!headURL;
+ petHead.style.transformOrigin=petMode==='custom'?customOrigin:'';
+ if(headURL)petHead.src=headURL;else petHead.removeAttribute('src');
  if(petURL)pet.src=petURL;else pet.removeAttribute('src');
  clearPat();petTouch.hidden=!petURL;
  petTouch.parentElement.classList.toggle('occupied',!!petURL);
@@ -2622,41 +2748,55 @@ function selectPetMode(mode,persist=true){
 }
 for(const button of petModes)button.onclick=()=>selectPetMode(button.dataset.pet);
 async function changePet(file,restore=false){
- const status=$('petState'),picker=$('petFile'),remove=$('removePet');
- picker.disabled=remove.disabled=true;
- let url='';
+ const status=$('petState'),remove=$('removePet');
+ lockPetInputs(true);
+ let body,head;
  try{
   if(restore){
    file=await musicStore('get',undefined,'seatPet');
    if(!file){selectPetMode(petMode,false);return}
   }
+  const layered=file?.kind==='layers';
   if(file){
    status.textContent='正在讀取桌寵…';
-   const head=String.fromCharCode(...new Uint8Array(await file.slice(0,12).arrayBuffer()));
-   const type=head.startsWith('\x89PNG\r\n\x1a\n')?'image/png':/^GIF8[79]a/.test(head)?'image/gif':
-    head.startsWith('RIFF')&&head.slice(8)==='WEBP'?'image/webp':'';
-   if(!type)throw Error('format');
-   if(!restore)file=(await localCopies([file],()=>true))[0];
-   url=URL.createObjectURL(file.slice(0,file.size,type));
-   const preview=new Image();preview.src=url;await preview.decode();
+   body=await readPetImage(layered?file.body:file,restore||layered);
+   if(layered){
+    head=await readPetImage(file.head,true);
+    if(head.w!==body.w||head.h!==body.h)throw Error('size')
+   }else file=body.file
   }
   if(customPetURL)URL.revokeObjectURL(customPetURL);
-  customPetURL=url;url='';
+  if(customHeadURL)URL.revokeObjectURL(customHeadURL);
+  releaseParts();
+  customPetURL=body?.url||'';customHeadURL=head?.url||'';customOrigin='';
+  if(layered){
+   // object-fit:contain with bottom alignment: locate the neck in the
+   // visible image, including letterboxing on narrow or wide dashboards.
+   pivot.value=file.pivot;
+   const below=100-pivot.valueAsNumber;
+   customOrigin='50% calc(100% - min('+below+'%, '+(below*body.h/body.w)+'cqw))';
+   for(const [key,part] of [['body',body],['head',head]]){
+    parts[key]={...part,url:URL.createObjectURL(part.file)};
+    $(key+'Name').textContent=(key==='head'?'頭 · ':'身 · ')+part.file.name
+   }
+   previewParts()
+  }
+  body=head=null;
   remove.hidden=!customPetURL;
   selectPetMode(restore?petMode:file?'custom':petMode==='off'?'off':'cat',!restore);
-  if(restore)return;
+  if(restore){status.textContent='';return}
   try{
    await musicStore(file?'put':'delete',file,'seatPet');
-   status.textContent=file?'桌寵已保存在這個瀏覽器':'已移除自訂桌寵，原圖仍保留'
+   status.textContent=layered?'已套用分層桌寵，可調整支點後再次套用。':file?'桌寵已保存在這個瀏覽器':'已移除自訂桌寵，原圖仍保留'
   }catch{
    status.textContent=file?'本次可顯示，瀏覽器未能保存桌寵。':'無法清除本機副本，請重試。';
    remove.hidden=false
   }
  }catch{
-  if(url)URL.revokeObjectURL(url);
+  for(const part of [body,head])if(part)URL.revokeObjectURL(part.url);
   if(restore){remove.hidden=false;selectPetMode(petMode,false)}
   status.textContent='無法讀取桌寵，請選擇有效的 PNG、WebP 或 GIF。'
- }finally{picker.disabled=remove.disabled=false}
+ }finally{lockPetInputs(false)}
 }
 $('petFile').onchange=e=>{
  const file=e.target.files[0];e.target.value='';
@@ -3303,7 +3443,7 @@ function glassPanel(A,b,s,U,v,t,k){
   line(A,b-.25*s,A,b-.97*s,.025*s,'#6b9aaa')
  }
 }
-const jointSpacing=48;
+const jointSpacing=240;
 function expansionJoint(z,L,R,y,U,V,v){
  const d=z-dist;
  if(z%jointSpacing||d<1||d>115||y<=v||R<=L)return;
