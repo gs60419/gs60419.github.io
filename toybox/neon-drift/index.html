@@ -143,7 +143,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petKitStatus:empty{display:none}
 #petLayers{margin:8px 0;padding:9px;background:#0b1724;border:1px solid #375166;border-radius:10px;font-size:13px}
 #petLayers summary{cursor:pointer;color:#9cffe9;font-weight:600}
-#petFormats{gap:4px}
+#petPanel #petFormats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #petPanel #petKit #petFormats button{padding:0 3px}
 #petLayers label{min-width:0;display:grid;text-align:center}
 #petLayers label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -521,13 +521,14 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p>可一次選多張 PNG、WebP 或 GIF，每張各是一隻。自訂名單只保存在此瀏覽器，關閉設定後開始輪播。</p>
 <div class="row"><label>新增桌寵（可多選）<input multiple id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除此隻</button></div>
 <details id="petLayers">
-<summary>三層桌寵 · 載入與圖層微調</summary>
-<p>三張透明圖須同尺寸、保留完整畫布。機器貓的尾巴與後腿放在後髮層。每層都能用 PNG、WebP 或 GIF。想讓角色眨眼，單獨把頭臉做成 GIF 即可。</p>
+<summary>雙層／三層桌寵 · 載入與圖層微調</summary>
+<p>選擇身體和頭臉就能用雙層。需要後髮或尾巴時再加第三張。各層請保留同尺寸的完整透明畫布，可混用 PNG、WebP 和 GIF。</p>
 <div class="row">
-<label><span id="backName">選擇後髮</span><input id="backFile" aria-label="選擇後髮" type="file" accept="image/png,image/webp,image/gif"></label>
+<label><span id="backName">後髮（選填）</span><input id="backFile" aria-label="選擇後髮（選填）" type="file" accept="image/png,image/webp,image/gif"></label>
 <label><span id="bodyName">選擇身體</span><input id="bodyFile" aria-label="選擇身體" type="file" accept="image/png,image/webp,image/gif"></label>
 <label><span id="headName">選擇頭臉</span><input id="headFile" aria-label="選擇頭臉" type="file" accept="image/png,image/webp,image/gif"></label>
 </div>
+<button id="clearBack" hidden>清除後髮，改用雙層</button>
 <div id="layerPreview" hidden>
 <div id="petLab">
 <strong>桌寵檢驗室</strong>
@@ -558,14 +559,15 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row"><button id="testSway">搖頭</button><button id="testTurn">過彎</button><button id="testBeat">重拍</button><button id="testClear">回正</button></div>
 脖子支點　<output id="pivotValue" for="neckPivot">60%</output>
 <input type="range" id="neckPivot" min="25" max="85" value="60" aria-label="脖子支點距畫面頂部百分比">
-後髮擺幅　<output id="swingValue" for="hairSwing">65%</output>
+<div id="hairControl">後髮擺幅　<output id="swingValue" for="hairSwing">65%</output>
 <input type="range" id="hairSwing" min="0" max="100" value="65" aria-label="後髮擺幅">
+</div>
 </div>
 
 </div>
 <output id="layerStatus" aria-live="polite"></output>
-<button id="applyLayers" disabled>新增三層桌寵</button>
-<button id="updateLayers" hidden>更新這隻的三層設定</button>
+<button id="applyLayers" disabled>新增雙層桌寵</button>
+<button id="updateLayers" hidden>更新這隻的圖層設定</button>
 <p>機器貓三層 GIF　<a id="backSample" href="pet-kit/cat-back.gif?v=mint-02" download>尾巴與後腿</a> · <a href="pet-kit/cat-body.gif?v=mint-02" download>身體</a> · <a href="pet-kit/cat-head.gif?v=mint-02" download>頭臉</a></p>
 </details>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
@@ -578,6 +580,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row" id="petFormats" role="group" aria-label="桌寵公版格式">
 <button id="petPNG" aria-pressed="true">靜態 PNG</button>
 <button id="petGIF" aria-pressed="false">動態 GIF</button>
+<button id="petDuo" aria-pressed="false">雙層 GIF</button>
 <button id="petParts" aria-pressed="false">三層 GIF</button>
 </div>
 <p>改寫前兩行，複製給你的 AI。也可以附上自己的角色圖和構圖參考圖。</p>
@@ -2048,7 +2051,7 @@ function pressDriver(id,source){
  $(id).classList.add('lit');
  if(id==='horn'){
   requestHornYield();
-  if(running&&!petBack.hidden&&petSpring.checked&&!reducedMotion.matches)neckRate+=22;
+  if(running&&!petHead.hidden&&petSpring.checked&&!reducedMotion.matches)neckRate+=22;
   init();ac.resume();
   soundHorn(true)
  }else beamUntil=performance.now()+180
@@ -2770,7 +2773,7 @@ const tubes=shopNames.map((_,i)=>neonArt(i,true));
 const posters=campaigns.map((_,i)=>neonArt(i,false));
 const promptBox=$('petPrompt'),kitStatus=$('petKitStatus');
 const expressionGuide='• 24 秒無限循環。0–4 秒自然微笑，4–8 秒挑眉好奇，8–12 秒開心咧嘴笑，12–16 秒輕哼音樂，16–20 秒驚喜張小嘴，20–24 秒臉紅微笑，再自然接回起始表情。表情只改眉毛、嘴形和腮紅。\n• 眼睛只做雙眼同步眨眼。平常沿用母版完全睜開的雙眼，約每 3–6 秒快速眨一次。眨眼只用一個短暫合眼影格，停留 0.12 秒後直接回到原本的睜眼圖。省略中間過渡幀，全程固定眼睛位置與大小。';
-const petDrafts={png:promptBox.value,gif:null,parts:null};
+const petDrafts={png:promptBox.value,gif:null,duo:null,parts:null};
 let petFormat='png';
 function selectPetFormat(format){
  if(format===petFormat)return;
@@ -2778,7 +2781,16 @@ function selectPetFormat(format){
  if(petDrafts[format]===null){
   const description=promptBox.value.split('\n').slice(0,2).join('\n');
   const layout=promptBox.defaultValue.split('畫布與構圖')[1].split('輸出要求')[0];
-  petDrafts[format]=description+'\n\n'+(format==='parts'?`請為《夜駛 NEON DRIFT》製作三層全動畫桌寵。以下以 01_origin 為共同檔名前綴，可替換成角色代號。
+  petDrafts[format]=description+'\n\n'+(format==='duo'?`請為《夜駛 NEON DRIFT》製作雙層動畫桌寵。先確認透明全身母版，再從同一張圖拆層、補繪遮擋處。每幀保留 768 × 1024 原始畫布與透明留白，禁止分別裁切、置中或重新生成角色。
+
+只交付以下兩個可獨立無限循環的透明 GIF，省略後髮層，無須空白圖片。
+• 01_origin_body.gif 放下層，包含身體、衣領、脖子、四肢與尾巴。補齊肩頸，脖子伸入下巴後方 40–60 px。4 秒一輪輕微呼吸，腳底與頸部固定。
+• 01_origin_head.gif 放上層，包含完整頭臉、短髮、耳朵和頭飾。保留下巴輪廓，避免帶到脖子或衣領。24 秒六種表情。
+${expressionGuide}
+遊戲負責搖頭、過彎與重拍彈跳，請勿預先加入整層位移或旋轉。
+
+畫布與構圖`+layout+`輸出要求
+使用粗描邊、大色塊、少漸層。解碼兩個檔案確認透明度、影格變化、循環及尺寸，疊合後將頭繞脖子支點 (384,614) 左右各轉 11 度，檢查頸部無裂縫、邊緣無白邊或殘影。不要畫支點、底色、文字、底座或投影。若無法完成分層、動畫或驗證，請說明進度。`:format==='parts'?`請為《夜駛 NEON DRIFT》製作三層全動畫桌寵。以下以 01_origin 為共同檔名前綴，可替換成角色代號。
 
 第一步 · 先確認母版
 • 有已確認的完整角色圖就沿用，否則先畫一張透明全身母版讓我確認。確認後才分層。所有圖層必須從同一張母版用遮罩拆出，僅補繪被擋住的區域。不可分三次獨立生成相似角色。保留原始畫布、五官、服裝和色彩。
@@ -2819,13 +2831,16 @@ ${expressionGuide}
  $('petGIF').setAttribute('aria-pressed',String(format==='gif'));
  $('petPNG').setAttribute('aria-pressed',String(format==='png'));
  $('petParts').setAttribute('aria-pressed',String(format==='parts'));
+ $('petDuo').setAttribute('aria-pressed',String(format==='duo'));
  $('gifTip').hidden=format!=='gif';
  $('petHowTo').textContent=format==='parts'?'先確認母版，再請 AI 拆層與製作動畫。載入三層後可在檢驗室檢查接縫。':'畫好後，回上方選擇桌寵圖片。參考圖只用來說明構圖。';
+ if(format==='duo')$('petHowTo').textContent='載入身體與頭臉，後髮留空。在檢驗室試試搖頭，確認脖子接縫。';
  const sample=$('petSample').querySelector('img');
  if(format==='gif'&&!reducedMotion.matches&&!sample.src)sample.src=$('petSample').href;
  kitStatus.textContent=''
 }
 $('petParts').onclick=()=>selectPetFormat('parts');
+$('petDuo').onclick=()=>selectPetFormat('duo');
 $('petGIF').onclick=()=>selectPetFormat('gif');
 for(const link of document.querySelectorAll('#petSample,#petLayers a[download]'))link.onclick=async e=>{
  if(location.protocol==='file:')return;
@@ -2851,7 +2866,7 @@ $('petCopy').onclick=async()=>{
  }
 };
 $('petText').onclick=()=>{
- const suffix={png:'',gif:'-GIF',parts:'-Layers'}[petFormat];
+ const suffix={png:'',gif:'-GIF',duo:'-Duo',parts:'-Layers'}[petFormat];
  downloadLocal('NEON-DRIFT-Pet'+suffix+'-v1.txt',new Blob(['\uFEFF',promptBox.value],{type:'text/plain;charset=utf-8'}))
 };
 $('petGuide').onclick=()=>{
@@ -2880,7 +2895,7 @@ $('petGuide').onclick=()=>{
  note(444,'角色完整入鏡',46,'#f1f9ff');
  note(496,'左右各留 46 px 以上',26,mint);
  note(553,'身體中線   x = 384',23,'#9edbff');
- const layered=petFormat==='parts';
+ const duo=petFormat==='duo',layered=duo||petFormat==='parts';
  if(layered){
   rect(g,46,590,676,48,'#ffd49030');
   rect(g,46,613,676,2,gold);
@@ -2888,15 +2903,15 @@ $('petGuide').onclick=()=>{
   note(672,'脖子支點   (384, 614)   ·   60%',24,gold);
   note(721,'脖子藏入下巴後方 40–60 px，勿沿支點橫切',22,gold);
   note(761,'前層  ·  頭臉與鬢角  /  24 秒表情',22,mint);
-  note(798,'中層  ·  身體與衣領  /  4 秒呼吸',22,mint);
-  note(835,'後層  ·  髮根固定  /  5 秒髮尾擺動',22,mint)
+  note(798,(duo?'後層':'中層')+'  ·  身體與衣領  /  4 秒呼吸',22,mint);
+  if(!duo)note(835,'後層  ·  髮根固定  /  5 秒髮尾擺動',22,mint)
  }
  note(891,'只供構圖參考，成品請用透明背景',22,'#cedfff');
  note(965,'腳底對齊   y = 1012',26,gold);
  rect(g,185,1010,398,4,gold);
  g.fillStyle=gold;g.beginPath();g.moveTo(370,986);g.lineTo(398,986);g.lineTo(384,1006);g.fill();
  g.canvas.toBlob(blob=>{
-  if(blob)downloadLocal(layered?'NEON-DRIFT-Pet-Layers-Guide-v1.png':'NEON-DRIFT-Pet-Guide-v1.png',blob);
+  if(blob)downloadLocal(duo?'NEON-DRIFT-Pet-Duo-Guide-v1.png':layered?'NEON-DRIFT-Pet-Layers-Guide-v1.png':'NEON-DRIFT-Pet-Guide-v1.png',blob);
   else kitStatus.textContent='無法產生參考圖，請重試。'
  })
 };
@@ -3184,20 +3199,34 @@ function releaseParts(){
   if(parts[key])URL.revokeObjectURL(parts[key].url);
   parts[key]=null;
   $(key+'Thumb').removeAttribute('src');
-  $(key+'Name').textContent='選擇'+layerNames[key];
+  $(key+'Name').textContent=key==='back'?'後髮（選填）':'選擇'+layerNames[key];
   $(key+'File').value=''
  }
  pivot.value=60;swing.value=65;
+ $('clearBack').hidden=true;$('applyLayers').textContent='新增雙層桌寵';
  $('layerPreview').hidden=true;$('applyLayers').disabled=true;$('layerStatus').textContent=''
 }
 function previewParts(){
- const {head}=parts;
- const missing=layerKeys.filter(k=>!parts[k]);
- const ready=!missing.length&&layerKeys.every(k=>parts[k].w===head.w&&parts[k].h===head.h);
+ const {head,back}=parts;
+ const keys=back?layerKeys:['body','head'];
+ const missing=keys.filter(k=>!parts[k]);
+ const ready=!missing.length&&keys.every(k=>parts[k].w===head.w&&parts[k].h===head.h);
+ $('clearBack').hidden=$('hairControl').hidden=!back;
+ $('inspectHair').parentElement.style.display=back?'':'none';
+ const toggle=$('inspectLayers').querySelector('[data-layer="back"]');
+ toggle.hidden=!back;
+ adjustKey.querySelector('[value="back"]').disabled=!back;
+ if(!back){
+  if(adjustKey.value==='back')adjustKey.value='head';
+  $('backThumb').removeAttribute('src');
+  toggle.setAttribute('aria-pressed','true')
+ }
+ $('backThumb').hidden=!back||toggle.getAttribute('aria-pressed')==='false';
+ $('applyLayers').textContent=back?'新增三層桌寵':'新增雙層桌寵';
  $('layerPreview').hidden=$('applyLayers').disabled=!ready;
- $('layerStatus').textContent=ready?'':missing.length?'請再選擇'+missing.map(k=>layerNames[k]).join('、')+'。':'三張圖的寬高必須一致，請保留完整透明畫布。';
+ $('layerStatus').textContent=ready?'':missing.length?'請再選擇'+missing.map(k=>layerNames[k]).join('、')+'。':'各層的寬高必須一致，請保留完整透明畫布。';
  if(!ready)return;
- for(const key of layerKeys){
+ for(const key of keys){
   const thumb=$(key+'Thumb');
   thumb.src=parts[key].url;fitLayer(thumb,layerFit[key])
  }
@@ -3221,7 +3250,7 @@ const pickPet=$('petPick'),cyclePet=$('petCycle');
 try{cyclePet.value=localStorage.getItem('nightDrive.cyclePet')||'0'}catch{}
 function refreshRoster(){
  $('petLineup').hidden=!roster.length;
- pickPet.replaceChildren(...roster.map((item,i)=>new Option((i+1)+' · '+(item.kind==='layers'?'三層 · '+item.head.name:item.name),i)));
+ pickPet.replaceChildren(...roster.map((item,i)=>new Option((i+1)+' · '+(item.kind==='layers'?(item.back?'三層 · ':'雙層 · ')+item.head.name:item.name),i)));
  pickPet.selectedIndex=petIndex;
  $('petCount').textContent='自訂 '+(petIndex+1)+' / '+roster.length;
  $('updateLayers').hidden=roster[petIndex]?.kind!=='layers';
@@ -3257,6 +3286,7 @@ function lockPetInputs(busy){
  for(const button of petModes)button.disabled=busy||(button.dataset.pet==='custom'&&!customPetURL);
  for(const id of ['petFile','removePet','headFile','bodyFile','backFile','neckPivot','hairSwing','testSway'])$(id).disabled=busy;
  $('applyLayers').disabled=busy||$('layerPreview').hidden;
+ $('clearBack').disabled=busy;
  if(!busy)schedulePet()
 }
 for(const key of layerKeys)$(key+'File').onchange=async e=>{
@@ -3273,7 +3303,14 @@ for(const key of layerKeys)$(key+'File').onchange=async e=>{
   previewParts();$('layerStatus').textContent='無法讀取圖片，請重新選擇。'
  }finally{lockPetInputs(false)}
 };
-function layerEntry(){return {kind:'layers',fit:structuredClone(layerFit),back:parts.back.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber}}
+$('clearBack').onclick=()=>{
+ if(!parts.back)return;
+ URL.revokeObjectURL(parts.back.url);
+ parts.back=null;delete layerFit.back;
+ $('backName').textContent='後髮（選填）';
+ $('inspectHair').value=0;neutralPose();previewParts();lockPetInputs(false)
+};
+function layerEntry(){return {kind:'layers',fit:structuredClone(layerFit),back:parts.back?.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber}}
 $('applyLayers').onclick=()=>changePet(layerEntry());
 $('updateLayers').onclick=()=>changePet(layerEntry(),'update');
 // Existing players with a saved image keep it on first launch.
@@ -3340,9 +3377,7 @@ async function changePet(file,action='add',index=petIndex){
    body=await readPetImage(layered?file.body:file,true);
    if(layered){
     head=await readPetImage(file.head,true);
-    // Saved two-piece pets still play and can be upgraded with a back layer.
     if(file.back)back=await readPetImage(file.back,true);
-    else if(action==='add'||action==='update')throw Error('missing back');
     if([head,back].some(p=>p&&(p.w!==body.w||p.h!==body.h)))throw Error('size')
    }else file=body.file
   }
