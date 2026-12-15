@@ -161,9 +161,14 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #inspectStage{position:sticky;top:34px;z-index:1;background:#15283b;border-radius:10px;padding:8px 0;overflow:hidden;margin:8px 0;display:grid;place-items:center}
 @media(max-height:560px){#inspectStage{position:relative;top:0}}
 #petLab{border-top:1px solid #405166;margin:10px 0;padding-top:10px}
+#fitHeight{border:1px solid #376063;background:#0d222c;border-radius:10px;padding:6px 9px;margin:8px 0}
+#fitHeight strong{color:#a3ffeb;font-size:13px}
+#petPanel #fitHeight .row button{font-size:13px;touch-action:manipulation}
+#petPanel #fitHeight p{margin:6px 0 1px;font-size:11px;line-height:1.5}
+#petPanel #fitHeight button:disabled{color:#788b9e}
 #petLab select{min-width:0;flex:1;color:#ddf6ff;background:#122535;border:1px solid #42617a;border-radius:7px;height:32px}
 #layerPreview output{color:#96ffec;font-variant-numeric:tabular-nums}
-#layerPreview .tune{display:grid;align-items:center;grid-template-columns:36px 1fr 50px;gap:5px}
+#layerPreview .tune{display:grid;align-items:center;grid-template-columns:36px 1fr 60px;gap:5px}
 #layerPreview .tune output{text-align:right}
 #layerPreview .tune input{min-width:0}
 #layerView{position:relative;transform-origin:50% 100%;width:96px;height:128px;margin:auto}
@@ -439,7 +444,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p>可一次選多張 PNG、WebP 或 GIF，每張各是一隻。自訂名單只保存在此瀏覽器，關閉設定後開始輪播。</p>
 <div class="row"><label>新增桌寵（可多選）<input multiple id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除此隻</button></div>
 <details id="petLayers">
-<summary>三層桌寵 · 後髮、身體、頭臉</summary>
+<summary>三層桌寵 · 載入與圖層微調</summary>
 <p>三張透明圖須同尺寸、保留完整畫布。機器貓的尾巴與後腿放在後髮層。每層都能用 PNG、WebP 或 GIF。想讓角色眨眼，單獨把頭臉做成 GIF 即可。</p>
 <div class="row">
 <label><span id="backName">選擇後髮</span><input id="backFile" aria-label="選擇後髮" type="file" accept="image/png,image/webp,image/gif"></label>
@@ -453,14 +458,19 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <select id="inspectBg" aria-label="預覽底色"><option value="#15283b">夜色</option><option value="#000000">純黑</option><option value="#ffffff">純白</option></select>
 <button id="inspectPivot" aria-pressed="true">支點</button></div>
 <div id="inspectStage"><div id="layerView" class="marked"><img id="backThumb" alt=""><img id="bodyThumb" alt=""><img id="headThumb" alt=""></div></div>
+<div id="fitHeight">
+<div class="row"><strong>圖層微調</strong><select id="adjustKey" aria-label="要校正的圖層"><option value="head">頭臉</option><option value="body">身體</option><option value="back">後髮</option></select></div>
+<div class="tune">上下<input aria-label="垂直位移" id="adjustY" type="range" min="-20" max="20" step=".25" value="0"><output id="readY"></output></div>
+<div class="row"><button id="nudgeUp">↑ 上移</button><button id="nudgeDown">↓ 下移</button><button id="zeroHeight">高度歸零</button></div>
+<p id="fitHint"></p><p>完成後按下方「新增」或「更新」保存。</p>
+</div>
 <div class="row" id="inspectLayers" aria-label="切換圖層顯示"><button data-layer="back" aria-pressed="true">後髮</button><button data-layer="body" aria-pressed="true">身體</button><button data-layer="head" aria-pressed="true">頭臉</button></div>
 <div class="tune">轉頭<input aria-label="預覽轉頭角度" id="inspectAngle" type="range" min="-11" max="11" value="0"><output id="angleRead">0°</output></div>
 <div class="tune">後髮<input aria-label="預覽後髮角度" id="inspectHair" type="range" min="-9" max="9" value="0"><output id="hairRead">0°</output></div>
 <div class="row"><button id="testSway">搖頭</button><button id="testTurn">過彎</button><button id="testBeat">重拍</button><button id="testClear">回正</button></div>
-<details id="adjustParts"><summary>位置與縮放校正</summary>
-<div class="row"><select id="adjustKey" aria-label="要校正的圖層"><option value="head">頭臉</option><option value="body">身體</option><option value="back">後髮</option></select><button id="adjustReset">重設此層</button></div>
+<details id="adjustParts"><summary>左右與縮放校正</summary>
+<div class="row"><button id="adjustReset">重設此層全部校正</button></div>
 <div class="tune">左右<input aria-label="水平位移" id="adjustX" type="range" min="-20" max="20" step=".25" value="0"><output id="readX"></output></div>
-<div class="tune">上下<input aria-label="垂直位移" id="adjustY" type="range" min="-20" max="20" step=".25" value="0"><output id="readY"></output></div>
 <div class="tune">縮放<input aria-label="圖層縮放" id="adjustScale" type="range" min="70" max="130" step=".5" value="100"><output id="readScale"></output></div>
 <p>位移以原畫布寬高為準。新增或更新時會保存校正、支點與擺幅，隱藏圖層和試轉角度只影響預覽。</p>
 </details></div>
@@ -2930,14 +2940,29 @@ function fitLayer(el,fit,aspect){
 }
 function readFit(){
  const fit=layerFit[adjustKey.value]||baseFit();
+ $('nudgeUp').disabled=fit.Y<=-20;
+ $('nudgeDown').disabled=fit.Y>=20;
+ $('zeroHeight').disabled=fit.Y===0;
+ $('fitHint').textContent=adjustKey.value==='head'?'脖子太長就下移頭臉，太短就上移。每次 0.25%。':'每次移動畫布高度的 0.25%，只調整'+layerNames[adjustKey.value]+'。';
  for(const axis of fitAxes){
   $('adjust'+axis).value=fit[axis];
   $('read'+axis).textContent=fit[axis]+'%'
  }
 }
 adjustKey.onchange=readFit;
+function shiftHeight(direction){
+ const y=$('adjustY');
+ if(direction<0)y.stepDown();
+ else if(direction>0)y.stepUp();
+ else y.value=0;
+ y.dispatchEvent(new Event('input'))
+}
+$('nudgeUp').onclick=()=>shiftHeight(-1);
+$('nudgeDown').onclick=()=>shiftHeight(1);
+$('zeroHeight').onclick=()=>shiftHeight(0);
 for(const axis of fitAxes)$('adjust'+axis).oninput=()=>{
  const key=adjustKey.value,fit=layerFit[key]??=baseFit();
+ if($(key+'Thumb').hidden)$('inspectLayers').querySelector('[data-layer="'+key+'"]').click();
  fit[axis]=$('adjust'+axis).valueAsNumber;
  fitLayer($(key+'Thumb'),fit);readFit()
 };
@@ -3003,7 +3028,7 @@ function previewSway(clear=true){
 pivot.oninput=swing.oninput=positionPreview;
 pivot.onchange=swing.onchange=$('testSway').onclick=previewSway;
 function releaseParts(){
- layerFit={};neutralPose();
+ layerFit={};adjustKey.value='head';neutralPose();
  for(const button of layerToggles){
   $(button.dataset.layer+'Thumb').hidden=false;
   button.setAttribute('aria-pressed','true')
