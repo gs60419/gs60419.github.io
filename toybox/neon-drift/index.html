@@ -9,7 +9,7 @@ button,label{font:inherit;color:inherit;cursor:pointer;border:1px solid #b4e5ff3
 button:hover,label:hover{background:#254457}button:focus-visible,label:focus-within{outline:2px solid white}
 svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 :root{--unit:min(1vh,.62vw);--screen:clamp(148px,27vh,274px);--strip:clamp(35px,6.2vh,57px)}
-footer{position:fixed;inset:auto 0 0;height:var(--screen);text-align:center;pointer-events:none;text-shadow:0 0 12px #63dcff4a}
+footer{position:fixed;inset:auto 0 0;height:var(--screen);text-align:center;pointer-events:auto;text-shadow:0 0 12px #63dcff4a}
 #console{pointer-events:auto;position:absolute;bottom:1vh;left:50%;transform:translateX(-50%);width:43vw;height:100%;padding:clamp(5px,.95vh,12px);border:1px solid #556071;border-bottom-color:#0b101a;border-radius:clamp(12px,2vh,25px);background:linear-gradient(#283445,#080e16 8%,#080c14 90%,#161e2a);box-shadow:0 0 0 3px #050810,0 9px 20px #000c,inset 0 2px 2px #92b7d32b;display:grid;grid-template-columns:43% 57%;grid-template-rows:minmax(0,1fr) var(--strip)}
 #console>*{min-width:0}
 #junction{position:relative;overflow:hidden;background:#091829;border-radius:9px 0 0 0;border-right:1px solid #294257}
@@ -2042,7 +2042,12 @@ onkeydown=e=>{
  if(e.code==='KeyM')$('mute').click()
  if(e.code==='KeyE')chooseExit(!chosen)
 };
-$('view').onpointerdown=e=>steer(e.clientX<innerWidth/2?-1:1);
+$('view').onpointerdown=e=>{
+ // A press outside a popover should only dismiss it, never steer through it.
+ if(e.button!==0||!e.isPrimary||document.querySelector(':popover-open'))return;
+ if(e.clientY>=dashboardTop()-H*.027)return;
+ steer(e.clientX<W/2?-1:1)
+};
 // Web Audio owns playback and track changes. Only advance the road and
 // bookmark in the background, so returning doesn't rebuild a whole trip.
 let backgroundTimer;
@@ -4420,11 +4425,14 @@ function navigation(){
  g.beginPath();g.moveTo(0,-28);g.lineTo(23,23);g.lineTo(0,14);g.lineTo(-23,23);g.closePath();
  g.fillStyle=active;g.fill();g.lineWidth=4;g.strokeStyle='#ecfffe';g.stroke();g.restore()
 }
+function dashboardTop(){
+ const portrait=W<=H,short=H<=560;
+ const screen=portrait?max(148,min(244,H*.22)):short?max(102,min(148,H*.29)):max(148,min(274,H*.27));
+ return H-screen-H*(portrait?.121:.012)
+}
 function dash(){
  navigation();
- const portrait=W<=H,compact=W<=760,short=H<=560;
- const screen=portrait?max(148,min(244,H*.22)):short?max(102,min(148,H*.29)):max(148,min(274,H*.27));
- const y=H-screen-H*(portrait?.121:.012);
+ const portrait=W<=H,compact=W<=760,y=dashboardTop();
  const cx=W*(compact?.12:.145),cy=H*.888;
  const accent=route?'#a29bff':'#48e4de';
  c.save();
