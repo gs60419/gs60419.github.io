@@ -223,7 +223,6 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 :is(#ads,#petPanel) button{width:100%;height:32px;margin-top:10px;font-size:12px;color:#81ffeb}
 :is(#ads,#petPanel) button[hidden]{display:none}
 #adState{display:block;margin-top:12px;color:#87eadb;font-size:12px}
-#adMenu.active{color:#75f9e0;border-color:#75f9e088}
 #dreamPanel{inset:auto 0 calc(var(--strip) + 3vh);margin:0 auto;width:min(286px,92vw);padding:16px 19px;border:1px solid #b2a6ff55;border-radius:18px;background:#090d20f5;color:#f1edff;box-shadow:0 14px 60px #0009}
 #dreamPanel output{float:right;color:#c4b4ff;font:14px monospace}
 #dreamPanel input{width:100%;height:24px;cursor:pointer;accent-color:#baa3ff;margin:10px 0 3px}
@@ -238,17 +237,16 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #scenes{box-sizing:border-box;width:min(460px,94vw);max-height:82vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid #86e6d766;background:linear-gradient(140deg,#102539,#090d20 70%);box-shadow:0 18px 68px #000b;color:#eefaff}
 #scenes .row{justify-content:space-between}
 #scenes p,#sceneStatus{display:block;font-size:13px;color:#b9cfe2;line-height:1.65;overflow-wrap:anywhere;margin:9px 0}
-#scenes button,#scenes label,.sceneLink{height:36px;font-size:13px;padding:0 9px;white-space:nowrap}
+#scenes button,#scenes label{height:36px;font-size:13px;padding:0 9px;white-space:nowrap}
 #scenes button:disabled{opacity:.45}
 #scenes .sceneActions{display:flex;flex-wrap:wrap;gap:7px}
 #scenes .sceneActions>*{flex:auto}
 #scenes #aeroTry{background:linear-gradient(#e5ffff,#8deaff 47%,#38bddf 51%,#98f4dc);color:#053f63;font-weight:700;border:1px solid white}
-#scenes label,.sceneLink{background:#12383f;color:#99ffe8}
+#scenes label{background:#12383f;color:#99ffe8}
 #scenes input{position:absolute;width:1px;opacity:0}
 #sceneStatus{padding:10px;background:#040e1c;color:#90f7e3;border-radius:9px;white-space:pre-line}
 #scenes #sceneError[hidden]{display:none}
 #scenes #sceneError{color:#ffbb9d}
-#dreamPanel .sceneLink{width:100%;margin-bottom:14px}
 #driveSettings{margin-top:14px;padding-top:12px;border-top:1px solid #bacaff2b}
 #driveSettings .row{margin:9px 0}
 #driveSettings button{flex:1;height:34px;font-size:13px}
@@ -256,9 +254,6 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #driveSettings label{height:28px;justify-content:flex-start;background:none;border:none;padding:0;font-size:13px;color:#ced5f3}
 #driveSettings input{margin:0;width:16px;height:16px}
 #driveSettings p{margin:6px 0;color:#acb4ce;font-size:12px;line-height:1.5}
-#dreamMenu.active{color:#d2baff;border-color:#baa3ff88;background:#251a41a8}
-.player #library{flex:none;font-size:clamp(11px,.93vw,15px);color:#87f5df;background:#143037;border-color:#75f9e053;padding:0 7px;height:clamp(23px,3.6vh,38px)}
-#library svg{width:15px;display:block}
 #library:hover{background:#20505b}
 #position{color:#75e7dc}
 .transport #go{flex:2}
@@ -284,8 +279,6 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #queue button:disabled{opacity:.45}
 #playlist #closeList{height:26px;border:0;background:transparent;font-size:21px}
 #queueStatus{color:#7cebdd;font-size:12px;margin-left:auto}
-@media(max-height:450px){.player{gap:3px}.player #library{height:20px}}
-@media(max-width:420px){.player #library{padding:0 4px}#library svg{display:none}}
 #playlist{width:min(570px,96vw);max-height:min(80vh,760px);padding:14px}
 #playlist button,#playlist label,#playlist select{font-size:13px;white-space:nowrap;height:34px;padding:0 9px}
 #playlist select{background:#112c37;color:#b4fff5;border:1px solid #46717b;border-radius:7px;min-width:0}
@@ -300,10 +293,6 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #queue .songInfo{margin-left:auto;white-space:nowrap;color:#86c5c9;font:11px system-ui}
 #playlist #demoList{color:#92fff0;background:#143936}
 #demoList[hidden]{display:none}
-@media(max-height:560px) and (orientation:landscape){
- #library:after{content:attr(data-count);color:#b0f4e9;font-size:10px}
- #library svg{display:none}
-}
 @media(max-width:480px){#queue .songInfo{font-size:10px}#queue .entry button:first-child{gap:5px;padding:4px}#queue button span{font-size:13px}}
 #playlist #search{box-sizing:border-box;position:static;opacity:1;width:100%;padding:8px 10px;color:white;background:#050f1b;border:1px solid #335368;border-radius:7px;margin-bottom:6px}
 #playlist #queueInfo{color:#9edbd5}
@@ -362,7 +351,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 }
 :is(.fromLamp,#petPanel,#ads) .lampHeading{display:flex;align-items:center;justify-content:space-between;color:var(--lamp);margin-bottom:13px;border-bottom:1px solid #b2c6ff29;padding-bottom:10px}
 .fromLamp .lampHeading button,:is(#ads,#petPanel) .lampHeading button{background:transparent;color:#cee1f3;font-size:20px;width:30px;height:28px;padding:0;margin:0}
-#dreamPanel.fromLamp>.sceneLink,#dreamPanel.fromLamp>[data-group]:not(.selected){display:none}
+#dreamPanel.fromLamp>[data-group]:not(.selected){display:none}
 #dreamPanel.fromLamp :is(#weather,#driveSettings){margin:0;padding:0;border:none}
 #dreamPanel.fromLamp #driveSettings>strong,#dreamPanel.fromLamp #weather strong span{display:none}
 #dreamPanel.fromLamp #weatherState{float:none}
@@ -424,6 +413,77 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #packs #packFile{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 #packs .meta{margin-top:12px}
 #petPanel #petSection :is(#petPacks,#quickPet){padding:0 6px;margin:6px 0;color:#94f7e2;white-space:nowrap;flex:1}
+/* Keep playback and the everyday controls in the centre stack. */
+#console{grid-template-columns:38% minmax(0,1fr)}
+#console nav{display:grid;grid-template-columns:22% minmax(0,1fr) repeat(3,11%);padding:0 1%;gap:1%}
+#console nav button{width:100%;gap:6px;white-space:nowrap}
+#console nav .volumeBox{width:100%;height:68%;gap:3%;padding-inline:3%}
+#console nav #mute{width:19%;height:100%;min-width:28px}
+#console #volume{width:auto;min-width:0;flex:1}
+#console #percent{width:4ch;text-align:right}
+#console #library{font-weight:600;font-size:clamp(12px,1vw,16px);color:#8cf8e1}
+#library svg{display:block;width:1.25em}
+#playlist:popover-open~footer #library,#controlsGuide:popover-open~footer #help,#languages:popover-open~footer #languageMenu{background:#13363c;color:#9cffee}
+.now .audioMark{flex:none;color:#74efdb;width:1.1em;stroke-width:2.2}
+#console .player{padding:0 6%;gap:clamp(6px,1.5vh,16px)}
+#console #song{font-size:clamp(14px,1.36vw,24px);letter-spacing:.01em}
+#console #prev svg,#console #next svg{display:block;flex:none;width:clamp(15px,1.2vw,21px)}
+#console .transport :is(#prev,#next){background:#182638;color:#daedfa;border-color:#34485e}
+#console .transport :is(#prev,#next):hover{background:#28445a}
+#console .transport button{min-width:0}
+#console #track{height:4px}
+#console .timing{margin-top:7px;font-variant-numeric:tabular-nums}
+@media(max-height:560px) and (orientation:landscape){
+ #console .player{gap:4px;padding:0 5%}
+ #console #song{font-size:12px}
+ #console #library{font-size:11px}
+ #console nav button{gap:3px}
+}
+@media(max-width:560px){
+ #console nav{grid-template-columns:24% minmax(0,1fr) repeat(3,11%)}
+ #console .player{padding:0 4%}
+ #console nav button{gap:3px}
+}
+@media(max-width:560px) and (orientation:landscape){
+ #library svg,.audioMark{display:none}
+}
+:is(#controlsGuide,#languages){width:min(330px,94vw);max-height:85dvh;inset:auto 0 calc(var(--strip) + 3vh);margin:0 auto;padding:16px;border:1px solid #36596a;border-radius:16px;background:#081421fa;color:#e4f5ff;box-shadow:0 14px 54px #000b}
+:is(#controlsGuide,#languages) .row{justify-content:space-between;color:#8dffea}
+:is(#controlsGuide,#languages) button{font-size:20px;width:30px;height:28px;padding:0}
+#languages .chosen{display:flex;align-items:center;justify-content:space-between;background:#123635;color:#a2ffec;padding:10px 12px;border:1px solid #337069;border-radius:8px;margin:14px 0 10px}
+#languages p{margin:0;color:#a8bfd4;font-size:13px}
+#playlist [hidden]{display:none!important}
+@media(any-pointer:coarse){#playlist{padding-inline:19px}}
+#controlsGuide dl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:11px 4px;font-size:13px}
+#controlsGuide dd{margin:0;text-align:right}
+#controlsGuide kbd{display:inline-block;min-width:24px;text-align:center;font:600 12px system-ui;background:#192b40;color:#b6eaff;border:1px solid #3b536e;border-bottom-width:2px;border-radius:5px;padding:2px 6px}
+#controlsGuide p{color:#a9c4d8;font-size:13px;line-height:1.6;margin:9px 0 0}
+#playlist{width:min(510px,95vw);max-height:calc(94dvh - var(--strip));overscroll-behavior:contain}
+#playlist>.row:first-child{color:#a8ffef;font-size:16px}
+#playlist .sources{margin:12px 0}
+#playlist #libraryPacks{background:#24203f;color:#d7c7ff;border-color:#65578d}
+#playlist .scopes{gap:3px;border-bottom:1px solid #30445a}
+#playlist .scopes button{border-radius:0;border:0;background:none;color:#9fbacd;border-bottom:2px solid transparent}
+#playlist .scopes [aria-pressed=true]{color:#95ffea;border-bottom-color:#72efd7}
+#playlist #queueNote{justify-content:space-between;gap:3px;margin:5px 0 9px}
+#playlist #queueInfo{font-size:12px;line-height:1.5;color:#96afc4;margin:0}
+#playlist #clearList{height:26px;font-size:11px;color:#ffb9a4}
+#playlist .listFooter{padding-top:9px;border-top:1px solid #2b4155;margin-bottom:0}
+#playlist .listFooter button{font-size:12px;height:30px;color:#b8d3e4}
+#manageMusic:after{content:'＋'}
+#manageMusic[aria-expanded=true]:after{content:'−'}
+#playlist .entry{border-bottom:1px solid #29415b55;padding:2px 0}
+#playlist #queue .add{height:32px;min-height:32px;width:34px;background:transparent;border-color:#35546a}
+#playlist #queue button[aria-current=true] span{color:#91ffea}
+#playlist #forgetMusic{color:#ffb9a4}
+.petGroup{color:#97c2d5;margin:13px 0 8px;font-size:12px;letter-spacing:.1em;border-top:1px solid #2d4357;padding-top:10px}
+.fold{padding:9px;border-radius:10px;background:#0b1724;border:1px solid #375166;margin:8px 0}
+.fold summary{cursor:pointer;color:#9cffe9;font-weight:600;font-size:13px}
+.fold[open] summary{margin-bottom:8px}
+#petSection #petActions label{border:none;background:transparent;min-height:28px}
+#petPanel #petSection #petModes button{min-width:0}
+#petPanel #petSection #removePet{color:#ffbfae;font-size:12px}
+#petPanel #petSection #petState:empty{display:none}
 </style>
 <dialog id="packs" aria-labelledby="packHeading">
 <div class="packTitle"><h2 id="packHeading">夜駛分享包</h2><button id="packClose" aria-label="關閉分享包">×</button></div>
@@ -456,22 +516,24 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </dialog>
 <aside id="playlist" popover>
 <div class="row"><strong>音樂庫</strong><output id="queueStatus"></output><button id="closeList" popovertarget="playlist" popovertargetaction="hide" aria-label="關閉音樂庫">×</button></div>
-<p>歌曲、封面和歌詞只在這台裝置上使用，不會傳到伺服器。此瀏覽器會自動保留最近的曲庫和播放進度，可隨時清除本機副本。</p>
-<div class="tools"><button id="libraryPacks">主題包</button><button class="sceneLink">場景編排 · AI 歌單</button><button id="demoList" hidden>回到內建歌單</button></div>
-<div class="tools"><label>開啟本機資料夾<input id="musicFolder" type="file" webkitdirectory multiple></label><label>選擇歌曲<input id="pick" type="file" accept="audio/*,.flac,.m4a,.opus,.lrc,.txt,.jpg,.jpeg,.png,.webp,.gif" multiple></label>
-</div>
-<div class="tools"><button id="allList">全部歌曲</button><button id="subList">臨時歌單</button><button id="clearList">清空臨時</button><button id="showLyrics">歌詞</button></div>
-<p id="queueInfo">選取資料夾會包含子資料夾。用 ＋ 挑歌，再按「臨時歌單」切換播放範圍。</p>
+<div class="tools sources">
+<label>開啟資料夾<input id="musicFolder" type="file" webkitdirectory multiple></label><label>選擇歌曲<input id="pick" type="file" accept="audio/*,.flac,.m4a,.opus,.lrc,.txt,.jpg,.jpeg,.png,.webp,.gif" multiple></label>
+<button id="libraryPacks">主題包</button></div>
+<div class="tools scopes"><button id="allList">全部歌曲</button><button id="subList">臨時歌單</button><button id="showLyrics">歌詞</button></div>
+<div class="row" id="queueNote"><p id="queueInfo">按 ＋ 加到臨時歌單。音樂只在你的裝置上使用。</p><button id="clearList" hidden>清空臨時</button></div>
 <input id="search" type="search" placeholder="搜尋歌名或資料夾" aria-label="搜尋歌曲">
 <div id="queue"></div>
 <div id="lyricView" hidden></div>
+<div class="tools listFooter"><button id="demoList" hidden>回到內建歌單</button><button id="manageMusic" aria-expanded="false" aria-controls="musicStorage">本機管理</button></div>
+<section id="musicStorage" hidden>
+<p>歌曲、封面和歌詞只在這台裝置上使用，不會傳到伺服器。此瀏覽器會自動保留最近的曲庫和播放進度，可隨時清除本機副本。</p>
 <div class="tools"><button id="saveMusic">另存歌單到本機</button><button id="loadMusic" disabled>還原歌單</button><button id="forgetMusic" disabled>清除本機副本</button></div>
 <p id="memoryInfo">可在此瀏覽器另存一份歌單。臨時歌單不會保留。</p>
+</section>
 </aside>
 <canvas id="view"></canvas>
 <aside id="dreamPanel" popover>
 <div class="lampHeading"><strong id="lampTitle"></strong><button popovertarget="dreamPanel" popovertargetaction="hide" aria-label="關閉設定">×</button></div>
-<button class="sceneLink">場景編排 · AI 歌單</button>
 <div data-group="filters">
 <output id="dreamValue" for="dream"></output><strong>夢核濃度</strong>
 <input id="dream" aria-label="夢核濃度" type="range" min="0" max="100" value="35">
@@ -503,11 +565,11 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="sceneActions"><label>開啟本機設定<input id="sceneFile" type="file" accept=".json,application/json"></label><button id="sceneTry">試玩河岸霧夜</button><button id="sceneOff" disabled>停用</button></div>
 <output id="sceneStatus" aria-live="polite">目前使用遊戲原有設定</output>
 <p id="sceneError" role="alert" hidden></p>
-<strong>請自己的 AI 編排</strong>
+<details class="fold" id="sceneGuide"><summary>AI 編排說明與範本</summary>
 <p>① 在音樂庫選歌，再下載說明和歌單範本。說明內含元素清單，範本含目前曲庫的檔名，不含路徑或音訊。</p>
 <div class="sceneActions"><button id="guideFile">AI 說明＋清單</button><button id="templateFile">歌單範本</button><button id="catalogFile">元素清單</button></div>
 <p>② 確認檔名適合分享後，自行把說明和範本交給 AI。也可以只給說明，請它做一份通用場景。</p>
-<p>③ 把 AI 回傳的 JSON 存到裝置，在上方開啟。沒有指定的項目沿用遊戲設定。</p>
+<p>③ 把 AI 回傳的 JSON 存到裝置，在上方開啟。沒有指定的項目沿用遊戲設定。</p></details>
 </aside>
 <aside id="ads" popover>
 <div class="lampHeading"><strong>沿途圖庫</strong><button popovertarget="ads" popovertargetaction="hide" aria-label="關閉圖庫">×</button></div>
@@ -525,13 +587,20 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row" id="petModes" role="group" aria-label="桌寵顯示">
 <button data-pet="cat">機器貓</button><button data-pet="custom" disabled>自訂</button><button data-pet="off">關閉</button>
 </div>
-<div class="row"><button id="quickPet">打包這隻</button><button id="petPacks">桌寵包 · 選擇與載入</button></div>
 <div id="petLineup" hidden>
 <div class="row"><button id="petPrev" aria-label="上一隻">‹</button><select id="petPick" aria-label="自訂桌寵名單"></select><button id="petNext" aria-label="下一隻">›</button></div>
 <div class="row"><small id="petCount"></small><select id="petCycle" aria-label="自訂桌寵輪播"><option value="0">手動切換</option><option value="track">每首歌換一隻</option><option value="30">每 30 秒輪播</option><option value="60">每分鐘輪播</option><option value="300">每 5 分鐘輪播</option></select></div>
 </div>
-<p>可一次選多張 PNG、WebP 或 GIF，每張各是一隻。自訂名單只保存在此瀏覽器，關閉設定後開始輪播。</p>
-<div class="row"><label>新增桌寵（可多選）<input multiple id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除此隻</button></div>
+<div class="petGroup">我的桌寵</div>
+<div class="row"><label>新增單層桌寵<input multiple id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除此隻</button></div>
+<div class="row"><button id="quickPet">打包這隻</button><button id="petPacks">桌寵包</button></div>
+<p>單層圖片可多選，每張各是一隻。名單保存在此瀏覽器。</p>
+<output id="petState" aria-live="polite"></output>
+<div class="petGroup">動作與製作</div>
+<details class="fold" id="petActions"><summary>動作與節奏</summary>
+<label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
+<label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
+<label class="petMotion"><input type="checkbox" id="petSpring" checked>彈簧搖頭娃娃</label></details>
 <details id="petLayers">
 <summary>雙層／三層桌寵 · 載入與圖層微調</summary>
 <p>選擇身體和頭臉就能用雙層。需要後髮或尾巴時再加第三張。各層請保留同尺寸的完整透明畫布，可混用 PNG、WebP 和 GIF。</p>
@@ -593,10 +662,6 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button id="updateLayers" hidden>更新這隻的圖層設定</button>
 <p>機器貓三層 GIF　<a id="backSample" href="pet-kit/cat-back.gif?v=mint-02" download>尾巴與後腿</a> · <a href="pet-kit/cat-body.gif?v=mint-02" download>身體</a> · <a href="pet-kit/cat-head.gif?v=mint-02" download>頭臉</a></p>
 </details>
-<label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
-<label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
-<label class="petMotion"><input type="checkbox" id="petSpring" checked>彈簧搖頭娃娃</label>
-<output id="petState" aria-live="polite"></output>
 <details id="petKit">
 <summary>自己做桌寵 · AI 繪圖公版</summary>
 <div class="kitBody">
@@ -637,6 +702,23 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </details>
 </section>
 </aside>
+<aside id="languages" popover aria-label="語言 Language">
+<div class="row"><strong>語言 · <span lang="en">Language</span></strong><button popovertarget="languages" popovertargetaction="hide" aria-label="關閉語言選單">×</button></div>
+<div class="chosen" aria-current="true" lang="zh-Hant">繁體中文 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></div>
+<p>英文與其他語言規劃中。</p>
+</aside>
+<aside id="controlsGuide" popover aria-label="操作說明">
+<div class="row"><strong>操作說明</strong><button popovertarget="controlsGuide" popovertargetaction="hide" aria-label="關閉操作說明">×</button></div>
+<dl><dt>切換車道</dt><dd><kbd>←</kbd> <kbd>→</kbd> 或 <kbd>A</kbd> <kbd>D</kbd></dd>
+<dt>左右方向燈</dt><dd><kbd>Z</kbd> <kbd>C</kbd></dd>
+<dt>按住鳴喇叭</dt><dd><kbd>H</kbd></dd>
+<dt>按住閃大燈</dt><dd><kbd>F</kbd></dd>
+<dt>播放或暫停</dt><dd><kbd>空白鍵</kbd></dd>
+<dt>靜音</dt><dd><kbd>M</kbd></dd></dl>
+<p>接近交流道時，按 <kbd>E</kbd> 或點地圖上的出口按鈕切換路線。</p>
+<p>點路面左側或右側換道。時速表旁可打方向燈、按喇叭和閃大燈。</p>
+<p>點五顆彩燈調整濾鏡、天氣、場景、行駛和圖庫。點肉球設定桌寵。</p>
+</aside>
 <footer>
 <section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div>
 <div id="driverPads" role="group" aria-label="行車控制">
@@ -648,11 +730,11 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div id="console">
 <div id="junction"><canvas id="map" width="480" height="270" aria-label="前方道路示意圖"></canvas><img id="jacket" alt="專輯封面" hidden><div id="lyricLine" hidden></div><span id="routeName">市區高架</span><button id="exitChoice" hidden></button></div>
 <section class="player">
-<div class="row now"><button id="library" popovertarget="playlist" title="選擇音樂資料夾或歌曲" aria-label="音樂庫與播放清單"><svg viewBox="0 0 24 24"><path d="M2 6V4h8l3 3h9v13H2Z"/></svg>音樂庫</button><strong id="song">Midnight Loop</strong></div>
+<div class="row now"><svg class="audioMark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-8v6"/></svg><strong id="song">Midnight Loop</strong></div>
 <div><div id="track"><div id="progress"></div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="歌曲進度"></div><div class="timing"><span id="elapsedTime">0:00</span><span id="position"></span><span id="duration">1:20</span></div></div>
-<div class="row transport"><button id="prev" title="上一首" aria-label="上一首" disabled>◀</button>
+<div class="row transport"><button id="prev" title="上一首" aria-label="上一首" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
 <button id="go"><svg viewBox="0 0 24 24"><path id="play" fill="currentColor" d="M6 4v16l13-8z"/></svg><span id="action">出發</span></button>
-<button id="next" title="下一首" aria-label="下一首" disabled>▶</button>
+<button id="next" title="下一首" aria-label="下一首" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
 <button id="mode" type="button" value="all" aria-label="完整循環">
  <svg viewBox="0 0 24 24" aria-hidden="true">
   <path class="repeat" d="M2 13V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3M22 11v4a4 4 0 0 1-4 4H5m3-3-3 3 3 3"/>
@@ -660,23 +742,23 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
   <path class="shuffle" d="M2 18h2c6 0 9-12 15-12h3m-4-4 4 4-4 4M2 6h2q2.5 0 5 3m6 6q2.5 3 4 3h3m-4-4 4 4-4 4"/>
  </svg>
 </button></div></section>
-<nav>
-<button id="dreamMenu" popovertarget="dreamPanel" title="天氣與夢核濃度" aria-label="天氣與夢核濃度"><svg viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11A8.3 8.3 0 0 1 10 3Z"/><path d="m17 2 1.1 3.9L22 7l-3.9 1.1L17 12l-1.1-3.9L12 7l3.9-1.1Z"/></svg></button>
-<button id="adMenu" popovertarget="ads" title="看板與車身彩繪圖庫" aria-label="看板與車身彩繪圖庫"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m4 16 5-5 3 3 3-4 6 6M9 21h6m-3-3v3"/><circle cx="8" cy="8" r="1"/></svg></button>
-<button id="help" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 14h8"/></svg></button>
+<nav aria-label="中控工具">
+<button id="library" popovertarget="playlist" title="選擇音樂資料夾或歌曲" aria-label="音樂庫與播放清單"><svg viewBox="0 0 24 24"><path d="M2 6V4h8l3 3h9v13H2Z"/></svg>音樂庫</button>
 <div class="volumeBox">
 <button id="mute" title="靜音" aria-label="靜音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="sound" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
 <input type="range" id="volume" aria-label="音樂音量" min="0" max="100" value="65">
 <output id="percent" for="volume">65%</output></div>
+<button id="help" popovertarget="controlsGuide" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 14h8"/></svg></button>
+<button id="languageMenu" popovertarget="languages" title="語言 · Language" aria-label="語言 Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19M4.5 6.4Q12 10 19.5 6.4M4.5 17.6Q12 14 19.5 17.6"/></svg></button>
 <button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </nav></div>
 <section class="companion"><div class="logo">夜駛<small>NEON DRIFT</small></div>
 <div class="lamps" role="group" aria-label="儀表板設定">
-<button style="--lamp:#9985ff" popovertarget="dreamPanel" data-page="filters" title="夢核與紅藍重影"><i></i><span>濾鏡</span></button>
+<button id="dreamMenu" style="--lamp:#9985ff" popovertarget="dreamPanel" data-page="filters" title="夢核與紅藍重影"><i></i><span>濾鏡</span></button>
 <button style="--lamp:#4dffe1" popovertarget="dreamPanel" data-page="weather" title="天氣與閃電"><i></i><span>天氣</span></button>
 <button style="--lamp:#ffdf99" popovertarget="scenes" title="場景編排與 AI 歌單"><i></i><span>場景</span></button>
 <button style="--lamp:#ff906e" popovertarget="dreamPanel" data-page="drive" title="行駛模式與動態效果"><i></i><span>行駛</span></button>
-<button style="--lamp:#ff5485" popovertarget="ads" title="沿途圖庫"><i></i><span>圖庫</span></button>
+<button id="adMenu" style="--lamp:#ff5485" popovertarget="ads" title="沿途圖庫"><i></i><span>圖庫</span></button>
 </div><div class="hint" id="mood">陪你夜駛</div></section>
 <div class="petDock">
 <button id="petMenu" popovertarget="petPanel" title="副駕駛桌寵" aria-label="副駕駛桌寵"><span class="projector" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="fill:currentColor;stroke:none"><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="9" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><path d="M5 18Q5 16 8 13Q12 8 16 13Q19 16 19 18Q19 22 15 21Q12 20 9 21Q5 22 5 18"/></svg></button>
@@ -1493,7 +1575,7 @@ function refreshLibrary(focus=true){
  const count=library.length,ids=scope(),n=ids.indexOf(songIndex);
  const builtIn=library[0]?.demoID!==undefined;
  $('library').title='音樂庫 · '+count+' 首';
- $('library').dataset.count=ids.length+'首';
+ $('clearList').hidden=!subset.length||showText;
  $('position').textContent=count?(usingSubset?'臨時 ':builtIn?'歌單 ':'')+(n+1)+' / '+ids.length:'';
  $('mode').value=mode;
  $('mode').title=modeNames[mode]+'循環，點一下切換至'+modeNames[nextMode[mode]]+'循環';
@@ -1543,6 +1625,12 @@ function refreshLibrary(focus=true){
  else $('queue').scrollTop=top
 }
 $('playlist').addEventListener('toggle',()=>{if($('playlist').offsetWidth)refreshLibrary()});
+$('manageMusic').onclick=()=>{
+ const panel=$('musicStorage');
+ panel.hidden=!panel.hidden;
+ $('manageMusic').setAttribute('aria-expanded',String(!panel.hidden));
+ if(!panel.hidden)panel.scrollIntoView({block:'nearest'})
+};
 $('demoList').onclick=()=>{
  if(busy)return;
  $('playlist').hidePopover();
@@ -1680,7 +1768,7 @@ async function changeTrack(files,index,direction,play,options={}){
    updateMedia(file);
    $('song').textContent=titleFor(file);$('song').title=filePath(file);
    $('progress').style.width='0';$('action').textContent='出發';
-   $('queueInfo').textContent='點歌名播放，按 ＋ 加入臨時歌單，再切換播放範圍。';
+  $('queueInfo').textContent='點歌名播放，按 ＋ 加到臨時歌單。';
    if(options.position&&index===i)seekTo(options.position);
    bookmark(true);
    if(playIntent)playTrack();
@@ -2007,7 +2095,6 @@ $('volume').oninput=e=>setVolume(e.target.valueAsNumber);
 $('volume').onpointerup=e=>e.target.blur();
 $('mute').onclick=()=>setVolume(muted?volumeLevel:0);
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-$('help').onclick=()=>notice(innerWidth<650?'點左右路面換道，點方向燈開關，按住喇叭或大燈':'← → 或 A D 換道　·　Z C 方向燈　·　H 喇叭　·　F 大燈　·　空白鍵暫停　·　M 靜音');
 // Send vehicle sounds to the volume control downstream of the music analyser.
 function driverTone(hz,level,duration,shape='sine'){
  const tone=ac.createOscillator(),amp=ac.createGain(),now=ac.currentTime;
@@ -2389,7 +2476,6 @@ function tuneDream(){
  deepDream=ease((dream-.35)/.65);
  $('dreamValue').textContent=value+'%';
  $('dream').setAttribute('aria-valuetext',value+'%');
- $('dreamMenu').classList.toggle('active',value>0||colorSplit>0)
 }
 try{const value=localStorage.getItem('nightDrive.dream');if(value!==null)$('dream').value=value}catch{}
 tuneDream();
@@ -3523,7 +3609,6 @@ const frameAds=new Set();
 function adStatus(message){
  $('adState').textContent=message;
  $('resetAds').hidden=!adFiles.length&&!gallerySaved;
- $('adMenu').classList.toggle('active',!!adFiles.length)
 }
 function setAds(files){
  frameAds.clear();
@@ -5307,8 +5392,6 @@ for(const id of ['motionFX','shakeFX','lightningFX','suspensionFX']){
 }
 $('normalRide').onclick=()=>setRide(false);
 $('freeRide').onclick=()=>setRide(true);
-$('dreamMenu').title='行駛模式、天氣、夢核與紅藍重影';
-$('dreamMenu').setAttribute('aria-label',$('dreamMenu').title);
 reducedMotion.addEventListener('change',refreshRide);refreshRide();
 const laneWidth=3.56,changeTime=1,signalLead=1.2;
 // Dimensions in metres, measured from the rear bumper towards the nose.
@@ -6880,10 +6963,6 @@ function sceneTemplate(){
 $('guideFile').onclick=()=>saveSceneFile('AI_GUIDE.md',sceneGuide);
 $('catalogFile').onclick=()=>saveSceneFile('CATALOG.json',sceneCatalog);
 $('templateFile').onclick=()=>saveSceneFile('TEMPLATE.json',sceneTemplate());
-for(const button of document.querySelectorAll('.sceneLink'))button.onclick=()=>{
- button.closest('[popover]').hidePopover();
- $('scenes').showPopover()
-};
 function parseScenes(data){
  const issues=new Set(),songs=new Map(),fields=sceneCatalog.fields;
  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -7013,7 +7092,6 @@ function syncScene(){
 function setSceneSheet(next){
  baseScene??={};
  $('sceneError').hidden=true;
- for(const button of document.querySelectorAll('.sceneLink'))button.textContent=next?'場景編排 · 使用中':'場景編排 · AI 歌單';
  sheet=next;sceneTrack=sceneGrid=sceneBurst=null;sceneRows=[];
  $('sceneOff').disabled=!sheet;
  if(!sheet){
