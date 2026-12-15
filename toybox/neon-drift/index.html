@@ -299,6 +299,25 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #dreamPanel.fromLamp #driveSettings .row{margin-top:0}
 #stormOption{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;height:30px;border:0;background:none;padding:0;width:100%;color:#ced5f3}
 #stormOption input{margin:0;width:16px;height:16px}
+#driverPads{position:absolute;inset:50% 0 auto;transform:translateY(-50%);display:grid;grid-template-columns:repeat(2,auto);justify-content:space-between;gap:clamp(2px,.8vh,9px);padding:0 2%}
+#driverPads button{pointer-events:auto;touch-action:none;width:clamp(32px,3.3vw,54px);height:clamp(31px,4.6vh,46px);padding:0;background:linear-gradient(#192637,#0a111c);border:1px solid #40566c;border-radius:10px;color:#abc4da;box-shadow:0 2px 3px #000b,inset 0 1px #ffffff0c}
+#driverPads svg{width:55%;height:60%;pointer-events:none}
+#driverPads button:hover{border-color:#77bfbf}
+#driverPads button[aria-pressed=true]{color:#7affbb;border-color:#4ee9ac;background:#103632}
+#driverPads button.lit{color:#a1ffca;box-shadow:inset 0 0 10px #34ffa652,0 0 12px #35ffc952}
+#driverPads .lit svg{filter:drop-shadow(0 0 4px currentColor)}
+#driverPads #beam.lit{color:#80caff;background:#112861;border-color:#60adff;box-shadow:0 0 14px #2387ff70}
+#driverPads #horn.lit{color:#ffe2a6;background:#452d13;border-color:#ffc365;box-shadow:0 0 14px #ffaf3366}
+@media(orientation:landscape) and (max-width:760px){
+ #driverPads{padding:0;inset-inline:4%}
+ #driverPads button{width:clamp(23px,5vw,32px);height:clamp(24px,8vh,32px)}
+}
+@media(orientation:portrait){
+ #driverPads{padding:0 3%;gap:3px}
+ #driverPads button{height:clamp(26px,3.9vh,36px);width:clamp(28px,8vw,42px)}
+ .cluster{bottom:calc(100% + 2.7vh)}
+}
+@media(prefers-reduced-motion:reduce){#driverPads button{transition:none}}
 </style>
 <aside id="playlist" popover>
 <div class="row"><strong>音樂庫</strong><output id="queueStatus"></output><button id="closeList" popovertarget="playlist" popovertargetaction="hide" aria-label="關閉音樂庫">×</button></div>
@@ -426,7 +445,13 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </section>
 </aside>
 <footer>
-<section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div></section>
+<section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div>
+<div id="driverPads" role="group" aria-label="行車控制">
+<button id="leftTurn" title="左方向燈 (Z)" aria-label="左方向燈" aria-keyshortcuts="Z" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 12l10-8v5h10v6H12v5z"/></svg></button>
+<button id="rightTurn" title="右方向燈 (C)" aria-label="右方向燈" aria-keyshortcuts="C" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M22 12L12 4v5H2v6h10v5z"/></svg></button>
+<button id="horn" title="按住鳴喇叭 (H)" aria-label="喇叭" aria-keyshortcuts="H"><svg viewBox="0 0 24 24"><path d="M3 10h5L16 5v14l-8-5H3zM6 14l2 6h3l-2-6M19 9q3 3 0 6m2-9q5 6 0 12"/></svg></button>
+<button id="beam" title="按住閃大燈 (F)" aria-label="閃大燈" aria-keyshortcuts="F"><svg viewBox="0 0 24 24"><path d="M13 4q-4 8 0 16c12 0 12-16 0-16zM9 6H1m7 4H0m8 4H0m9 4H1"/></svg></button>
+</div></section>
 <div id="console">
 <div id="junction"><canvas id="map" width="480" height="270" aria-label="前方道路示意圖"></canvas><img id="jacket" alt="專輯封面" hidden><div id="lyricLine" hidden></div><span id="routeName">市區高架</span><button id="exitChoice" hidden></button></div>
 <section class="player">
@@ -1771,7 +1796,85 @@ $('volume').oninput=e=>setVolume(e.target.valueAsNumber);
 $('volume').onpointerup=e=>e.target.blur();
 $('mute').onclick=()=>setVolume(muted?volumeLevel:0);
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-$('help').onclick=()=>notice(innerWidth<650?'點畫面左右側換道，按中間按鈕暫停':'← → 或 A D 換道　·　空白鍵暫停　·　M 靜音');
+$('help').onclick=()=>notice(innerWidth<650?'點左右路面換道，點方向燈開關，按住喇叭或大燈':'← → 或 A D 換道　·　Z C 方向燈　·　H 喇叭　·　F 大燈　·　空白鍵暫停　·　M 靜音');
+// Send vehicle sounds to the volume control downstream of the music analyser.
+function driverTone(hz,level,duration,shape='sine'){
+ const tone=ac.createOscillator(),amp=ac.createGain(),now=ac.currentTime;
+ tone.type=shape;tone.frequency.value=hz;
+ amp.gain.setValueAtTime(0,now);
+ amp.gain.linearRampToValueAtTime(level,now+.008);
+ tone.connect(amp).connect(gain);tone.start();
+ const release=at=>{
+  const end=max(now+.012,at);
+  amp.gain.setValueAtTime(level,end);
+  amp.gain.exponentialRampToValueAtTime(.0001,end+.048);
+  tone.stop(end+.055)
+ };
+ if(duration)release(now+duration);
+ return ()=>release(max(now+.12,ac.currentTime))
+}
+let turnSide=0,turnTimer,turnRemaining=0;
+function setTurn(side,automatic=false){
+ clearInterval(turnTimer);
+ turnSide=side;turnRemaining=automatic?6:Infinity;
+ for(const [id,d] of [['leftTurn',-1],['rightTurn',1]]){
+  $(id).setAttribute('aria-pressed',String(side===d));$(id).classList.remove('lit')
+ }
+ if(!side)return;
+ const key=$(side<0?'leftTurn':'rightTurn');
+ const tick=()=>{
+  if(turnRemaining--<=0){setTurn(0);return}
+  const on=key.classList.toggle('lit');
+  if(!muted&&ac?.state==='running')driverTone(on?950:670,.042,.013,'triangle')
+ };
+ tick();turnTimer=setInterval(tick,330)
+}
+function toggleSignal(side){
+ init();ac.resume();setTurn(turnSide===side?0:side)
+}
+const held={horn:new Set(),beam:new Set()};
+let hornNotes=[],beamUntil=0,beamStrength=0;
+function pressDriver(id,source){
+ const inputs=held[id];
+ if(inputs.has(source))return;
+ inputs.add(source);
+ if(inputs.size!==1)return;
+ $(id).classList.add('lit');
+ if(id==='horn'){
+  init();ac.resume();
+  hornNotes=[driverTone(400,.095,0,'triangle'),driverTone(505,.08,0,'triangle'),driverTone(800,.026,0)]
+ }else beamUntil=performance.now()+180
+}
+function releaseDriver(id,source){
+ if(!held[id].delete(source)||held[id].size)return;
+ $(id).classList.remove('lit');
+ if(id==='horn'){for(const release of hornNotes)release();hornNotes=[]}
+}
+for(const id of ['horn','beam']){
+ const button=$(id);
+ button.onpointerdown=e=>{
+  if(e.button!==0)return;
+  button.setPointerCapture(e.pointerId);pressDriver(id,e.pointerId)
+ };
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>releaseDriver(id,e.pointerId);
+ button.onclick=e=>{
+  if(e.detail===0){pressDriver(id,'assist');setTimeout(()=>releaseDriver(id,'assist'),220)}
+ };
+ button.oncontextmenu=e=>e.preventDefault()
+}
+$('leftTurn').onclick=()=>toggleSignal(-1);
+$('rightTurn').onclick=()=>toggleSignal(1);
+$('driverPads').addEventListener('click',e=>{
+ if(e.detail)e.target.closest('button')?.blur()
+});
+function releaseControls(){
+ for(const id of ['horn','beam'])for(const source of held[id])releaseDriver(id,source);
+ beamUntil=beamStrength=0;setTurn(0)
+}
+window.addEventListener('blur',releaseControls);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseControls()});
+const holdKeys={KeyH:'horn',KeyF:'beam'};
+window.addEventListener('keyup',e=>{if(holdKeys[e.code])releaseDriver(holdKeys[e.code],e.code)});
 // Sample the song in distance space so each taper has room at high speed.
 let layouts=[],retained=new Map();
 let sceneEvents={},trafficLimit=3;
@@ -1920,13 +2023,18 @@ function steer(d){
  if(canChoose()&&d>0&&lane===available(dist)){chooseExit(true);return}
  if(chosen&&d<0){chooseExit(false);return}
  const next=max(-1,min(available(dist),lane+d));
- if(!traffic.some(a=>a.gap<13&&(abs(lateral(a)-next*laneWidth)<2.55||a.phase<1&&occupies(a,next))))lane=next
+ if(next!==lane&&!traffic.some(a=>a.gap<13&&(abs(lateral(a)-next*laneWidth)<2.55||a.phase<1&&occupies(a,next)))){
+  lane=next;setTurn(d,true)
+ }
 }
 onkeydown=e=>{
- if(e.target.closest?.('.lamps,#petTouch')&&['Space','Enter'].includes(e.code))return;
+ if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.target.closest?.('.lamps,#petTouch,#driverPads')&&['Space','Enter'].includes(e.code))return;
  if(e.target.closest?.('#ads,#dreamPanel,#playlist,#scenes')||$('ads').offsetWidth||$('dreamPanel').offsetWidth||$('playlist').offsetWidth||$('scenes').offsetWidth)return;
  if((e.target===$('volume')||e.target===$('seek'))&&e.code.startsWith('Arrow'))return;
  if(e.repeat)return;
+ if(holdKeys[e.code])pressDriver(holdKeys[e.code],e.code);
+ if(e.code==='KeyZ'||e.code==='KeyC')toggleSignal(e.code==='KeyZ'?-1:1);
  if(e.code==='Space'){e.preventDefault();toggle()}
  if(['KeyA','ArrowLeft'].includes(e.code))steer(-1);
  if(['KeyD','ArrowRight'].includes(e.code))steer(1);
@@ -2198,6 +2306,7 @@ function canChoose(){return fork-dist<=exitPreview()&&fork-dist>90}
 function onRamp(){return chosen&&dist>=fork&&dist<fork+linkLength}
 function chooseExit(value){
  if(!canChoose())return;
+ if(value!==chosen)setTurn(value?1:-1,true);
  chosen=value;
  if(value)lane=max(1,lane);
  updateRoute()
@@ -2248,6 +2357,7 @@ function drawLink(z){
  band(-w,near,-k,far,pavement(z,b,v,2));
  if(crystalRoad)crystalPane(z,a-w*s,a+near*s,b,s,u-k*t,u+far*t,v,t);
  expansionJoint(z,a-w*s,a+near*s,b,u-k*t,u+far*t,v);
+ if(beamStrength)beamOnRoad(z,a-w*s,a+near*s,b,u-k*t,u+far*t,v);
  band(near-.22,near-.12,far-.22,far-.12,'#b6dae3');
  if(d>=0||z%12===0)band(-w+.15,-w+.27,-k+.15,-k+.27,d>=0?'#f5ba64':'#d7eeea');
  for(const side of [-1,1]){
@@ -3468,6 +3578,21 @@ function expansionJoint(z,L,R,y,U,V,v){
   }
  }
 }
+// Project two overlapping pools of light onto the visible deck only.
+function beamOnRoad(z,l,r,y,u,v,b){
+ const d=z-dist;
+ if(d>105||y<=b||r<=l||b>H||y<0)return;
+ const horizon=Y+F*cam.dy;
+ c.save();
+ c.beginPath();c.moveTo(l,y+.6);c.lineTo(r,y+.6);c.lineTo(v,b);c.lineTo(u,b);c.closePath();c.clip();
+ c.globalCompositeOperation='screen';
+ c.globalAlpha*=beamStrength*(daylight?.63:1)*ease((105-d)/48);
+ for(const side of [-1,1]){
+  glow(c,W*.5+side*F*.058,horizon+F*.067,F*.32,'#cceaff',.44,F*.128);
+  glow(c,W*.5+side*F*.102,horizon+F*.165,F*.56,'#e0f4ff',.58,F*.28)
+ }
+ c.restore()
+}
 function road(z){
  let [a,b,s]=project(z),[u,v,t]=project(z+4);
  function strip(l,r,col,L=l,R=r){poly(col,a+s*l,b+.7,a+s*r,b+.7,u+t*R,v,u+t*L,v)}
@@ -3475,6 +3600,7 @@ function road(z){
  strip(-6,e+.1,pavement(z,b,v),-6,h+.1);
  if(crystalRoad)crystalPane(z,a-6*s,a+e*s,b,s,u-6*t,u+h*t,v,t,true);
  expansionJoint(z,a-6*s,a+e*s,b,u-6*t,u+h*t,v);
+ if(beamStrength)beamOnRoad(z,a-6*s,a+e*s,b,u-6*t,u+h*t,v);
  medianWall(z,a,b,s,u,v,t);
  const section=floor(z/640),local=z%640;
  const barrier=local>=180&&local<308;
@@ -3827,6 +3953,18 @@ function skyCar(P,L,w,k,side,oncoming,color,art,signal,yaw,gap){
  }
 }
 // z is the nearest bumper. Reverse local longitudinal coordinates for oncoming cars.
+function rearReflection(z,l,k){
+ const gap=z-dist;
+ if(gap<3||gap>95)return;
+ const [X,B,s]=project(z,l);
+ const exposure=beamStrength*ease(1-abs(X-W*.5)/(F*.19+s))*ease((95-gap)/65);
+ if(!exposure)return;
+ const w=s*bodies[k].width;
+ c.save();c.globalCompositeOperation='screen';
+ glow(c,X,B-s*.69,w*1.9,'#c8e8ff',exposure*(daylight?.38:.76),s*1.32);
+ glow(c,X,B-s*.42,w*.54,'#f6ffff',exposure*.68,s*.24);
+ c.restore()
+}
 function car(z,l,k,yaw=0,oncoming=false,color=k,art=0,signal=0){
  const {length:L,width:w,belt:h,roof:r,pillar,hood,bus}=bodies[k];
  const [paint,trim]=daylight&&futureCity&&color%3!==1?['#edfaff','#86b9cf']:k===classic?classicPaints[color%classicPaints.length]:paints[color],truck=k===4;
@@ -5906,6 +6044,8 @@ function frame(){
  suspension(elapsed,previousDistance);
  ridePet(elapsed);bobble(elapsed);
  moveCamera(elapsed);
+ beamStrength=held.beam.size?1:ease((beamUntil-performance.now())/160);
+ if(reducedMotion.matches)beamStrength*=.5;
  rect(c,-12,-12,W+24,H+24,"#010207");c.drawImage(bg,-W*.5-max(-.5,min(.5,cam.dx*.39))*W,-cam.dy*F);
  if(dream)glow(c,W*(.637-max(-.5,min(.5,cam.dx*.39))),Y*.31-cam.dy*F,min(W,H)*.29,'#b9acff',dream*.58);
  rect(c,0,Y+H*.1,W,H,'#060a12');
@@ -5981,7 +6121,11 @@ function frame(){
  const limit=outerCar(a)?1+usableExtra(z):1;
  const yaw=(lateral(a,z+a.length)-lateral(a,z))/a.length+
   (min(limit,a.to)-min(limit,a.from))*laneWidth*6*a.phase*(1-a.phase)/(changeTime*max(12,a.v));
- items.push([depthKey(z),()=>car(z,lateral(a),a.model,yaw,false,a.color,a.art,litSignal(a))])
+ items.push([depthKey(z),()=>{
+  const l=lateral(a);
+  car(z,l,a.model,yaw,false,a.color,a.art,litSignal(a));
+  if(beamStrength)rearReflection(z,l,a.model)
+ }])
  }
  for(const z of [fork-300,fork-164,fork+700,fork+1320]){
   if(z>dist+4&&z<dist+300)items.push([z,()=>sign(z)])
@@ -6013,6 +6157,9 @@ function frame(){
    rect(c,0,0,W,H,grad(c,0,H*.8,'#00030bd9','#01030a22','#00020c68'));
    c.globalAlpha=1
   }
+ }
+ if(beamStrength&&(rainfall||mistLevel)){
+  glow(c,W*.5,Y+cam.dy*F,F*.46,'#cce9ff',beamStrength*(.13*rainfall+.21*mistLevel)*(1-shelter),H*.23)
  }
  if(flash||gust){
   c.save();
