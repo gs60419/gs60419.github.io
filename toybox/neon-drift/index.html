@@ -152,11 +152,23 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petPanel #petLayers button{width:100%;margin-top:8px}
 #petPanel #petLayers p{margin:7px 0}
 #petLayers a{color:#91dfef}
-#petPanel :is(#neckPivot,#hairSwing){position:static;opacity:1;accent-color:#72f9dd;width:100%;margin:6px 0}
+#petPanel #layerPreview input[type=range]{position:static;opacity:1;accent-color:#72f9dd;width:100%;margin:6px 0}
 #layerStatus{display:block;font-size:12px;color:#ffd49c;overflow-wrap:anywhere}
-#layerView{position:relative;width:96px;height:128px;margin:10px auto;background:linear-gradient(140deg,#354463,#162235);border-radius:8px}
-#layerView img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
-#layerView::after{content:"";position:absolute;left:50%;top:var(--pivot);width:7px;height:7px;transform:translate(-50%,-50%);background:#ffd677;box-shadow:0 0 0 1px #332931;border-radius:50%}
+#petPanel #layerPreview .row{gap:4px;margin:5px 0}
+#petPanel #layerPreview .row button{margin:0;flex:1;min-width:0;padding:0 3px;height:32px}
+#petPanel #layerPreview button[aria-pressed=true]{color:#baffee;background:#164644;border-color:#58d8c4}
+#petPanel #layerPreview button[aria-pressed=false]{color:#9aaabb}
+#inspectStage{position:sticky;top:34px;z-index:1;background:#15283b;border-radius:10px;padding:8px 0;overflow:hidden;margin:8px 0;display:grid;place-items:center}
+@media(max-height:560px){#inspectStage{position:relative;top:0}}
+#petLab{border-top:1px solid #405166;margin:10px 0;padding-top:10px}
+#petLab select{min-width:0;flex:1;color:#ddf6ff;background:#122535;border:1px solid #42617a;border-radius:7px;height:32px}
+#layerPreview output{color:#96ffec;font-variant-numeric:tabular-nums}
+#layerPreview .tune{display:grid;align-items:center;grid-template-columns:36px 1fr 50px;gap:5px}
+#layerPreview .tune output{text-align:right}
+#layerPreview .tune input{min-width:0}
+#layerView{position:relative;transform-origin:50% 100%;width:96px;height:128px;margin:auto}
+#layerView img{transform-origin:50% 100%;position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+#layerView.marked::after{content:"";position:absolute;left:50%;top:var(--pivot);width:7px;height:7px;transform:translate(-50%,-50%);background:#ffd677;box-shadow:0 0 0 1px #332931;border-radius:50%}
 #petSample{display:flex;align-items:center;gap:10px;padding:4px 8px;margin-bottom:8px;color:#9effe6;background:#101627;border-radius:8px}
 #petSample img{width:36px;height:48px}
 #petTouch{position:absolute;bottom:70%;left:0;width:100%;height:min(22vh,11.5vw,275px);background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -435,12 +447,28 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <label><span id="headName">選擇頭臉</span><input id="headFile" aria-label="選擇頭臉" type="file" accept="image/png,image/webp,image/gif"></label>
 </div>
 <div id="layerPreview" hidden>
-<div id="layerView"><img id="backThumb" alt=""><img id="bodyThumb" alt=""><img id="headThumb" alt=""></div>
+<div id="petLab">
+<strong>桌寵檢驗室</strong>
+<div class="row"><select id="inspectSize" aria-label="預覽高度"><option value="176">放大檢查</option><option value="96">96 px</option><option value="64">64 px</option><option value="0">儀表板原寸</option></select>
+<select id="inspectBg" aria-label="預覽底色"><option value="#15283b">夜色</option><option value="#000000">純黑</option><option value="#ffffff">純白</option></select>
+<button id="inspectPivot" aria-pressed="true">支點</button></div>
+<div id="inspectStage"><div id="layerView" class="marked"><img id="backThumb" alt=""><img id="bodyThumb" alt=""><img id="headThumb" alt=""></div></div>
+<div class="row" id="inspectLayers" aria-label="切換圖層顯示"><button data-layer="back" aria-pressed="true">後髮</button><button data-layer="body" aria-pressed="true">身體</button><button data-layer="head" aria-pressed="true">頭臉</button></div>
+<div class="tune">轉頭<input aria-label="預覽轉頭角度" id="inspectAngle" type="range" min="-11" max="11" value="0"><output id="angleRead">0°</output></div>
+<div class="tune">後髮<input aria-label="預覽後髮角度" id="inspectHair" type="range" min="-9" max="9" value="0"><output id="hairRead">0°</output></div>
+<div class="row"><button id="testSway">搖頭</button><button id="testTurn">過彎</button><button id="testBeat">重拍</button><button id="testClear">回正</button></div>
+<details id="adjustParts"><summary>位置與縮放校正</summary>
+<div class="row"><select id="adjustKey" aria-label="要校正的圖層"><option value="head">頭臉</option><option value="body">身體</option><option value="back">後髮</option></select><button id="adjustReset">重設此層</button></div>
+<div class="tune">左右<input aria-label="水平位移" id="adjustX" type="range" min="-20" max="20" step=".25" value="0"><output id="readX"></output></div>
+<div class="tune">上下<input aria-label="垂直位移" id="adjustY" type="range" min="-20" max="20" step=".25" value="0"><output id="readY"></output></div>
+<div class="tune">縮放<input aria-label="圖層縮放" id="adjustScale" type="range" min="70" max="130" step=".5" value="100"><output id="readScale"></output></div>
+<p>位移以原畫布寬高為準。新增或更新時會保存校正、支點與擺幅，隱藏圖層和試轉角度只影響預覽。</p>
+</details></div>
 脖子支點（黃點）　<output id="pivotValue" for="neckPivot">60%</output>
 <input type="range" id="neckPivot" min="25" max="85" value="60" aria-label="脖子支點距畫面頂部百分比">
 後髮擺幅　<output id="swingValue" for="hairSwing">65%</output>
 <input type="range" id="hairSwing" min="0" max="100" value="65" aria-label="後髮擺幅">
-<button id="testSway">預覽搖頭與髮尾回彈</button>
+
 </div>
 <output id="layerStatus" aria-live="polite"></output>
 <button id="applyLayers" disabled>新增三層桌寵</button>
@@ -457,7 +485,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row" id="petFormats" role="group" aria-label="桌寵公版格式">
 <button id="petPNG" aria-pressed="true">靜態 PNG</button>
 <button id="petGIF" aria-pressed="false">動態 GIF</button>
-<button id="petParts" aria-pressed="false">三層表情</button>
+<button id="petParts" aria-pressed="false">三層 GIF</button>
 </div>
 <p>改寫前兩行，複製給你的 AI。也可以附上自己的角色圖和構圖參考圖。</p>
 <div id="gifTip" hidden>
@@ -465,7 +493,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <a id="petSample" href="pet-kit/Neon-Cat.gif?v=mint-01" download="Neon-Cat.gif" target="_blank" rel="noopener"><img alt="" loading="lazy" width="36" height="48">下載機器貓 GIF 範例</a>
 </div>
 <textarea id="petPrompt" aria-label="可編輯的桌寵繪圖提示詞" spellcheck="false">角色設定｜【填入角色外觀、服裝、配色和招牌特徵，或依照我附的角色圖】
-畫風與姿勢｜【例如 Q 版、身體朝畫面左側、臉朝觀眾、微笑揮手】
+畫風與姿勢｜【例如 Q 版、粗線條描邊、清楚大色塊、身體朝畫面左側、臉朝觀眾、微笑揮手】
 
 請為《夜駛 NEON DRIFT》畫一隻站在副駕駛投影底座上的桌寵。只輸出一張單一角色的完整全身透明 PNG。
 
@@ -475,7 +503,10 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 • 直式 3:4，建議 768 × 1024 像素。若提供了構圖參考圖，只參考位置，成品移除所有標記。
 • 角色置中，從最高處到腳底約占畫面高度 94%。頭頂留約 5%，左右各留至少 6%。耳朵、尾巴、翅膀和配件都要完整入鏡。
 • 雙腳或身體的最低支撐點靠近畫布底邊，底部只留約 1% 透明空間。以 768 × 1024 為例，腳底約在 y=1012，支撐中心對準 x=384。
-• 角色縮小到手機上仍要看得清表情。輪廓乾淨，深淺背景都能辨識，避免過細的裝飾。
+小尺寸畫風與可讀性
+• 用深色粗線條描邊，外輪廓連貫，內部線條略細。以 768 × 1024 母版為例，外框約 12–18 px，關鍵內線約 8–12 px。眼睛、嘴形、耳朵與招牌配件優先，髮絲合成幾束大形狀。
+• 以大色塊和清楚的明暗分區為主。每種材質保留主色、一層陰影和少量高光。玻璃與金屬可局部柔和漸層，避免整片多重漸層、細碎反光、密集紋理、柔焦與外發光，縮小會糊成一團。
+• 縮到 72 × 96 和 48 × 64 像素，在純黑與純白背景檢查。若五官黏在一起或輪廓消失，放大表情、拉開間距、提高明暗對比並刪減小裝飾。檢查用底色不能留在成品中。
 
 輸出要求
 背景完全透明，保留 Alpha 通道。不要畫棋盤格、白底、地面、投影、杯架、車內、文字、水印或外框。遊戲會自動加上陰影、過彎側傾、節奏彈跳和整體彈簧搖擺。點擊時會顯示表情泡泡，請保留自然站姿，不要畫入泡泡或動作線。</textarea>
@@ -2616,25 +2647,31 @@ function selectPetFormat(format){
  if(petDrafts[format]===null){
   const description=promptBox.value.split('\n').slice(0,2).join('\n');
   const layout=promptBox.defaultValue.split('畫布與構圖')[1].split('輸出要求')[0];
-  petDrafts[format]=description+'\n\n'+(format==='parts'?`請為《夜駛 NEON DRIFT》製作三層眨眼桌寵。交付 back.png、body.png、head.gif 三個可以直接疊合的透明檔案。
+  petDrafts[format]=description+'\n\n'+(format==='parts'?`請為《夜駛 NEON DRIFT》製作三層全動畫桌寵。以下以 01_origin 為共同檔名前綴，可替換成角色代號。
 
-三層分工（從後往前）
+第一步 · 先確認母版
+• 有已確認的完整角色圖就沿用，否則先畫一張透明全身母版讓我確認。確認後才分層。所有圖層必須從同一張母版用遮罩拆出，僅補繪被擋住的區域。不可分三次獨立生成相似角色。保留原始畫布、五官、服裝和色彩。
+
+第二步 · 三層分工（從後往前）
 • 同一角色、同一構圖，每張與每幀皆為 768 × 1024。保留原始座標與透明留白，禁止分別裁切、置中、拼成一張或沿脖子水平切割。
-• back.png（後髮層）只畫後腦垂下的長髮、馬尾或髮尾。畫出被脖子、肩膀和身體擋住的部分，髮根藏在後腦輪廓深處。髮束連續到髮尖，不沿肩線挖洞。無長髮時可用背後飄帶或披風。
-• body.png（身體層）只畫後頸、脖子、軀幹、衣服、手腳、尾巴及身體配件。補齊肩線、領口與被前髮遮住的衣紋，不留頭髮、下巴或固定頭影。
-• head.gif（頭臉層）完整的臉、頭頂、耳朵、瀏海、鬢角、肩前髮束和頭飾。沿下巴與髮絲輪廓保留乾淨透明邊緣，不帶衣領、肩膀、脖子或後髮副本。
+• 01_origin_back.gif（後髮層）只畫後腦垂下的長髮、馬尾或髮尾。畫出被脖子、肩膀和身體擋住的部分，髮根藏在後腦輪廓深處。髮束連續到髮尖，不沿肩線挖洞。無長髮時可用背後飄帶或披風。
+• 01_origin_body.gif（身體層）只畫後頸、脖子、軀幹、衣服、手腳、尾巴及身體配件。補齊肩線、領口與被前髮遮住的衣紋，不留頭髮、下巴或固定頭影。
+• 01_origin_head.gif（頭臉層）完整的臉、頭頂、耳朵、瀏海、鬢角、肩前髮束和頭飾。沿下巴與髮絲輪廓保留乾淨透明邊緣，不帶衣領、肩膀、脖子或後髮副本。
 • 脖子支點位於 (384,614)，脖子向上伸入下巴後 40–60 像素。頭部和後髮會分別繞此支點擺動，身體在中間遮擋後髮。
 
-表情動畫
-• 頭臉輸出真正可播放的透明 GIF。只改眉眼、腮紅與嘴形，其餘像素固定。逐幀清除殘影。
+第三步 · 從分層母版以程式組裝動畫
+• 三層分別輸出真正透明、可無限循環的 GIF。每層可獨立播放，不依賴其他圖層同步。使用一致的透明色索引，邊緣避免白色霧邊、色帶與抖色閃爍。
+• 後髮 5 秒一輪，髮根固定，只有髮尾輕微飄動。
+• 身體 4 秒一輪，局部呼吸與柔和回晃，固定頸部、關節接點及腳底，禁止整層上下移動或拉伸。
+• 頭臉 24 秒六種表情。只改眉眼、腮紅與嘴形，其餘像素固定。逐幀清除殘影。
 ${expressionGuide}
-• 遊戲負責搖頭、後髮回彈與節奏動作。若無法輸出 GIF，請明確說明並交付透明 head.png，勿將靜態圖改副檔名。
+• 整體搖頭、後髮回彈、轉彎側傾與重拍彈跳由遊戲負責，請勿烘入動畫。
 
-交付前檢查
-• 從後往前疊好三層，頭部左右各轉 11 度，後髮延遲擺動最多 9 度。檢查髮根不外露、無斷髮、重複髮束、漂浮衣領或頸部裂縫，並確認眨眼沒有白邊或殘影。
+第四步 · 驗證後交付
+• 解碼三個檔案，確認尺寸、透明度、實際影格變化、循環與時長。從後往前疊好三層，頭部左右各轉 11 度，後髮延遲擺動最多 9 度。檢查髮根不外露、無斷髮、重複髮束、漂浮衣領或頸部裂縫，並確認眨眼沒有白邊或殘影。
 
 畫布與構圖`+layout+`輸出要求
-以上構圖以三層疊合後為準。只交付三個獨立透明檔案，不要支點、底色、文字、棋盤格、地面、底座與投影。若一次只能生成一張，先做身體，再做後髮，最後做頭臉，全程沿用原始座標。`
+以上構圖以三層疊合後為準。只交付三個獨立透明檔案，不要支點、底色、文字、棋盤格、地面、底座與投影。若因工具限制無法完成分層、動畫或測試，說明完成進度與缺少的步驟。不要將靜態圖改副檔名，也不要宣稱已通過未執行的測試。`
    :`請為《夜駛 NEON DRIFT》製作單一角色的透明背景動態 GIF。輸出一個可以直接播放、無限循環的 .gif 檔案。
 
 動作設計
@@ -2652,7 +2689,7 @@ ${expressionGuide}
  $('petPNG').setAttribute('aria-pressed',String(format==='png'));
  $('petParts').setAttribute('aria-pressed',String(format==='parts'));
  $('gifTip').hidden=format!=='gif';
- $('petHowTo').textContent=format==='parts'?'展開「三層桌寵」依序載入後髮、身體、頭臉。每層都支援 GIF，分開播放的動畫未必同步。':'畫好後，回上方選擇桌寵圖片。參考圖只用來說明構圖。';
+ $('petHowTo').textContent=format==='parts'?'先確認母版，再請 AI 拆層與製作動畫。載入三層後可在檢驗室檢查接縫。':'畫好後，回上方選擇桌寵圖片。參考圖只用來說明構圖。';
  const sample=$('petSample').querySelector('img');
  if(format==='gif'&&!reducedMotion.matches&&!sample.src)sample.src=$('petSample').href;
  kitStatus.textContent=''
@@ -2708,6 +2745,7 @@ $('petGuide').onclick=()=>{
  note(103,'頭頂、耳朵和配件從這裡往下畫',23,mint);
  note(247,'臉朝觀眾  ·  雙眼看鏡頭',31,'#f1f9ff');
  note(304,'←  身體朝畫面左側轉 30–45°',28,mint);
+ note(388,'粗描邊  ·  大色塊  ·  少漸層',24,mint);
  note(444,'角色完整入鏡',46,'#f1f9ff');
  note(496,'左右各留 46 px 以上',26,mint);
  note(553,'身體中線   x = 384',23,'#9edbff');
@@ -2718,9 +2756,9 @@ $('petGuide').onclick=()=>{
   g.fillStyle=gold;g.beginPath();g.arc(384,614,10,0,tau);g.fill();
   note(672,'脖子支點   (384, 614)   ·   60%',24,gold);
   note(721,'脖子藏入下巴後方 40–60 px，勿沿支點橫切',22,gold);
-  note(761,'前層  ·  頭臉、鬢角、肩前髮束與眨眼 GIF',22,mint);
-  note(798,'中層  ·  身體、完整脖子與衣領',22,mint);
-  note(835,'後層  ·  完整後髮，髮根藏在後腦下方',22,mint)
+  note(761,'前層  ·  頭臉與鬢角  /  24 秒表情',22,mint);
+  note(798,'中層  ·  身體與衣領  /  4 秒呼吸',22,mint);
+  note(835,'後層  ·  髮根固定  /  5 秒髮尾擺動',22,mint)
  }
  note(891,'只供構圖參考，成品請用透明背景',22,'#cedfff');
  note(965,'腳底對齊   y = 1012',26,gold);
@@ -2878,6 +2916,74 @@ let customHeadURL='',customBackURL='',customOrigin='';
 const layerNames={back:'後髮',body:'身體',head:'頭臉'};
 const layerKeys=Object.keys(layerNames);
 const parts={back:null,body:null,head:null},pivot=$('neckPivot'),swing=$('hairSwing');
+const layerView=$('layerView'),inspectStage=$('inspectStage'),adjustKey=$('adjustKey');
+const baseFit=()=>({X:0,Y:0,Scale:100});
+let layerFit={},activeFit={},activeAspect=1;
+const fitAxes=['X','Y','Scale'];
+function fitLayer(el,fit,aspect){
+ if(!fit){el.style.translate=el.style.scale='';return}
+ // Dashboard uses contain with bottom alignment. Measure shifts against image pixels.
+ const width=aspect?'min(100cqw, '+100*aspect+'cqh)':'100%';
+ const height=aspect?'min(100cqh, '+100/aspect+'cqw)':'100%';
+ el.style.translate='calc('+width+' * '+fit.X/100+') calc('+height+' * '+fit.Y/100+')';
+ el.style.scale=fit.Scale/100
+}
+function readFit(){
+ const fit=layerFit[adjustKey.value]||baseFit();
+ for(const axis of fitAxes){
+  $('adjust'+axis).value=fit[axis];
+  $('read'+axis).textContent=fit[axis]+'%'
+ }
+}
+adjustKey.onchange=readFit;
+for(const axis of fitAxes)$('adjust'+axis).oninput=()=>{
+ const key=adjustKey.value,fit=layerFit[key]??=baseFit();
+ fit[axis]=$('adjust'+axis).valueAsNumber;
+ fitLayer($(key+'Thumb'),fit);readFit()
+};
+$('adjustReset').onclick=()=>{
+ delete layerFit[adjustKey.value];
+ fitLayer($(adjustKey.value+'Thumb'));readFit()
+};
+function inspectSize(){
+ if(!parts.head||$('layerPreview').hidden)return;
+ const ratio=parts.head.w/parts.head.h;
+ const target=Number($('inspectSize').value)||min(petTouch.clientHeight,petTouch.clientWidth/ratio)||96;
+ const height=min(target,(inspectStage.clientWidth||220)*.84/ratio);
+ layerView.style.width=height*ratio+'px';layerView.style.height=height+'px';
+ inspectStage.style.height=(height+32)+'px'
+}
+$('inspectSize').onchange=inspectSize;
+new ResizeObserver(inspectSize).observe($('petLayers'));
+$('inspectBg').onchange=e=>inspectStage.style.background=e.target.value;
+$('inspectPivot').onclick=e=>e.currentTarget.setAttribute('aria-pressed',layerView.classList.toggle('marked'));
+const layerToggles=document.querySelectorAll('#inspectLayers button');
+for(const button of layerToggles)button.onclick=()=>{
+ const thumb=$(button.dataset.layer+'Thumb');
+ thumb.hidden=!thumb.hidden;button.setAttribute('aria-pressed',String(!thumb.hidden))
+};
+function manualPose(){
+ for(const anim of layerView.getAnimations({subtree:true}))anim.cancel();
+ for(const [key,id,output] of [['head','inspectAngle','angleRead'],['back','inspectHair','hairRead']]){
+  const angle=$(id).value;
+  $(key+'Thumb').style.transform='rotate('+angle+'deg)';
+  $(output).textContent=angle+'°'
+ }
+}
+$('inspectAngle').oninput=$('inspectHair').oninput=manualPose;
+function neutralPose(){
+ $('inspectAngle').value=$('inspectHair').value=0;manualPose()
+}
+$('testClear').onclick=neutralPose;
+function simulateDrive(turn){
+ neutralPose();
+ if(reducedMotion.matches)return;
+ const frames=turn?['none','rotate(9deg)','rotate(-9deg)','none']:['none','translateY(-5%) scale(1.03,.93)','translateY(1%) scale(.99,1.03)','none'];
+ layerView.animate(frames.map(transform=>({transform})),{duration:turn?1800:620,easing:'ease-in-out'});
+ previewSway(false)
+}
+$('testTurn').onclick=()=>simulateDrive(true);
+$('testBeat').onclick=()=>simulateDrive(false);
 function positionPreview(){
  const pct=pivot.valueAsNumber;
  $('pivotValue').textContent=pct+'%';
@@ -2885,7 +2991,8 @@ function positionPreview(){
  $('layerView').style.setProperty('--pivot',pct+'%');
  for(const id of ['headThumb','backThumb'])$(id).style.transformOrigin='50% '+pct+'%'
 }
-function previewSway(){
+function previewSway(clear=true){
+ if(clear)neutralPose();
  const amount=swing.valueAsNumber/100;
  for(const [id,angles] of [['headThumb',[0,-11,0,11,0,-4,0,0]],['backThumb',[0,-2,-9,1,9,0,-3,0].map(a=>a*amount)]]){
   const thumb=$(id);
@@ -2896,6 +3003,11 @@ function previewSway(){
 pivot.oninput=swing.oninput=positionPreview;
 pivot.onchange=swing.onchange=$('testSway').onclick=previewSway;
 function releaseParts(){
+ layerFit={};neutralPose();
+ for(const button of layerToggles){
+  $(button.dataset.layer+'Thumb').hidden=false;
+  button.setAttribute('aria-pressed','true')
+ }
  for(const key of layerKeys){
   if(parts[key])URL.revokeObjectURL(parts[key].url);
   parts[key]=null;
@@ -2913,9 +3025,11 @@ function previewParts(){
  $('layerPreview').hidden=$('applyLayers').disabled=!ready;
  $('layerStatus').textContent=ready?'':missing.length?'請再選擇'+missing.map(k=>layerNames[k]).join('、')+'。':'三張圖的寬高必須一致，請保留完整透明畫布。';
  if(!ready)return;
- $('layerView').style.width=min(150,128*head.w/head.h)+'px';
- $('layerView').style.height=min(128,150*head.h/head.w)+'px';
- for(const key of layerKeys)$(key+'Thumb').src=parts[key].url;
+ for(const key of layerKeys){
+  const thumb=$(key+'Thumb');
+  thumb.src=parts[key].url;fitLayer(thumb,layerFit[key])
+ }
+ inspectSize();readFit();
  positionPreview()
 }
 async function readPetImage(file,restore){
@@ -2987,7 +3101,7 @@ for(const key of layerKeys)$(key+'File').onchange=async e=>{
   previewParts();$('layerStatus').textContent='無法讀取圖片，請重新選擇。'
  }finally{lockPetInputs(false)}
 };
-function layerEntry(){return {kind:'layers',back:parts.back.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber}}
+function layerEntry(){return {kind:'layers',fit:structuredClone(layerFit),back:parts.back.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber}}
 $('applyLayers').onclick=()=>changePet(layerEntry());
 $('updateLayers').onclick=()=>changePet(layerEntry(),'update');
 // Existing players with a saved image keep it on first launch.
@@ -3002,6 +3116,9 @@ function selectPetMode(mode,persist=true){
  resetPetPose();resetNeck();
  const headURL=petMode==='cat'?'pet-kit/cat-head.gif?v=mint-01':petMode==='custom'?customHeadURL:'';
  const backURL=petMode==='cat'?'pet-kit/cat-back.gif?v=mint-01':petMode==='custom'?customBackURL:'';
+ for(const [key,el] of [['back',petBack],['body',pet],['head',petHead]]){
+  fitLayer(el,petMode==='custom'?activeFit[key]:null,activeAspect)
+ }
  petBack.hidden=!backURL;
  petBack.style.transformOrigin=petMode==='custom'?customOrigin:'';
  if(backURL)petBack.src=backURL;else petBack.removeAttribute('src');
@@ -3060,6 +3177,9 @@ async function changePet(file,action='add',index=petIndex){
   if(customBackURL)URL.revokeObjectURL(customBackURL);
   customBackURL=back?.url||'';
   releaseParts();
+  activeFit=layered?file.fit||{}:{};
+  layerFit=structuredClone(activeFit);
+  activeAspect=layered?body.w/body.h:1;
   customPetURL=body?.url||'';customHeadURL=head?.url||'';customOrigin='';
   if(layered){
    // object-fit:contain with bottom alignment: locate the neck in the
