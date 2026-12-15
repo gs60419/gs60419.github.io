@@ -37,12 +37,38 @@ h1{font-size:clamp(34px,4vw,56px);letter-spacing:.035em;line-height:1.23;margin:
 .bar .row{gap:8px}
 .bar input,.bar select{font-size:14px;padding:8px 10px;background:#0c1628}
 .bar input{width:190px}
-#items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#items{display:grid;gap:18px}
 #items.board{grid-template-columns:1fr;gap:12px}
 article,.empty,details{background:linear-gradient(135deg,#101c30,#0a1222);border:1px solid var(--edge);border-radius:15px;overflow:hidden;min-width:0}
 article{display:flex;flex-direction:column}
-.art{aspect-ratio:2.45;background:radial-gradient(ellipse at 80% 100%,#7b4aac77,transparent 55%),repeating-linear-gradient(135deg,#142039 0 13px,#101b31 13px 15px);display:grid;place-items:center;font:italic bold 25px monospace;color:#93ffea}
-.art img{display:block;width:100%;height:100%;object-fit:cover;min-width:0}
+#items.workshop{display:block}
+.packs{width:100%;border-spacing:0;table-layout:fixed;border:1px solid var(--edge);border-radius:15px;overflow:hidden;background:#0a1324}
+.packs th,.packs td{padding:15px 6px;text-align:center;overflow-wrap:anywhere}
+.packs thead{background:#15243b;color:#bbd0e8;font-size:13px}
+.packs tr>*:first-child{text-align:left;width:36%;padding-left:22px}
+.packs tr>*:last-child{width:24%}
+.packs tbody tr:hover{background:#112037}
+.packs td{border-top:1px solid #21324a}
+.packs small{display:block;font-weight:400;color:#9eb3ca;margin-top:3px}
+.packs .yes{color:var(--ice);font:bold 19px system-ui}
+.packs .no{color:#526883}
+.packs .download{background:#10282f;border-color:#29525a;color:#86f4e1;font-size:13px;padding:7px 12px}
+.packs .report{display:block;margin:2px auto 0;background:none;border:0;font-size:12px;font-weight:400;padding:4px;color:#adc1d7}
+#parts{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:12px 0;padding:0}
+#parts label{display:flex;align-items:center;gap:6px;background:#101f34;padding:8px;border-radius:8px;margin:4px 0}
+#parts input{margin:0;width:17px;height:17px;accent-color:var(--ice)}
+#notice{color:var(--ice);margin:12px 0}
+@media(max-width:680px){
+ .packs thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ .packs tbody,.packs{display:block}
+ .packs tbody tr{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:15px;border-bottom:1px solid var(--edge)}
+ .packs td{padding:0;border:0}
+ .packs tr>td:first-child,.packs tr>td:last-child{grid-column:1/-1;padding:0;width:auto}
+ .packs td[data-part]{font-size:14px;background:#122138;padding:5px 0;border-radius:6px}
+ .packs td[data-part]:before{content:attr(data-part);display:block;font:12px system-ui;color:#b4cbe0}
+ .packs td:last-child{display:flex;align-items:center;gap:10px}
+ .packs .report{margin-left:auto;margin-right:0}
+}
 .copy{padding:17px 19px;flex:1;display:flex;flex-direction:column;overflow-wrap:anywhere}
 .by{display:flex;gap:9px;align-items:center;flex-wrap:wrap;line-height:1.4}
 .tag{color:#94efd9;padding:3px 7px;border-radius:5px;background:#15333a;font-size:12px}
@@ -145,9 +171,10 @@ textarea{resize:vertical;min-height:108px}
 <p id="disclosure"></p>
 <label id="nickField"><span id="nickLabel"></span><input id="nickname" autocomplete="nickname" maxlength="24"></label>
 <input hidden tabindex="-1" id="website" autocomplete="off">
-<label><span id="kindLabel"></span><select id="kind"></select></label>
+<label id="categoryField"><span id="kindLabel"></span><select id="kind"></select></label>
 <label><span id="titleLabel"></span><input id="title" required maxlength="55"></label>
-<label><span id="textLabel"></span><textarea id="message" required maxlength="800"></textarea></label>
+<fieldset id="parts" hidden><legend id="partsLabel"></legend></fieldset>
+<label id="messageField"><span id="textLabel"></span><textarea id="message" required maxlength="800"></textarea></label>
 <label id="urlField"><span id="urlLabel"></span><input type="url" id="url" maxlength="500" placeholder="https://…"></label>
 <small id="rights"></small>
 <p id="error" role="alert"></p>
@@ -164,18 +191,19 @@ if(!query.has('lang'))try{en=localStorage.getItem('nightDrive.language')==='en'}
 const t=(zh,eng)=>en?eng:zh;
 const labels={
  headline:['夜駛休息站','Night Drive Pit Stop'],intro:['這一趟開得如何？來聊聊路上的事，也帶一份新風景上路。','How was the ride? Leave a note or pick up a new mix for the road.'],
- post:['＋ 寫留言','＋ Leave a note'],share:['分享作品 ↗','Share a creation ↗'],
- workshop:['創作工坊','Workshop'],board:['留言板','Message board'],
- game:['回到夜駛 ↗','Drive ↗'],retry:['重新整理','Refresh'],source:['GitHub 公開投稿 ↗','Public posts on GitHub ↗'],
- guide:['怎麼使用作品、投稿或檢舉？','How to use packs, post or report a problem'],
+ post:['＋ 寫留言','＋ Leave a note'],share:['＋ 分享主題包','＋ Share a pack'],
+ workshop:['主題包','Theme packs'],board:['留言板','Message board'],
+ game:['回到夜駛 ↗','Drive ↗'],retry:['重新整理','Refresh'],source:['舊版投稿 ↗','Legacy posts ↗'],
+ guide:['如何使用主題包、分享或回報問題？','How to use packs, share or report a problem'],
  instructions:['下載 .ndpack 或 .ndpet 後，把檔案拖進夜駛，或從「音樂庫 → 主題包」開啟並預覽。場景 JSON 請點黃色「場景」燈載入。示範包只使用內建歌曲。','Drop .ndpack or .ndpet files into Neon Drift, or preview them in Library → Theme pack. Open scene JSON with the yellow Scene light. Starter packs use built-in tracks only.'],
- rules:['歡迎分享遊玩心得、建議、問題與原創作品。請勿張貼私人資訊、廣告或未經授權的素材。要檢舉或要求下架，請從作品的「討論」到 GitHub 回覆，或使用 GitHub 的檢舉功能。','Share feedback and creations you have permission to publish. Avoid private details, spam and unlicensed content. To request removal, open the discussion and reply or use GitHub’s report option.'],
- privacy:['一般留言免登入，審核後公開。作品投稿、GitHub 回覆與表情反應需要 GitHub 帳號。','Leave a note without signing in. Notes appear after review. Sharing creations, replying and reacting on GitHub require a GitHub account.'],
+ rules:['下載前請核對目的地。若連結無法使用，請按該列的「回報失效」。如需下架，請在留言板提供主題名稱與原因。','Check the destination before downloading. Report a broken link in its row. To request removal, leave a note with the pack name and reason.'],
+ privacy:['留言和分享主題包都免登入，審核後公開。檔案由分享者保管，內容選項由分享者填寫。','No sign-in required. Notes and packs appear after review. Creators host the files and specify what each pack contains.'],
  nickLabel:['暱稱（可留白）','Nickname (optional)'],
- disclosure:['下一步會把這份草稿帶到 GitHub。登入並按下建立後，帳號和投稿就會在 GitHub 公開。站方核准後才會列在休息站。','Next, your draft goes to GitHub. Your account and post become public on GitHub when you sign in and create the issue. The pit stop lists posts after review.'],
- kindLabel:['分類','Category'],titleLabel:['標題','Title'],textLabel:['內容','Message'],urlLabel:['作品分享網址（公開 HTTPS 連結）','Public HTTPS link to your work'],
+ disclosure:['免登入。審核後會公開名稱、署名、內容選項和連結。請確認連結可供其他人下載。','No sign-in needed. Your pack name, credit, selections and link will be public after review. Check that others can download the file.'],
+ partsLabel:['包含內容（至少一項）','Contents (choose at least one)'],
+ kindLabel:['分類','Category'],titleLabel:['標題','Title'],textLabel:['內容','Message'],urlLabel:['下載連結（公開 HTTPS 網址）','Public HTTPS download link'],
  rights:['請確認已取得素材的分享授權。若不確定音樂授權，可在打包時取消歌曲原檔。請勿貼出私人金鑰或限本人使用的連結。','Only share material you have permission to distribute. Leave audio files out if unsure. Never include private tokens or personal access links.'],
- cancel:['取消','Cancel'],submit:['前往 GitHub 確認 ↗','Review on GitHub ↗'],
+ cancel:['取消','Cancel'],submit:['送出分享','Submit pack'],
  externalTitle:['即將開啟外部網站','Leaving the pit stop'],warning:['連結由玩家提供，內容可能變動。請先核對網址和檔案類型，不要執行不明程式。','This player-provided link can change. Check the address and file type. Avoid unknown executables.'],visit:['開啟外部連結 ↗','Open link ↗']
 };
 const categories={workshop:{theme:['主題包','Themes'],pet:['桌寵包','Pets'],scene:['場景','Scenes'],gallery:['圖庫','Galleries'],music:['歌單','Playlists']},board:{chat:['心得吐槽','Chatter'],idea:['功能許願','Ideas'],bug:['問題回報','Bugs'],road:['場景提案','Road ideas']}};
@@ -235,51 +263,79 @@ function parseIssue(i){
 }
 function card(item){
  const node=el('article'),copy=el('div','copy'),meta=el('div','by'),actions=el('div','row actions');
- if(item.tab==='workshop'){
-  const cover=el('div','art');
-  if(item.id){
-   const image=el('img');image.alt='';image.src='rest/'+item.id+'.webp';cover.append(image)
-  }else cover.textContent='ND / '+item.kind.toUpperCase();
-  node.append(cover)
- }
  meta.append(el('span','tag',item.id?t('官方示範','Starter'):t(...categories[item.tab][item.kind])),el('span','',item.guest?(item.by||t('匿名車友','Anonymous')):item.by));
  if(item.date)meta.append(el('time','',item.date));
  copy.append(meta);if(item.title)copy.append(el('h3','',item.title));copy.append(el('p','',item.body));
  if(item.guest){node.append(copy);return node}
- if(item.id){
-  const a=el('a','link',t('下載 ↓','Download ↓'));a.download=item.id+'.ndpack';a.href='rest/'+a.download;
-  actions.append(el('small','',t('3 首示範曲 · .ndpack','3 demos · .ndpack')),a)
- }else{
-  actions.append(link(base+'/'+item.number,t('討論 ','Discuss ')+item.replies+' · ♡ '+item.likes+' ↗'));
-  if(item.url){
-   const visit=el('button','',t('作品連結 ↗','Get pack ↗'));
-   visit.onclick=()=>{$('destination').textContent=item.url;$('visit').href=item.url;$('external').showModal()};
-   actions.append(visit)
-  }
- }
+ actions.append(link(base+'/'+item.number,t('討論 ','Discuss ')+item.replies+' · ♡ '+item.likes+' ↗'));
  copy.append(actions);node.append(copy);return node
+}
+const partNames={music:['歌曲','Music'],gallery:['圖庫','Gallery'],pet:['桌寵','Pet'],scene:['場景','Scene']};
+let packs=[],packError=false;
+function provider(raw){
+ const host=new URL(raw).hostname;
+ const sites={'drive.google.com':'Google Drive','docs.google.com':'Google Drive','dropbox.com':'Dropbox','dropboxusercontent.com':'Dropbox','1drv.ms':'OneDrive','onedrive.live.com':'OneDrive','mega.nz':'MEGA','mega.io':'MEGA'};
+ for(const [domain,label] of Object.entries(sites))if(host===domain||host.endsWith('.'+domain))return label;
+ return host
+}
+function packTable(rows){
+ const table=el('table','packs'),head=table.createTHead().insertRow(),body=table.createTBody();
+ for(const title of [t('主題名稱','Pack name'),...Object.values(partNames).map(v=>t(...v)),t('下載連結','Download')]){
+  const th=el('th','',title);th.scope='col';head.append(th)
+ }
+ for(const p of rows){
+  const row=body.insertRow(),name=row.insertCell();
+  name.append(el('strong','',p.title),el('small','',p.id?t('官方示範 · 3 首內建曲','Starter · 3 built-in songs'):p.by||t('匿名車友','Anonymous')));
+  for(const [key,label] of Object.entries(partNames)){
+   const td=row.insertCell(),yes=p.parts.includes(key);
+   td.dataset.part=t(...label);td.className=yes?'yes':'no';td.textContent=yes?'✓':'—';
+   td.setAttribute('aria-label',t(...label)+' '+(yes?t('有','included'):t('未勾選','not marked')))
+  }
+  const cell=row.insertCell();
+  if(p.id){
+   const a=el('a','link download','↓ .ndpack');a.download=p.id+'.ndpack';a.href='rest/'+a.download;cell.append(a);continue
+  }
+  const visit=el('button','download',provider(p.url)+' ↗');
+  visit.onclick=()=>{$('destination').textContent=p.url;$('visit').href=p.url;$('external').showModal()};
+  cell.append(visit);
+  if(p.number){cell.append(link(base+'/'+p.number,t('討論','Discuss'),'report'));continue}
+  const report=el('button','report',t('回報失效','Broken link?'));
+  report.onclick=async()=>{
+   if(!confirm(t('回報這個下載連結失效？','Report this broken download link?')))return;
+   report.disabled=true;
+   try{
+    const r=await fetch(packAPI+'/report/'+p.packId,{method:'POST',credentials:'omit',signal:AbortSignal.timeout(12000)});
+    if(!r.ok||!(await r.json()).received)throw Error();
+    report.textContent=t('已回報','Reported')
+   }catch{report.disabled=false;report.textContent=t('重試回報','Retry report')}
+  };
+  cell.append(report)
+ }
+ return table
 }
 function render(){
  for(const k of Object.keys(categories))$(k).setAttribute('aria-pressed',String(k===tab));
  const box=$('items'),term=$('search').value.toLowerCase().trim(),kind=$('filter').value;
  box.replaceChildren();box.className=tab;
  const official=starter.map(([id,title,zh,desc,eng])=>({id,title:t(zh,title),body:t(desc,eng),by:'NEON DRIFT',kind:'theme',tab:'workshop',keywords:title+' '+zh}));
- for(const p of [...notes,...posts,...official]){
-  if(p.tab!==tab||kind&&p.kind!==kind||![p.title,p.body,p.by,p.keywords||''].join(' ').toLowerCase().includes(term))continue;
-  box.append(card(p))
- }
+ const matches=p=>[p.title,p.body,p.by,p.keywords||''].join(' ').toLowerCase().includes(term);
+ if(tab==='workshop'){
+  const legacy=posts.filter(p=>p.tab===tab).map(p=>({...p,parts:[p.kind]}));
+  const rows=[...official.map(p=>({...p,parts:['music','scene']})),...packs,...legacy].filter(p=>(!kind||p.parts.includes(kind))&&matches(p));
+  if(rows.length)box.append(packTable(rows))
+ }else for(const p of [...notes,...posts])if(p.tab===tab&&(!kind||p.kind===kind)&&matches(p))box.append(card(p));
  if(!box.childElementCount){
-  const empty=el('div','empty',loading?t('正在讀取投稿…','Loading posts…'):failed?t('暫時讀不到投稿，可以直接到 GitHub 查看。','Posts are unavailable here. Visit GitHub instead.'):term||kind?t('沒有符合的結果。','No matches.'):t('還沒有公開展示的留言。想許願，還是想吐槽？','No featured notes yet. What should we build next?'));
+  const empty=el('div','empty',loading?t('讀取中…','Loading…'):packError?t('暫時無法讀取分享。','Cannot load packs.'):t('沒有符合的主題包。','No matching packs.'));
   if(tab==='board')empty.textContent=loading?t('讀取中…','Loading…'):noteError?t('暫時無法讀取留言，請稍後重試。','Cannot load notes. Try again later.'):term||kind?t('沒有符合的結果。','No matches.'):t('還沒有公開留言。想許願，還是想吐槽？','No notes yet. Ideas or feedback?');
-  else empty.append(link(base+'?q='+encodeURIComponent('is:issue "[Neon Drift]" in:title'),t('查看 GitHub 投稿 ↗','See posts on GitHub ↗')));box.append(empty)
+  box.append(empty)
  }
  $('retry').disabled=loading;
- const count=posts.filter(p=>p.tab===tab).length+(tab==='board'?notes.length:0);
- $('status').textContent=loading?t('讀取中…','Loading…'):tab==='board'&&noteError?t('留言同步失敗，請稍後再試。','Could not refresh notes.'):failed&&tab==='workshop'?t('同步暫時失敗，仍可下載官方示範。','Sync unavailable. Starter packs still work.'):t('已展示 '+count+' 則玩家投稿','Showing '+count+' community posts')+(more?t(' · 更多請見 GitHub',' · More on GitHub'):'')
+ const count=posts.filter(p=>p.tab===tab).length+(tab==='board'?notes.length:packs.length);
+ $('status').textContent=loading?t('讀取中…','Loading…'):tab==='board'&&noteError?t('留言同步失敗，請稍後再試。','Could not refresh notes.'):packError&&tab==='workshop'?t('同步暫時失敗，仍可下載官方示範。','Sync unavailable. Starter packs still work.'):t('已展示 '+count+' 則玩家投稿','Showing '+count+' community posts')+(more?t(' · 更多請見 GitHub',' · More on GitHub'):'')
 }
 function options(select,group,all=false){
  select.replaceChildren();if(all)select.add(new Option(t('全部分類','All categories'),''));
- for(const [id,title] of Object.entries(categories[group]))select.add(new Option(t(...title),id))
+ for(const [id,title] of Object.entries(group==="workshop"?partNames:categories[group]))select.add(new Option(t(...title),id))
 }
 function translate(){
  document.documentElement.lang=en?'en':'zh-Hant';
@@ -293,6 +349,16 @@ function translate(){
  const old=$('filter').value;options($('filter'),tab,true);$('filter').value=old;render()
 }
 const endpoint='https://neon-drift-board-60419.z44.chatgpt.site/notes';
+const packAPI=endpoint.replace('/notes','/packs');
+async function readPacks(){
+ try{
+  const r=await fetch(packAPI,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw Error();
+  packs=(await r.json()).filter(p=>validLink(p.url)&&Number.isSafeInteger(p.id)).map(p=>({packId:p.id,title:p.title,by:p.nickname,url:validLink(p.url),parts:p.parts.split(',')}));
+  packError=false
+ }catch{packError=true}
+ render()
+}
 let notes=[],noteError=false;
 async function readNotes(){
  try{
@@ -306,7 +372,7 @@ async function readNotes(){
 async function sync(){
  if(loading)return;
  loading=true;render();
- const reading=readNotes();
+ const reading=Promise.all([readNotes(),readPacks()]);
  try{
   const list=[];
   for(let page=1;page<=3;page++){
@@ -325,44 +391,48 @@ function compose(which){
  writing=which;
  const work=which==='workshop',draft=drafts[which];
  $('notice').hidden=true;
- $('nickField').hidden=work;$('title').required=work;
- $('titleLabel').textContent=work?t(...labels.titleLabel):t('標題（可留白）','Title (optional)');
+ $('title').required=work;$('message').required=!work;
+ $('categoryField').hidden=$('messageField').hidden=work;$('parts').hidden=!work;
+ $('parts').querySelectorAll('label').forEach(n=>n.remove());
+ for(const [key,label] of Object.entries(partNames)){
+  const box=el('input'),wrap=el('label');box.type='checkbox';box.value=key;box.checked=draft.parts?.includes(key)||false;
+  wrap.append(box,t(...label));$('parts').append(wrap)
+ }
+ $('titleLabel').textContent=work?t('主題名稱','Pack name'):t('標題（可留白）','Title (optional)');
  $('disclosure').textContent=work?t(...labels.disclosure):t('免登入。送出後由站主審核，通過後會公開暱稱、分類和留言內容。請勿填寫個資或網址。','No sign-in needed. Your nickname, category and note will be public after review. Please omit links and personal details.');
  $('submit').textContent=work?t(...labels.submit):t('送出留言','Send note');
- $('formTitle').textContent=work?t('分享作品','Share a creation'):t('寫留言','Leave a note');
+ $('formTitle').textContent=work?t('分享主題包','Share a pack'):t('寫留言','Leave a note');
  $('urlField').hidden=$('rights').hidden=!work;$('url').required=work;
  options($('kind'),which);if(draft.kind)$('kind').value=draft.kind;
- for(const id of ['title','message','url'])$(id).value=draft[id]||'';
+ for(const id of ['title','message','url','nickname'])$(id).value=draft[id]||'';
  $('error').textContent='';
  $('message').placeholder=work?t('介紹作品、使用方式與素材來源','Describe the work, instructions and credits'):t('遇到問題時，請附上裝置、瀏覽器與重現步驟。','For bugs, include your device, browser and steps to reproduce.');
  $('compose').showModal()
 }
-$('compose').onclose=()=>{for(const id of ['kind','title','message','url'])drafts[writing][id]=$(id).value};
+const selectedParts=()=>Array.from($('parts').querySelectorAll('input:checked'),box=>box.value);
+$('compose').onclose=()=>{for(const id of ['kind','title','message','url','nickname'])drafts[writing][id]=$(id).value;drafts[writing].parts=selectedParts()};
 $('form').onsubmit=async e=>{
  e.preventDefault();
  const title=$('title').value.trim(),body=$('message').value.trim(),work=writing==='workshop',url=work?validLink($('url').value.trim()):'';
- if(!work){
-  const nickname=$('nickname').value.trim(),kind=$('kind').value,website=$('website').value;
-  if(!body||/https?:|www\./i.test(nickname+title+body)){$('error').textContent=t('請輸入留言並移除網址。','Enter a note without links.');return}
+ const nickname=$('nickname').value.trim(),kind=$('kind').value,website=$('website').value,parts=selectedParts();
+ if(work&&(!title||!url||url.length>500||!parts.length||/https?:|www\./i.test(nickname+title))){
+  $('error').textContent=t('請填寫主題名稱、勾選至少一項內容，並把公開 HTTPS 網址填在下載連結欄。','Enter a name, select at least one item and put the public HTTPS link in the download field.');return
+ }
+ if(!work&&(!body||/https?:|www\./i.test(nickname+title+body))){$('error').textContent=t('請輸入留言並移除網址。','Enter a note without links.');return}
   const dialog=$('compose'),controls=[...dialog.querySelectorAll('button,input,textarea,select')];
   dialog.oncancel=e=>e.preventDefault();controls.forEach(c=>c.disabled=true);
   $('error').textContent=t('送出中…','Sending…');
   try{
-   const r=await fetch(endpoint,{method:'POST',credentials:'omit',body:JSON.stringify({nickname,kind,title,body,website}),signal:AbortSignal.timeout(15000)});
+   const data=work?{nickname,title,parts,url,website}:{nickname,kind,title,body,website};
+   const r=await fetch(work?packAPI:endpoint,{method:'POST',credentials:'omit',body:JSON.stringify(data),signal:AbortSignal.timeout(15000)});
+   if(r.status===409){$('error').textContent=t('這個連結已經送出過了。','This link has already been submitted.');return}
    if(r.status===429){$('error').textContent=t('請等 30 秒再試，若持續出現請稍晚再來。','Wait 30 seconds before retrying. If the queue is full, try later.');return}
    if(!r.ok||!(await r.json()).pending)throw Error();
-   $('title').value=$('message').value='';dialog.close();$('board').click();
-   $('notice').textContent=t('收到留言了！站主審核通過後就會出現在這裡。','Thanks! Your note will appear here after review.');$('notice').hidden=false
+   $('title').value=$('message').value=$('url').value='';$('parts').querySelectorAll('input').forEach(box=>box.checked=false);
+   dialog.close();$(writing).click();
+   $('notice').textContent=work?t('收到主題包分享了！審核通過後就會列入清單。','Thanks! Your pack will appear after review.'):t('收到留言了！站主審核通過後就會出現在這裡。','Thanks! Your note will appear here after review.');$('notice').hidden=false
   }catch{$('error').textContent=t('未能確認送出，草稿還在，請稍後再試。','Could not confirm delivery. Your draft is here. Try again later.')}
   finally{dialog.oncancel=null;controls.forEach(c=>c.disabled=false)}
-  return
- }
- if(!title||!body||work&&!url||body.includes('<!--')){$('error').textContent=t('請確認標題、內容和公開 HTTPS 網址，並移除 HTML 註解。','Check the title, message and public HTTPS link. Remove HTML comments.');return}
- const draft=new URL(base+'/new');
- draft.searchParams.set('title','[Neon Drift] '+title);
- draft.searchParams.set('body','<!-- neon-drift:'+$('kind').value+' -->\n\n'+body.split('\n').map(s=>'    '+s).join('\n')+'\n\n<!-- end -->\n\n'+url);
- if(draft.href.length>7600){$('error').textContent=t('網址太長，請縮短內容或使用較短的分享網址。','Shorten your text or sharing URL.');return}
- window.open(draft.href,'_blank','noopener,noreferrer')
 };
 $('source').href=base+'?q='+encodeURIComponent('is:issue "[Neon Drift]" in:title');
 $('post').onclick=()=>compose('board');$('share').onclick=()=>compose('workshop');
