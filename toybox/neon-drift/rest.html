@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://neon-drift-board-60419.z44.chatgpt.site; base-uri 'none'; form-action 'none'">
 <title>夜駛休息站 · NEON DRIFT</title>
 <style>
 *{box-sizing:border-box}
@@ -135,6 +135,7 @@ textarea{resize:vertical;min-height:108px}
 </section>
 <div class="bar"><div class="tabs"><button id="workshop"></button><button id="board"></button></div>
 <div class="row"><input type="search" id="search" maxlength="70"><select id="filter"></select></div></div>
+<p role="status" id="notice" hidden></p>
 <section id="items" aria-live="polite"></section>
 <details><summary id="guide"></summary><p id="instructions"></p><p id="rules"></p><p id="privacy"></p></details>
 </main>
@@ -142,6 +143,8 @@ textarea{resize:vertical;min-height:108px}
 <dialog id="compose"><form id="form">
 <div class="row"><h2 id="formTitle"></h2><button type="button" data-close>×</button></div>
 <p id="disclosure"></p>
+<label id="nickField"><span id="nickLabel"></span><input id="nickname" autocomplete="nickname" maxlength="24"></label>
+<input hidden tabindex="-1" id="website" autocomplete="off">
 <label><span id="kindLabel"></span><select id="kind"></select></label>
 <label><span id="titleLabel"></span><input id="title" required maxlength="55"></label>
 <label><span id="textLabel"></span><textarea id="message" required maxlength="800"></textarea></label>
@@ -167,7 +170,8 @@ const labels={
  guide:['怎麼使用作品、投稿或檢舉？','How to use packs, post or report a problem'],
  instructions:['下載 .ndpack 或 .ndpet 後，把檔案拖進夜駛，或從「音樂庫 → 主題包」開啟並預覽。場景 JSON 請點黃色「場景」燈載入。示範包只使用內建歌曲。','Drop .ndpack or .ndpet files into Neon Drift, or preview them in Library → Theme pack. Open scene JSON with the yellow Scene light. Starter packs use built-in tracks only.'],
  rules:['歡迎分享遊玩心得、建議、問題與原創作品。請勿張貼私人資訊、廣告或未經授權的素材。要檢舉或要求下架，請從作品的「討論」到 GitHub 回覆，或使用 GitHub 的檢舉功能。','Share feedback and creations you have permission to publish. Avoid private details, spam and unlicensed content. To request removal, open the discussion and reply or use GitHub’s report option.'],
- privacy:['本頁會向 GitHub 讀取公開投稿。看板只列出經站方標記且仍開放的主題。投稿、回覆和表情反應都在 GitHub 完成，需要 GitHub 帳號。','This page reads public posts from GitHub. Only open posts marked by the maintainer appear here. Posting, replying and reacting require a GitHub account.'],
+ privacy:['一般留言免登入，審核後公開。作品投稿、GitHub 回覆與表情反應需要 GitHub 帳號。','Leave a note without signing in. Notes appear after review. Sharing creations, replying and reacting on GitHub require a GitHub account.'],
+ nickLabel:['暱稱（可留白）','Nickname (optional)'],
  disclosure:['下一步會把這份草稿帶到 GitHub。登入並按下建立後，帳號和投稿就會在 GitHub 公開。站方核准後才會列在休息站。','Next, your draft goes to GitHub. Your account and post become public on GitHub when you sign in and create the issue. The pit stop lists posts after review.'],
  kindLabel:['分類','Category'],titleLabel:['標題','Title'],textLabel:['內容','Message'],urlLabel:['作品分享網址（公開 HTTPS 連結）','Public HTTPS link to your work'],
  rights:['請確認已取得素材的分享授權。若不確定音樂授權，可在打包時取消歌曲原檔。請勿貼出私人金鑰或限本人使用的連結。','Only share material you have permission to distribute. Leave audio files out if unsure. Never include private tokens or personal access links.'],
@@ -238,9 +242,10 @@ function card(item){
   }else cover.textContent='ND / '+item.kind.toUpperCase();
   node.append(cover)
  }
- meta.append(el('span','tag',item.id?t('官方示範','Starter'):t(...categories[item.tab][item.kind])),el('span','',item.by));
+ meta.append(el('span','tag',item.id?t('官方示範','Starter'):t(...categories[item.tab][item.kind])),el('span','',item.guest?(item.by||t('匿名車友','Anonymous')):item.by));
  if(item.date)meta.append(el('time','',item.date));
- copy.append(meta,el('h3','',item.title),el('p','',item.body));
+ copy.append(meta);if(item.title)copy.append(el('h3','',item.title));copy.append(el('p','',item.body));
+ if(item.guest){node.append(copy);return node}
  if(item.id){
   const a=el('a','link',t('下載 ↓','Download ↓'));a.download=item.id+'.ndpack';a.href='rest/'+a.download;
   actions.append(el('small','',t('3 首示範曲 · .ndpack','3 demos · .ndpack')),a)
@@ -259,16 +264,18 @@ function render(){
  const box=$('items'),term=$('search').value.toLowerCase().trim(),kind=$('filter').value;
  box.replaceChildren();box.className=tab;
  const official=starter.map(([id,title,zh,desc,eng])=>({id,title:t(zh,title),body:t(desc,eng),by:'NEON DRIFT',kind:'theme',tab:'workshop',keywords:title+' '+zh}));
- for(const p of [...posts,...official]){
+ for(const p of [...notes,...posts,...official]){
   if(p.tab!==tab||kind&&p.kind!==kind||![p.title,p.body,p.by,p.keywords||''].join(' ').toLowerCase().includes(term))continue;
   box.append(card(p))
  }
  if(!box.childElementCount){
   const empty=el('div','empty',loading?t('正在讀取投稿…','Loading posts…'):failed?t('暫時讀不到投稿，可以直接到 GitHub 查看。','Posts are unavailable here. Visit GitHub instead.'):term||kind?t('沒有符合的結果。','No matches.'):t('還沒有公開展示的留言。想許願，還是想吐槽？','No featured notes yet. What should we build next?'));
-  empty.append(link(base+'?q='+encodeURIComponent('is:issue "[Neon Drift]" in:title'),t('查看 GitHub 投稿 ↗','See posts on GitHub ↗')));box.append(empty)
+  if(tab==='board')empty.textContent=loading?t('讀取中…','Loading…'):noteError?t('暫時無法讀取留言，請稍後重試。','Cannot load notes. Try again later.'):term||kind?t('沒有符合的結果。','No matches.'):t('還沒有公開留言。想許願，還是想吐槽？','No notes yet. Ideas or feedback?');
+  else empty.append(link(base+'?q='+encodeURIComponent('is:issue "[Neon Drift]" in:title'),t('查看 GitHub 投稿 ↗','See posts on GitHub ↗')));box.append(empty)
  }
  $('retry').disabled=loading;
- $('status').textContent=loading?t('讀取中…','Loading…'):failed?t('同步暫時失敗，仍可下載官方示範。','Sync unavailable. Starter packs still work.'):t('已展示 '+posts.length+' 則玩家投稿','Showing '+posts.length+' community posts')+(more?t(' · 更多請見 GitHub',' · More on GitHub'):'')
+ const count=posts.filter(p=>p.tab===tab).length+(tab==='board'?notes.length:0);
+ $('status').textContent=loading?t('讀取中…','Loading…'):tab==='board'&&noteError?t('留言同步失敗，請稍後再試。','Could not refresh notes.'):failed&&tab==='workshop'?t('同步暫時失敗，仍可下載官方示範。','Sync unavailable. Starter packs still work.'):t('已展示 '+count+' 則玩家投稿','Showing '+count+' community posts')+(more?t(' · 更多請見 GitHub',' · More on GitHub'):'')
 }
 function options(select,group,all=false){
  select.replaceChildren();if(all)select.add(new Option(t('全部分類','All categories'),''));
@@ -285,9 +292,21 @@ function translate(){
  for(const btn of document.querySelectorAll('[data-close]'))btn.setAttribute('aria-label',t('關閉','Close'));
  const old=$('filter').value;options($('filter'),tab,true);$('filter').value=old;render()
 }
+const endpoint='https://neon-drift-board-60419.z44.chatgpt.site/notes';
+let notes=[],noteError=false;
+async function readNotes(){
+ try{
+  const r=await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw Error();
+  notes=(await r.json()).filter(n=>Object.hasOwn(categories.board,n.kind)).map(n=>({guest:true,tab:'board',by:n.nickname,kind:n.kind,title:n.title,body:n.body,date:new Date(n.created).toISOString().slice(0,10)}));
+  noteError=false
+ }catch{noteError=true}
+ render()
+}
 async function sync(){
  if(loading)return;
  loading=true;render();
+ const reading=readNotes();
  try{
   const list=[];
   for(let page=1;page<=3;page++){
@@ -298,13 +317,18 @@ async function sync(){
   }
   posts=list;failed=false
  }catch{failed=true}
- finally{loading=false;render()}
+ finally{await reading;loading=false;render()}
 }
 const drafts={board:{},workshop:{}};
 let writing='board';
 function compose(which){
  writing=which;
  const work=which==='workshop',draft=drafts[which];
+ $('notice').hidden=true;
+ $('nickField').hidden=work;$('title').required=work;
+ $('titleLabel').textContent=work?t(...labels.titleLabel):t('標題（可留白）','Title (optional)');
+ $('disclosure').textContent=work?t(...labels.disclosure):t('免登入。送出後由站主審核，通過後會公開暱稱、分類和留言內容。請勿填寫個資或網址。','No sign-in needed. Your nickname, category and note will be public after review. Please omit links and personal details.');
+ $('submit').textContent=work?t(...labels.submit):t('送出留言','Send note');
  $('formTitle').textContent=work?t('分享作品','Share a creation'):t('寫留言','Leave a note');
  $('urlField').hidden=$('rights').hidden=!work;$('url').required=work;
  options($('kind'),which);if(draft.kind)$('kind').value=draft.kind;
@@ -314,9 +338,25 @@ function compose(which){
  $('compose').showModal()
 }
 $('compose').onclose=()=>{for(const id of ['kind','title','message','url'])drafts[writing][id]=$(id).value};
-$('form').onsubmit=e=>{
+$('form').onsubmit=async e=>{
  e.preventDefault();
  const title=$('title').value.trim(),body=$('message').value.trim(),work=writing==='workshop',url=work?validLink($('url').value.trim()):'';
+ if(!work){
+  const nickname=$('nickname').value.trim(),kind=$('kind').value,website=$('website').value;
+  if(!body||/https?:|www\./i.test(nickname+title+body)){$('error').textContent=t('請輸入留言並移除網址。','Enter a note without links.');return}
+  const dialog=$('compose'),controls=[...dialog.querySelectorAll('button,input,textarea,select')];
+  dialog.oncancel=e=>e.preventDefault();controls.forEach(c=>c.disabled=true);
+  $('error').textContent=t('送出中…','Sending…');
+  try{
+   const r=await fetch(endpoint,{method:'POST',credentials:'omit',body:JSON.stringify({nickname,kind,title,body,website}),signal:AbortSignal.timeout(15000)});
+   if(r.status===429){$('error').textContent=t('請等 30 秒再試，若持續出現請稍晚再來。','Wait 30 seconds before retrying. If the queue is full, try later.');return}
+   if(!r.ok||!(await r.json()).pending)throw Error();
+   $('title').value=$('message').value='';dialog.close();$('board').click();
+   $('notice').textContent=t('收到留言了！站主審核通過後就會出現在這裡。','Thanks! Your note will appear here after review.');$('notice').hidden=false
+  }catch{$('error').textContent=t('未能確認送出，草稿還在，請稍後再試。','Could not confirm delivery. Your draft is here. Try again later.')}
+  finally{dialog.oncancel=null;controls.forEach(c=>c.disabled=false)}
+  return
+ }
  if(!title||!body||work&&!url||body.includes('<!--')){$('error').textContent=t('請確認標題、內容和公開 HTTPS 網址，並移除 HTML 註解。','Check the title, message and public HTTPS link. Remove HTML comments.');return}
  const draft=new URL(base+'/new');
  draft.searchParams.set('title','[Neon Drift] '+title);
@@ -334,7 +374,7 @@ $('language').onclick=()=>{
  try{history.replaceState(null,'','?lang='+lang+location.hash)}catch{}
  translate()
 };
-for(const id of ['workshop','board'])$(id).onclick=()=>{tab=id;$('search').value='';options($('filter'),tab,true);render();try{history.replaceState(null,'','#'+id)}catch{}};
+for(const id of ['workshop','board'])$(id).onclick=()=>{$('notice').hidden=true;tab=id;$('search').value='';options($('filter'),tab,true);render();try{history.replaceState(null,'','#'+id)}catch{}};
 $('search').oninput=render;$('filter').onchange=render;$('retry').onclick=sync;
 drawSky();translate();sync();
 </script></body></html>
