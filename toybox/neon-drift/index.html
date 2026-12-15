@@ -120,6 +120,14 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petModes button:disabled{opacity:.45;cursor:default}
 #petPanel #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
 #petPanel .petMotion input{position:static;width:auto;opacity:1;accent-color:#75f9e0}
+#petLineup[hidden]{display:none}
+#petLineup{margin:10px 0;padding:9px;border-radius:12px;background:#101f30;border:1px solid #355069;display:grid;gap:8px}
+#petLineup select{color:#cefff5;background:#102a33;border:1px solid #386075;border-radius:8px;font:inherit;font-size:13px;height:34px;min-width:0;flex:1}
+#petPanel #petLineup button{padding:0 10px;min-width:34px}
+#petLineup small{color:#aac3d4;font-size:12px}
+#petLineup button:disabled{opacity:.4;cursor:default}
+#catFace{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% calc(100% - min(40%,53.33cqw));stroke:none}
+#catFace[hidden]{display:none}
 #petState{display:block;color:#87eadb;font-size:12px;overflow-wrap:anywhere}
 #petKit{border:1px solid #5f8aa655;border-radius:10px;background:#0d1c2a;margin-top:7px;font-size:13px}
 #petKit summary{cursor:pointer;padding:10px;color:#a0ffed;font-weight:600}
@@ -412,8 +420,12 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row" id="petModes" role="group" aria-label="桌寵顯示">
 <button data-pet="cat">機器貓</button><button data-pet="custom" disabled>自訂</button><button data-pet="off">關閉</button>
 </div>
-<p>可選透明 PNG、WebP 或 GIF。自訂桌寵只保存在這個瀏覽器，切換或關閉都會保留。</p>
-<div class="row"><label>載入單張桌寵<input id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除自訂</button></div>
+<div id="petLineup" hidden>
+<div class="row"><button id="petPrev" aria-label="上一隻">‹</button><select id="petPick" aria-label="自訂桌寵名單"></select><button id="petNext" aria-label="下一隻">›</button></div>
+<div class="row"><small id="petCount"></small><select id="petCycle" aria-label="自訂桌寵輪播"><option value="0">手動切換</option><option value="track">每首歌換一隻</option><option value="30">每 30 秒輪播</option><option value="60">每分鐘輪播</option><option value="300">每 5 分鐘輪播</option></select></div>
+</div>
+<p>可一次選多張 PNG、WebP 或 GIF，每張各是一隻。自訂名單只保存在此瀏覽器，關閉設定後開始輪播。</p>
+<div class="row"><label>新增桌寵（可多選）<input multiple id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除此隻</button></div>
 <details id="petLayers">
 <summary>三層桌寵 · 後髮、身體、頭臉</summary>
 <p>三張透明圖須同尺寸、保留完整畫布。每層都能用 PNG、WebP 或 GIF。想讓角色眨眼，單獨把頭臉做成 GIF 即可。</p>
@@ -431,7 +443,8 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button id="testSway">預覽搖頭與髮尾回彈</button>
 </div>
 <output id="layerStatus" aria-live="polite"></output>
-<button id="applyLayers" disabled>套用並取代目前的自訂桌寵</button>
+<button id="applyLayers" disabled>新增三層桌寵</button>
+<button id="updateLayers" hidden>更新這隻的三層設定</button>
 <p>下載機器貓範例　<a id="backSample" href="#" download="cat-back.png">後髮</a> · <a href="pet-kit/cat-head.gif" download>頭臉 GIF</a> · <a href="pet-kit/cat-body.gif" download>身體</a></p>
 </details>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
@@ -444,7 +457,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row" id="petFormats" role="group" aria-label="桌寵公版格式">
 <button id="petPNG" aria-pressed="true">靜態 PNG</button>
 <button id="petGIF" aria-pressed="false">動態 GIF</button>
-<button id="petParts" aria-pressed="false">三層眨眼</button>
+<button id="petParts" aria-pressed="false">三層表情</button>
 </div>
 <p>改寫前兩行，複製給你的 AI。也可以附上自己的角色圖和構圖參考圖。</p>
 <div id="gifTip" hidden>
@@ -518,7 +531,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="petDock">
 <button id="petMenu" popovertarget="petPanel" title="副駕駛桌寵" aria-label="副駕駛桌寵"><span class="projector" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="fill:currentColor;stroke:none"><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="9" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><path d="M5 18Q5 16 8 13Q12 8 16 13Q19 16 19 18Q19 22 15 21Q12 20 9 21Q5 22 5 18"/></svg></button>
 <button id="petTouch" hidden aria-label="摸摸副駕駛桌寵" title="摸摸我">
-<span id="petPose"><span id="petRig"><img id="petBack" hidden alt=""><img id="seatPet" draggable="false" alt=""><img id="petHead" hidden alt=""></span></span>
+<span id="petPose"><span id="petRig"><img id="petBack" hidden alt=""><img id="seatPet" draggable="false" alt=""><img id="petHead" hidden alt=""><svg id="catFace" hidden viewBox="0 0 288 384" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect x="82" y="119" width="124" height="69" rx="16" fill="#202e50"/><path id="catEyes" stroke="#60ffe7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path id="catMouth" stroke="#f1faff" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M80 177h15m98 0h15" stroke="#ff79ac" stroke-width="7" stroke-linecap="round"/></svg></span></span>
 <span id="petBubble" role="status" aria-live="polite"></span>
 </button></div>
 </footer><div id="tip" role="status"></div>
@@ -1490,6 +1503,7 @@ async function changeTrack(files,index,direction,play,options={}){
    else analyse(track.audio);
    queuedSeek=null;scrubbing=false;buf=track.audio;setup(file.demoID!==undefined,dist>0,file.palette);
    library=files;songIndex=i;failed=skipped;
+   if($('petCycle').value==='track')autoPet();
    if(replacing){
     subset=[];usingSubset=false;showText=false;$('search').value='';
     mediaFiles=options.media||new Map();cacheID=options.cacheID||'';
@@ -2593,6 +2607,7 @@ function neonArt(i,vertical){
 const tubes=shopNames.map((_,i)=>neonArt(i,true));
 const posters=campaigns.map((_,i)=>neonArt(i,false));
 const promptBox=$('petPrompt'),kitStatus=$('petKitStatus');
+const expressionGuide='• 24 秒無限循環。0–4 秒自然微笑並眨眼，4–8 秒好奇地瞄向畫面左側再看回觀眾，8–12 秒開心地瞇眼笑，12–16 秒閉眼享受音樂，16–20 秒驚喜地張小嘴，20–24 秒臉紅、單眼眨眼，再回到起始微笑。眨眼經過半閉、閉眼、半開，每步約 0.08 秒。表情之間平滑過渡，停留時延長影格時間即可。';
 const petDrafts={png:promptBox.value,gif:null,parts:null};
 let petFormat='png';
 function selectPetFormat(format){
@@ -2610,8 +2625,9 @@ function selectPetFormat(format){
 • head.gif（頭臉層）完整的臉、頭頂、耳朵、瀏海、鬢角、肩前髮束和頭飾。沿下巴與髮絲輪廓保留乾淨透明邊緣，不帶衣領、肩膀、脖子或後髮副本。
 • 脖子支點位於 (384,614)，脖子向上伸入下巴後 40–60 像素。頭部和後髮會分別繞此支點擺動，身體在中間遮擋後髮。
 
-眨眼動畫
-• 頭臉輸出真正可播放的透明 GIF，3 秒無限循環，每秒 10 幀。第 1–22 幀睜眼，第 23 幀半閉、第 24 幀閉眼、第 25 幀半開，最後 5 幀睜眼。只改眼皮和眼睛，其餘像素與位置固定，勿重畫整張臉。逐幀清除殘影。
+表情動畫
+• 頭臉輸出真正可播放的透明 GIF。只改眉眼、腮紅與嘴形，其餘像素固定。逐幀清除殘影。
+${expressionGuide}
 • 遊戲負責搖頭、後髮回彈與節奏動作。若無法輸出 GIF，請明確說明並交付透明 head.png，勿將靜態圖改副檔名。
 
 交付前檢查
@@ -2622,7 +2638,8 @@ function selectPetFormat(format){
    :`請為《夜駛 NEON DRIFT》製作單一角色的透明背景動態 GIF。輸出一個可以直接播放、無限循環的 .gif 檔案。
 
 動作設計
-• 3 秒一輪，每秒 10 幀，共 30 幀。固定鏡頭，角色自然呼吸一次，肩膀和胸口輕微起伏，途中眨眼一次。若有耳朵或尾巴，可輕輕擺動。
+${expressionGuide}
+• 固定鏡頭，肩膀和胸口自然呼吸，耳朵或尾巴可輕輕擺動。
 • 每幀保持同一角色、比例、服裝與配色。腳底固定，身體不整體平移、旋轉或跳躍。遊戲會另外加上過彎側傾、點頭、整體彈簧搖擺、重拍彈跳與點擊表情泡泡。
 • 最後一幀自然銜接第一幀，避免停頓、殘影和閃爍。
 
@@ -2716,9 +2733,29 @@ $('petGuide').onclick=()=>{
 };
 const pet=$('seatPet'),petMotion=$('petMotion');
 const petTouch=$('petTouch'),petBubble=$('petBubble'),petPose=$('petPose');
-let pats=0,lastPat=-Infinity,patTimer;
+const catFace=$('catFace');
+const catExpressions=[
+ ['M89 152q12 -26 24 0 M175 152q12 -26 24 0','M131 172q13 18 26 0'],
+ ['M101 133v26 M175 140l22 11 -22 7','M133 177q11 9 22 -3'],
+ ['M88 149q13 15 26 0 M174 149q13 15 26 0','M136 175q8 -5 16 0'],
+ ['M101 136a10 12 0 1 0 .1 0 M187 136a10 12 0 1 0 .1 0','M144 168a6 7 0 1 0 .1 0'],
+ ['M88 138l25 13 M175 151l25 -13','M132 180q12 -12 24 0'],
+ ['M101 161C69 140 96 127 101 141C106 127 133 140 101 161 M187 161C155 140 182 127 187 141C192 127 219 140 187 161','M131 172q13 18 26 0']
+];
+function catExpression(i){
+ if(petMode!=='cat'||i<0){catFace.setAttribute('hidden','');return}
+ const [eyes,mouth]=catExpressions[i%catExpressions.length];
+ $('catEyes').setAttribute('d',eyes);$('catMouth').setAttribute('d',mouth);
+ catFace.removeAttribute('hidden')
+}
+let pats=0,lastPat=-Infinity,patTimer,catMood=0;
+setInterval(()=>{
+ if(petMode!=='cat'||pats||!running||document.hidden||reducedMotion.matches)return;
+ catExpression([0,1,2,5,3][catMood++%5]);
+ clearTimeout(patTimer);patTimer=setTimeout(clearPat,1800)
+},9000);
 function clearPat(){
- clearTimeout(patTimer);
+ clearTimeout(patTimer);catFace.setAttribute('hidden','');
  pats=0;lastPat=-Infinity;petBubble.textContent='';
  for(const el of [petBubble,petPose])for(const anim of el.getAnimations())anim.cancel()
 }
@@ -2732,9 +2769,13 @@ petTouch.onclick=e=>{
   ['(≧▽≦) ♥','#ffdf98',6,12],
   ['(⁄ ⁄•⁄ω⁄•⁄ ⁄)','#ff9db6',-8,3],
   ['Σ(°△°) !','#9cfff2',4,14],
-  ['( ˘•ω•˘ )','#ff9a73',-4,1]
+  ['( ˘•ω•˘ )','#ff9a73',-4,1],
+  ['(♡ω♡)','#ff83bf',5,9],
+  ['(๑˃̵ᴗ˂̵)و','#90ffdb',-7,12],
+  ['( •̀ᴗ− ) ✧','#ffe3aa',6,5]
  ];
- const [face,tint,tilt,jump]=reactions[min(pats,5)-1];
+ const [face,tint,tilt,jump]=reactions[(pats-1)%reactions.length];
+ catExpression(pats-1);
  petBubble.textContent=face;petBubble.style.setProperty('--mood',tint);
  clearTimeout(patTimer);
  patTimer=setTimeout(clearPat,1550);
@@ -2760,7 +2801,7 @@ let neck=0,neckRate=0,bob=0,bobRate=0;
 function resetNeck(){
  hair=hairRate=neck=neckRate=bob=bobRate=0;
  petBack.style.transform='';
- petHead.style.transform='';
+ catFace.style.transform=petHead.style.transform='';
  if(petHead.hidden)petRig.style.transform=''
 }
 function bobble(dt){
@@ -2786,7 +2827,7 @@ function bobble(dt){
   petBack.style.transform='translateY('+(nod*.35).toFixed(2)+'%) rotate('+drift.toFixed(2)+'deg)'
  }
  if(!petHead.hidden){
-  petHead.style.transform='translateY('+(nod*.35).toFixed(2)+'%) rotate('+angle.toFixed(2)+'deg) scaleY('+(1-.009*nod).toFixed(3)+')'
+  catFace.style.transform=petHead.style.transform='translateY('+(nod*.35).toFixed(2)+'%) rotate('+angle.toFixed(2)+'deg) scaleY('+(1-.009*nod).toFixed(3)+')'
  }else{
   // A custom image has no neck coordinates. Keep its feet anchored.
   petRig.style.transform='rotate('+(angle*.55).toFixed(2)+'deg) scaleY('+(1-.006*nod).toFixed(3)+')'
@@ -2903,9 +2944,48 @@ async function readPetImage(file,restore){
   return {file,url,w:image.naturalWidth,h:image.naturalHeight}
  }catch(e){URL.revokeObjectURL(url);throw e}
 }
+let roster=[],petIndex=0,petTimer,petBusy=false;
+const pickPet=$('petPick'),cyclePet=$('petCycle');
+try{cyclePet.value=localStorage.getItem('nightDrive.cyclePet')||'0'}catch{}
+function refreshRoster(){
+ $('petLineup').hidden=!roster.length;
+ pickPet.replaceChildren(...roster.map((item,i)=>new Option((i+1)+' · '+(item.kind==='layers'?'三層 · '+item.head.name:item.name),i)));
+ pickPet.selectedIndex=petIndex;
+ $('petCount').textContent='自訂 '+(petIndex+1)+' / '+roster.length;
+ $('updateLayers').hidden=roster[petIndex]?.kind!=='layers';
+ $('removePet').hidden=!roster.length;
+ $('removePet').textContent=roster.length>1?'移除此隻':'移除自訂';
+ $('removePet').title='從本機名單移除 '+(pickPet.selectedOptions[0]?.text||'')
+}
+function schedulePet(){
+ clearTimeout(petTimer);
+ const seconds=Number(cyclePet.value);
+ if(seconds>0&&roster.length>1&&petMode==='custom'&&!document.hidden&&!$('petPanel').matches(':popover-open')){
+  petTimer=setTimeout(autoPet,seconds*1000)
+ }
+}
+function autoPet(){
+ if(!petBusy&&roster.length>1&&petMode==='custom'&&!document.hidden&&!$('petPanel').matches(':popover-open'))stepPet(1)
+}
+$('petPanel').addEventListener('toggle',schedulePet);
+document.addEventListener('visibilitychange',schedulePet);
+cyclePet.onchange=()=>{
+ try{localStorage.setItem('nightDrive.cyclePet',cyclePet.value)}catch{}
+ if(petMode!=='custom')selectPetMode('custom');
+ schedulePet()
+};
+function stepPet(d){if(roster.length&&!petBusy)changePet(null,'switch',(petIndex+d+roster.length)%roster.length)}
+$('petPrev').onclick=()=>stepPet(-1);
+$('petNext').onclick=()=>stepPet(1);
+pickPet.onchange=()=>changePet(null,'switch',pickPet.selectedIndex);
 function lockPetInputs(busy){
+ petBusy=busy;
+ for(const id of ['petPick','petNext','petPrev','petCycle'])$(id).disabled=busy||roster.length<2;
+ $('updateLayers').disabled=busy||$('layerPreview').hidden;
+ for(const button of petModes)button.disabled=busy||(button.dataset.pet==='custom'&&!customPetURL);
  for(const id of ['petFile','removePet','headFile','bodyFile','backFile','neckPivot','hairSwing','testSway'])$(id).disabled=busy;
- $('applyLayers').disabled=busy||$('layerPreview').hidden
+ $('applyLayers').disabled=busy||$('layerPreview').hidden;
+ if(!busy)schedulePet()
 }
 for(const key of layerKeys)$(key+'File').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';
@@ -2921,7 +3001,9 @@ for(const key of layerKeys)$(key+'File').onchange=async e=>{
   previewParts();$('layerStatus').textContent='無法讀取圖片，請重新選擇。'
  }finally{lockPetInputs(false)}
 };
-$('applyLayers').onclick=()=>changePet({kind:'layers',back:parts.back.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber});
+function layerEntry(){return {kind:'layers',back:parts.back.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber}}
+$('applyLayers').onclick=()=>changePet(layerEntry());
+$('updateLayers').onclick=()=>changePet(layerEntry(),'update');
 // Existing players with a saved image keep it on first launch.
 try{petMode=localStorage.getItem('nightDrive.petMode')||'custom'}catch{}
 function selectPetMode(mode,persist=true){
@@ -2944,26 +3026,46 @@ function selectPetMode(mode,persist=true){
  clearPat();petTouch.hidden=!petURL;
  petTouch.parentElement.classList.toggle('occupied',!!petURL);
  if(persist)try{localStorage.setItem('nightDrive.petMode',petMode)}catch{}
+ schedulePet()
 }
 for(const button of petModes)button.onclick=()=>selectPetMode(button.dataset.pet);
-async function changePet(file,restore=false){
- const status=$('petState'),remove=$('removePet');
+async function changePet(file,action='add',index=petIndex){
+ const restore=action==='restore',switching=action==='switch',status=$('petState'),remove=$('removePet');
  lockPetInputs(true);
- let body,head,back;
+ let body,head,back,skipped=0;
+ let next=roster.slice();
  try{
   if(restore){
-   file=await musicStore('get',undefined,'seatPet');
-   if(!file){selectPetMode(petMode,false);return}
+   const saved=await musicStore('get',undefined,'seatPet');
+   next=saved?.kind==='roster'?saved.items:saved?[saved]:[];
+   try{index=Number(localStorage.getItem('nightDrive.petIndex'))||0}catch{}
+  }else if(action==='remove'){
+   next.splice(index,1)
+  }else if(action==='update'){
+   next[index]=file
+  }else if(!switching){
+   index=next.length;
+   if(Array.isArray(file)){
+    for(const image of file){
+     try{
+      const loaded=await readPetImage(image,false);
+      next.push(loaded.file);URL.revokeObjectURL(loaded.url)
+     }catch{skipped++}
+    }
+    if(index===next.length)throw Error('invalid')
+   }else next.push(file)
   }
+  index=max(0,min(index,next.length-1));
+  file=next[index];
   const layered=file?.kind==='layers';
   if(file){
-   status.textContent='正在讀取桌寵…';
-   body=await readPetImage(layered?file.body:file,restore||layered);
+   if(!switching)status.textContent='正在讀取桌寵…';
+   body=await readPetImage(layered?file.body:file,true);
    if(layered){
     head=await readPetImage(file.head,true);
     // Saved two-piece pets still play and can be upgraded with a back layer.
     if(file.back)back=await readPetImage(file.back,true);
-    else if(!restore)throw Error('missing back');
+    else if(action==='add'||action==='update')throw Error('missing back');
     if([head,back].some(p=>p&&(p.w!==body.w||p.h!==body.h)))throw Error('size')
    }else file=body.file
   }
@@ -2989,12 +3091,15 @@ async function changePet(file,restore=false){
    previewParts()
   }
   body=head=back=null;
-  remove.hidden=!customPetURL;
+  roster=next;petIndex=index;
+  refreshRoster();
+  try{localStorage.setItem('nightDrive.petIndex',petIndex)}catch{}
   selectPetMode(restore?petMode:file?'custom':petMode==='off'?'off':'cat',!restore);
-  if(restore){status.textContent='';return}
+  if(restore||switching){status.textContent='';return}
   try{
-   await musicStore(file?'put':'delete',file,'seatPet');
-   status.textContent=layered?'已套用三層桌寵。更改支點或擺幅後請再次套用。':file?'桌寵已保存在這個瀏覽器':'已移除自訂桌寵，原圖仍保留'
+   const saved=roster.length>1?{kind:'roster',items:roster}:roster[0];
+   await musicStore(saved?'put':'delete',saved,'seatPet');
+   status.textContent=action==='remove'?'已移除此隻，原圖仍保留':skipped?'已略過 '+skipped+' 張無法讀取的圖片。':action==='update'?'已更新這隻桌寵。':'已加入自訂名單，保存在這個瀏覽器。'
   }catch{
    status.textContent=file?'本次可顯示，瀏覽器未能保存桌寵。':'無法清除本機副本，請重試。';
    remove.hidden=false
@@ -3002,14 +3107,15 @@ async function changePet(file,restore=false){
  }catch{
   for(const part of [body,head,back])if(part)URL.revokeObjectURL(part.url);
   if(restore){remove.hidden=false;selectPetMode(petMode,false)}
+  if(switching)pickPet.selectedIndex=petIndex;
   status.textContent='無法讀取桌寵，請選擇有效的 PNG、WebP 或 GIF。'
  }finally{lockPetInputs(false)}
 }
 $('petFile').onchange=e=>{
- const file=e.target.files[0];e.target.value='';
- if(file)changePet(file)
+ const files=Array.from(e.target.files);e.target.value='';
+ if(files.length)changePet(files)
 };
-$('removePet').onclick=()=>changePet(null);
+$('removePet').onclick=()=>changePet(null,'remove');
 const petOptions=[petMotion,petDance,petSpring];
 for(const option of petOptions){
  const key='nightDrive.'+option.id;
@@ -3024,7 +3130,7 @@ for(const option of petOptions){
   }catch{}
  }
 }
-changePet(null,true);
+changePet(null,'restore');
 let adFiles=[],adCache=new Map(),badAds=new Set();
 let galleryVersion=0,gallerySaved=false;
 const frameAds=new Set();
