@@ -163,9 +163,21 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petLab{border-top:1px solid #405166;margin:10px 0;padding-top:10px}
 #fitHeight{border:1px solid #376063;background:#0d222c;border-radius:10px;padding:6px 9px;margin:8px 0}
 #fitHeight strong{color:#a3ffeb;font-size:13px}
-#petPanel #fitHeight .row button{font-size:13px;touch-action:manipulation}
+#fitPad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,36px);gap:3px;flex:none}
+#petPanel #fitPad button{margin:0;min-width:0;width:100%;height:100%;font:600 20px system-ui;padding:0;touch-action:manipulation;color:#9bffed;background:linear-gradient(#1a3b4c,#102334);border-color:#457486}
+#petPanel #fitPad button:active{background:#215a5c;transform:translateY(1px)}
+#petPanel #fitPad #zeroPosition{border-radius:50%;background:#184b49;font-size:21px}
+#nudgeUp{grid-area:1/2}
+#nudgeLeft{grid-area:2/1}
+#zeroPosition{grid-area:2/2}
+#nudgeRight{grid-area:2/3}
+#nudgeDown{grid-area:3/2}
+#fitTools{display:flex;align-items:center;gap:10px}
+#fitTools>div:last-child{flex:1;min-width:0}
+#petPanel #fitTools select{width:100%;margin-top:5px}
+#petPanel #fitTools #adjustReset{padding:0 2px;font-size:12px;height:30px}
 #petPanel #fitHeight p{margin:6px 0 1px;font-size:11px;line-height:1.5}
-#petPanel #fitHeight button:disabled{color:#788b9e}
+#petPanel #fitPad button:disabled{opacity:.42;cursor:default}
 #petLab select{min-width:0;flex:1;color:#ddf6ff;background:#122535;border:1px solid #42617a;border-radius:7px;height:32px}
 #layerPreview output{color:#96ffec;font-variant-numeric:tabular-nums}
 #layerPreview .tune{display:grid;align-items:center;grid-template-columns:36px 1fr 60px;gap:5px}
@@ -173,7 +185,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #layerPreview .tune input{min-width:0}
 #layerView{position:relative;transform-origin:50% 100%;width:96px;height:128px;margin:auto}
 #layerView img{transform-origin:50% 100%;position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
-#layerView.marked::after{content:"";position:absolute;left:50%;top:var(--pivot);width:7px;height:7px;transform:translate(-50%,-50%);background:#ffd677;box-shadow:0 0 0 1px #332931;border-radius:50%}
+#pivotDot{pointer-events:none;position:absolute;width:7px;height:7px;transform:translate(-50%,-50%);background:#ffd677;box-shadow:0 0 0 1px #332931;border-radius:50%}
 #petSample{display:flex;align-items:center;gap:10px;padding:4px 8px;margin-bottom:8px;color:#9effe6;background:#101627;border-radius:8px}
 #petSample img{width:36px;height:48px}
 #petTouch{position:absolute;bottom:70%;left:0;width:100%;height:min(22vh,11.5vw,275px);background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -456,28 +468,34 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <strong>桌寵檢驗室</strong>
 <div class="row"><select id="inspectSize" aria-label="預覽高度"><option value="176">放大檢查</option><option value="96">96 px</option><option value="64">64 px</option><option value="0">儀表板原寸</option></select>
 <select id="inspectBg" aria-label="預覽底色"><option value="#15283b">夜色</option><option value="#000000">純黑</option><option value="#ffffff">純白</option></select>
-<button id="inspectPivot" aria-pressed="true">支點</button></div>
-<div id="inspectStage"><div id="layerView" class="marked"><img id="backThumb" alt=""><img id="bodyThumb" alt=""><img id="headThumb" alt=""></div></div>
+<button id="inspectPivot" aria-pressed="false">顯示支點</button></div>
+<div id="inspectStage"><div id="layerView"><img id="backThumb" alt=""><img id="bodyThumb" alt=""><img id="headThumb" alt=""><span id="pivotDot" hidden aria-hidden="true"></span></div></div>
 <div id="fitHeight">
-<div class="row"><strong>圖層微調</strong><select id="adjustKey" aria-label="要校正的圖層"><option value="head">頭臉</option><option value="body">身體</option><option value="back">後髮</option></select></div>
+<div id="fitTools">
+<div id="fitPad" role="group" aria-label="微調所選圖層位置">
+<button id="nudgeUp" aria-label="上移" title="上移">↑</button>
+<button id="nudgeLeft" aria-label="左移" title="左移">←</button>
+<button id="zeroPosition" aria-label="位置歸零，保留縮放" title="位置歸零，保留縮放">◎</button>
+<button id="nudgeRight" aria-label="右移" title="右移">→</button>
+<button id="nudgeDown" aria-label="下移" title="下移">↓</button>
+</div>
+<div><strong>圖層微調</strong><select id="adjustKey" aria-label="要校正的圖層"><option value="head">頭臉</option><option value="body">身體</option><option value="back">後髮</option></select><button id="adjustReset">重設此層</button></div>
+</div>
+<div class="tune">左右<input aria-label="水平位移" id="adjustX" type="range" min="-20" max="20" step=".25" value="0"><output id="readX"></output></div>
 <div class="tune">上下<input aria-label="垂直位移" id="adjustY" type="range" min="-20" max="20" step=".25" value="0"><output id="readY"></output></div>
-<div class="row"><button id="nudgeUp">↑ 上移</button><button id="nudgeDown">↓ 下移</button><button id="zeroHeight">高度歸零</button></div>
-<p id="fitHint"></p><p>完成後按下方「新增」或「更新」保存。</p>
+<div class="tune">縮放<input aria-label="圖層縮放" id="adjustScale" type="range" min="70" max="130" step=".5" value="100"><output id="readScale"></output></div>
+<p>每按一次移動 0.25%。◎ 只歸零位置，重設此層會一起還原縮放。</p>
+<p>調好後按下方「新增」或「更新」保存。</p>
 </div>
 <div class="row" id="inspectLayers" aria-label="切換圖層顯示"><button data-layer="back" aria-pressed="true">後髮</button><button data-layer="body" aria-pressed="true">身體</button><button data-layer="head" aria-pressed="true">頭臉</button></div>
 <div class="tune">轉頭<input aria-label="預覽轉頭角度" id="inspectAngle" type="range" min="-11" max="11" value="0"><output id="angleRead">0°</output></div>
 <div class="tune">後髮<input aria-label="預覽後髮角度" id="inspectHair" type="range" min="-9" max="9" value="0"><output id="hairRead">0°</output></div>
 <div class="row"><button id="testSway">搖頭</button><button id="testTurn">過彎</button><button id="testBeat">重拍</button><button id="testClear">回正</button></div>
-<details id="adjustParts"><summary>左右與縮放校正</summary>
-<div class="row"><button id="adjustReset">重設此層全部校正</button></div>
-<div class="tune">左右<input aria-label="水平位移" id="adjustX" type="range" min="-20" max="20" step=".25" value="0"><output id="readX"></output></div>
-<div class="tune">縮放<input aria-label="圖層縮放" id="adjustScale" type="range" min="70" max="130" step=".5" value="100"><output id="readScale"></output></div>
-<p>位移以原畫布寬高為準。新增或更新時會保存校正、支點與擺幅，隱藏圖層和試轉角度只影響預覽。</p>
-</details></div>
-脖子支點（黃點）　<output id="pivotValue" for="neckPivot">60%</output>
+脖子支點　<output id="pivotValue" for="neckPivot">60%</output>
 <input type="range" id="neckPivot" min="25" max="85" value="60" aria-label="脖子支點距畫面頂部百分比">
 後髮擺幅　<output id="swingValue" for="hairSwing">65%</output>
 <input type="range" id="hairSwing" min="0" max="100" value="65" aria-label="後髮擺幅">
+</div>
 
 </div>
 <output id="layerStatus" aria-live="polite"></output>
@@ -2942,24 +2960,29 @@ function readFit(){
  const fit=layerFit[adjustKey.value]||baseFit();
  $('nudgeUp').disabled=fit.Y<=-20;
  $('nudgeDown').disabled=fit.Y>=20;
- $('zeroHeight').disabled=fit.Y===0;
- $('fitHint').textContent=adjustKey.value==='head'?'脖子太長就下移頭臉，太短就上移。每次 0.25%。':'每次移動畫布高度的 0.25%，只調整'+layerNames[adjustKey.value]+'。';
+ $('nudgeLeft').disabled=fit.X<=-20;
+ $('nudgeRight').disabled=fit.X>=20;
+ $('zeroPosition').disabled=fit.X===0&&fit.Y===0;
+ placePivot();
  for(const axis of fitAxes){
   $('adjust'+axis).value=fit[axis];
   $('read'+axis).textContent=fit[axis]+'%'
  }
 }
 adjustKey.onchange=readFit;
-function shiftHeight(direction){
- const y=$('adjustY');
- if(direction<0)y.stepDown();
- else if(direction>0)y.stepUp();
- else y.value=0;
- y.dispatchEvent(new Event('input'))
+for(const [id,axis,delta] of [['nudgeUp','Y',-1],['nudgeDown','Y',1],['nudgeLeft','X',-1],['nudgeRight','X',1]]){
+ $(id).onclick=()=>{
+  const slider=$('adjust'+axis);
+  slider.stepUp(delta);
+  slider.dispatchEvent(new Event('input'))
+ }
 }
-$('nudgeUp').onclick=()=>shiftHeight(-1);
-$('nudgeDown').onclick=()=>shiftHeight(1);
-$('zeroHeight').onclick=()=>shiftHeight(0);
+$('zeroPosition').onclick=()=>{
+ const fit=layerFit[adjustKey.value];
+ if(!fit)return;
+ fit.X=fit.Y=0;
+ fitLayer($(adjustKey.value+'Thumb'),fit);readFit()
+};
 for(const axis of fitAxes)$('adjust'+axis).oninput=()=>{
  const key=adjustKey.value,fit=layerFit[key]??=baseFit();
  if($(key+'Thumb').hidden)$('inspectLayers').querySelector('[data-layer="'+key+'"]').click();
@@ -2974,18 +2997,38 @@ function inspectSize(){
  if(!parts.head||$('layerPreview').hidden)return;
  const ratio=parts.head.w/parts.head.h;
  const target=Number($('inspectSize').value)||min(petTouch.clientHeight,petTouch.clientWidth/ratio)||96;
- const height=min(target,(inspectStage.clientWidth||220)*.84/ratio);
+ // Leave the full directional pad accessible beneath the sticky preview.
+ const cap=target===176&&innerHeight<=660?max(96,innerHeight*.4-132):target;
+ const height=min(target,cap,(inspectStage.clientWidth||220)*.84/ratio);
  layerView.style.width=height*ratio+'px';layerView.style.height=height+'px';
  inspectStage.style.height=(height+32)+'px'
 }
 $('inspectSize').onchange=inspectSize;
 new ResizeObserver(inspectSize).observe($('petLayers'));
+window.addEventListener('resize',inspectSize);
 $('inspectBg').onchange=e=>inspectStage.style.background=e.target.value;
-$('inspectPivot').onclick=e=>e.currentTarget.setAttribute('aria-pressed',layerView.classList.toggle('marked'));
+const pivotDot=$('pivotDot'),pivotToggle=$('inspectPivot');
+function placePivot(){
+ // CSS translate moves the rotation origin with the image. Body uses the head as its neck reference.
+ const key=adjustKey.value==='back'?'back':'head';
+ const fit=layerFit[key]||baseFit(),y=pivot.valueAsNumber+fit.Y;
+ const shown=pivotToggle.getAttribute('aria-pressed')==='true';
+ pivotDot.hidden=!shown||$(key+'Thumb').hidden||y<0||y>100;
+ pivotDot.style.left=(50+fit.X)+'%';pivotDot.style.top=y+'%'
+}
+function showPivot(show){
+ pivotToggle.setAttribute('aria-pressed',String(show));
+ pivotToggle.textContent=show?'隱藏支點':'顯示支點';
+ placePivot()
+}
+pivotToggle.onclick=()=>showPivot(pivotToggle.getAttribute('aria-pressed')!=='true');
+$('petPanel').addEventListener('beforetoggle',e=>{if(e.newState==='closed')showPivot(false)});
+$('petLayers').addEventListener('toggle',()=>{if(!$('petLayers').open)showPivot(false)});
+
 const layerToggles=document.querySelectorAll('#inspectLayers button');
 for(const button of layerToggles)button.onclick=()=>{
  const thumb=$(button.dataset.layer+'Thumb');
- thumb.hidden=!thumb.hidden;button.setAttribute('aria-pressed',String(!thumb.hidden))
+ thumb.hidden=!thumb.hidden;button.setAttribute('aria-pressed',String(!thumb.hidden));placePivot()
 };
 function manualPose(){
  for(const anim of layerView.getAnimations({subtree:true}))anim.cancel();
@@ -3013,7 +3056,7 @@ function positionPreview(){
  const pct=pivot.valueAsNumber;
  $('pivotValue').textContent=pct+'%';
  $('swingValue').textContent=swing.value+'%';
- $('layerView').style.setProperty('--pivot',pct+'%');
+ placePivot();
  for(const id of ['headThumb','backThumb'])$(id).style.transformOrigin='50% '+pct+'%'
 }
 function previewSway(clear=true){
@@ -3028,7 +3071,7 @@ function previewSway(clear=true){
 pivot.oninput=swing.oninput=positionPreview;
 pivot.onchange=swing.onchange=$('testSway').onclick=previewSway;
 function releaseParts(){
- layerFit={};adjustKey.value='head';neutralPose();
+ layerFit={};adjustKey.value='head';neutralPose();showPivot(false);
  for(const button of layerToggles){
   $(button.dataset.layer+'Thumb').hidden=false;
   button.setAttribute('aria-pressed','true')
