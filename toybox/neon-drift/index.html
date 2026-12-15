@@ -358,9 +358,15 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #dreamPanel.fromLamp #driveSettings .row{margin-top:0}
 #stormOption{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;height:30px;border:0;background:none;padding:0;width:100%;color:#ced5f3}
 #stormOption input{margin:0;width:16px;height:16px}
-#driverPads{position:absolute;inset:50% 0 auto;transform:translateY(-50%);display:grid;grid-template-columns:repeat(2,auto);justify-content:space-between;gap:clamp(2px,.8vh,9px);padding:0 2%}
-#driverPads button{pointer-events:auto;touch-action:none;width:clamp(32px,3.3vw,54px);height:clamp(31px,4.6vh,46px);padding:0;background:linear-gradient(#192637,#0a111c);border:1px solid #40566c;border-radius:10px;color:#abc4da;box-shadow:0 2px 3px #000b,inset 0 1px #ffffff0c}
-#driverPads svg{width:55%;height:60%;pointer-events:none}
+/* Keep the inner edges just outside the speedometer's outer arc (1.1 × r). */
+#driverPads{--rim:min(10.34vw,11.11vh);--pad:clamp(24px,3.8vh,38px);--gap:clamp(4px,.6vh,7px);
+ position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(2,auto);justify-content:space-between;row-gap:var(--gap);
+ width:min(100%,calc(2 * (var(--rim) + var(--pad) + var(--gap))))}
+#driverPads button{position:relative;pointer-events:auto;touch-action:none;width:var(--pad);height:clamp(22px,3.25vh,32px);padding:0;background:linear-gradient(#192637,#0a111c);border:1px solid #40566c;border-radius:7px;color:#abc4da;box-shadow:0 2px 3px #000b,inset 0 1px #ffffff0c}
+#driverPads svg{width:62%;height:68%;pointer-events:none}
+@media(any-pointer:coarse){
+ #driverPads button::before{content:"";position:absolute;inset:calc(var(--gap) / -2) -5px}
+}
 #driverPads button:hover{border-color:#77bfbf}
 #driverPads button[aria-pressed=true]{color:#7affbb;border-color:#4ee9ac;background:#103632}
 #driverPads button.lit{color:#a1ffca;box-shadow:inset 0 0 10px #34ffa652,0 0 12px #35ffc952}
@@ -368,12 +374,12 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #driverPads #beam.lit{color:#80caff;background:#112861;border-color:#60adff;box-shadow:0 0 14px #2387ff70}
 #driverPads #horn.lit{color:#ffe2a6;background:#452d13;border-color:#ffc365;box-shadow:0 0 14px #ffaf3366}
 @media(orientation:landscape) and (max-width:760px){
- #driverPads{padding:0;inset-inline:4%}
- #driverPads button{width:clamp(23px,5vw,32px);height:clamp(24px,8vh,32px)}
+ #driverPads{--rim:min(8.91vw,11.11vh);--pad:clamp(20px,4.4vw,27px);width:min(90%,calc(2 * (var(--rim) + var(--pad) + var(--gap))))}
+ #driverPads button{height:clamp(20px,6.5vh,26px)}
 }
 @media(orientation:portrait){
- #driverPads{padding:0 3%;gap:3px}
- #driverPads button{height:clamp(26px,3.9vh,36px);width:clamp(28px,8vw,42px)}
+ #driverPads{--pad:clamp(24px,7vw,34px);--gap:4px;width:min(92%,calc(13vh + 2 * var(--pad)))}
+ #driverPads button{height:clamp(23px,3.2vh,30px)}
  .cluster{bottom:calc(100% + 2.7vh)}
 }
 @media(prefers-reduced-motion:reduce){#driverPads button{transition:none}}
