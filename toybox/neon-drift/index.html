@@ -185,7 +185,19 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #layerPreview .tune input{min-width:0}
 #layerView{position:relative;transform-origin:50% 100%;width:96px;height:128px;margin:auto}
 #layerView img{transform-origin:50% 100%;position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
-#pivotDot{pointer-events:none;position:absolute;width:7px;height:7px;transform:translate(-50%,-50%);background:#ffd677;box-shadow:0 0 0 1px #332931;border-radius:50%}
+#pivotDot{position:absolute;width:26px;height:26px;transform:translate(-50%,-50%);cursor:grab;touch-action:none;user-select:none;border-radius:50%;background:radial-gradient(circle,#ffdc76 0 3px,#352612 4px,transparent 5px 8px,#ffdc76 9px,transparent 10px)}
+#pivotDot:active{cursor:grabbing}
+#pivotTools{display:flex;align-items:center;gap:10px;margin-top:9px;padding-top:9px;border-top:1px solid #685639}
+#pivotTools>div:last-child{flex:1;min-width:0}
+#pivotTools #pivotKey{width:100%;margin:5px 0}
+#pivotTools strong,#pivotTools small{color:#ffdb89}
+#pivotPad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,36px);gap:3px;flex:none}
+#petPanel #pivotPad button{margin:0;padding:0;width:100%;height:100%;font:600 20px system-ui;color:#ffdb89;background:#362e20;border-color:#8d7444;touch-action:manipulation}
+#pivotUp{grid-area:1/2}
+#pivotLeft{grid-area:2/1}
+#pivotReset{grid-area:2/2;border-radius:50%}
+#pivotRight{grid-area:2/3}
+#pivotDown{grid-area:3/2}
 #petSample{display:flex;align-items:center;gap:10px;padding:4px 8px;margin-bottom:8px;color:#9effe6;background:#101627;border-radius:8px}
 #petSample img{width:36px;height:48px}
 #petTouch{position:absolute;bottom:70%;left:0;width:100%;height:min(22vh,11.5vw,275px);background:none;border:0;padding:0;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -551,14 +563,25 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="tune">上下<input aria-label="垂直位移" id="adjustY" type="range" min="-20" max="20" step=".25" value="0"><output id="readY"></output></div>
 <div class="tune">縮放<input aria-label="圖層縮放" id="adjustScale" type="range" min="70" max="130" step=".5" value="100"><output id="readScale"></output></div>
 <p>每按一次移動 0.25%。◎ 只歸零位置，重設此層會一起還原縮放。</p>
+<div id="pivotTools">
+<div id="pivotPad" role="group" aria-label="微調旋轉支點">
+<button id="pivotUp" aria-label="支點上移">↑</button>
+<button id="pivotLeft" aria-label="支點左移">←</button>
+<button id="pivotReset" title="重設此支點" aria-label="重設此支點">◎</button>
+<button id="pivotRight" aria-label="支點右移">→</button>
+<button id="pivotDown" aria-label="支點下移">↓</button>
+</div>
+<div><strong>旋轉支點</strong><select id="pivotKey" aria-label="要調整的旋轉支點"><option value="head">頭臉</option><option value="back">後髮</option></select>
+<small>顯示支點後可拖曳黃點，◎ 重設此支點。</small></div>
+</div>
+<div class="tune">左右<input aria-label="支點水平位置" id="pivotX" type="range" min="0" max="100" step=".25" value="50"><output id="pivotXValue" for="pivotX"></output></div>
+<div class="tune">上下<input aria-label="支點垂直位置" id="neckPivot" type="range" min="0" max="100" step=".25" value="60"><output id="pivotValue" for="neckPivot"></output></div>
 <p>調好後按下方「新增」或「更新」保存。</p>
 </div>
 <div class="row" id="inspectLayers" aria-label="切換圖層顯示"><button data-layer="back" aria-pressed="true">後髮</button><button data-layer="body" aria-pressed="true">身體</button><button data-layer="head" aria-pressed="true">頭臉</button></div>
 <div class="tune">轉頭<input aria-label="預覽轉頭角度" id="inspectAngle" type="range" min="-11" max="11" value="0"><output id="angleRead">0°</output></div>
 <div class="tune">後髮<input aria-label="預覽後髮角度" id="inspectHair" type="range" min="-9" max="9" value="0"><output id="hairRead">0°</output></div>
 <div class="row"><button id="testSway">搖頭</button><button id="testTurn">過彎</button><button id="testBeat">重拍</button><button id="testClear">回正</button></div>
-脖子支點　<output id="pivotValue" for="neckPivot">60%</output>
-<input type="range" id="neckPivot" min="25" max="85" value="60" aria-label="脖子支點距畫面頂部百分比">
 <div id="hairControl">後髮擺幅　<output id="swingValue" for="hairSwing">65%</output>
 <input type="range" id="hairSwing" min="0" max="100" value="65" aria-label="後髮擺幅">
 </div>
@@ -3059,7 +3082,7 @@ function ridePet(dt){
 }
 const petModes=document.querySelectorAll('#petModes button');
 let customPetURL='',petMode='custom';
-let customHeadURL='',customBackURL='',customOrigin='';
+let customHeadURL='',customBackURL='';
 const layerNames={back:'後髮',body:'身體',head:'頭臉'};
 const layerKeys=Object.keys(layerNames);
 const parts={back:null,body:null,head:null},pivot=$('neckPivot'),swing=$('hairSwing');
@@ -3067,13 +3090,31 @@ const layerView=$('layerView'),inspectStage=$('inspectStage'),adjustKey=$('adjus
 const baseFit=()=>({X:0,Y:0,Scale:100});
 let layerFit={},activeFit={},activeAspect=1;
 const fitAxes=['X','Y','Scale'];
+const pivotKey=$('pivotKey'),pivotX=$('pivotX');
+// Legacy rotation centres moved with each translated image.
+function petPivots(item={}){
+ const point=k=>item.pivots?.[k]||{X:50+(item.fit?.[k]?.X||0),Y:(item.pivot??60)+(item.fit?.[k]?.Y||0)};
+ return structuredClone({head:point('head'),back:point('back')})
+}
+let pivots=petPivots(),activePivots={},scaleAnchor=60,activeAnchor=60;
 function fitLayer(el,fit,aspect){
- if(!fit){el.style.translate=el.style.scale='';return}
+ const key=el===petHead||el.id==='headThumb'?'head':el===petBack||el.id==='backThumb'?'back':'body';
+ const point=(aspect?activePivots:pivots)[key];
+ const {X,Y,Scale}=fit||baseFit(),s=Scale/100;
+ let dx=X,dy=Y;
  // Dashboard uses contain with bottom alignment. Measure shifts against image pixels.
  const width=aspect?'min(100cqw, '+100*aspect+'cqh)':'100%';
  const height=aspect?'min(100cqh, '+100/aspect+'cqw)':'100%';
- el.style.translate='calc('+width+' * '+fit.X/100+') calc('+height+' * '+fit.Y/100+')';
- el.style.scale=fit.Scale/100
+ if(point){
+  // Invert the resting scale and shift to find the image pixel under the canvas pivot.
+  // CSS applies translate, scale and then rotation around this local origin.
+  const anchor=aspect?activeAnchor:scaleAnchor;
+  const x=50+(point.X-X-50)/s,y=anchor+(point.Y-Y-anchor)/s;
+  dx=point.X-x;dy=point.Y-y;
+  el.style.transformOrigin='calc(50% + '+width+' * '+((x-50)/100)+') calc(100% + '+height+' * '+((y-100)/100)+')'
+ }else el.style.transformOrigin='';
+ el.style.translate=fit?'calc('+width+' * '+dx/100+') calc('+height+' * '+dy/100+')':'';
+ el.style.scale=fit?s:''
 }
 function readFit(){
  const fit=layerFit[adjustKey.value]||baseFit();
@@ -3088,7 +3129,10 @@ function readFit(){
   $('read'+axis).textContent=fit[axis]+'%'
  }
 }
-adjustKey.onchange=readFit;
+adjustKey.onchange=()=>{
+ if(adjustKey.value!=='body')pivotKey.value=adjustKey.value;
+ readFit()
+};
 for(const [id,axis,delta] of [['nudgeUp','Y',-1],['nudgeDown','Y',1],['nudgeLeft','X',-1],['nudgeRight','X',1]]){
  $(id).onclick=()=>{
   const slider=$('adjust'+axis);
@@ -3128,12 +3172,12 @@ window.addEventListener('resize',inspectSize);
 $('inspectBg').onchange=e=>inspectStage.style.background=e.target.value;
 const pivotDot=$('pivotDot'),pivotToggle=$('inspectPivot');
 function placePivot(){
- // CSS translate moves the rotation origin with the image. Body uses the head as its neck reference.
- const key=adjustKey.value==='back'?'back':'head';
- const fit=layerFit[key]||baseFit(),y=pivot.valueAsNumber+fit.Y;
+ const key=pivotKey.value,{X,Y}=pivots[key];
+ pivotX.value=X;pivot.value=Y;
+ $('pivotXValue').textContent=X+'%';$('pivotValue').textContent=Y+'%';
  const shown=pivotToggle.getAttribute('aria-pressed')==='true';
- pivotDot.hidden=!shown||$(key+'Thumb').hidden||y<0||y>100;
- pivotDot.style.left=(50+fit.X)+'%';pivotDot.style.top=y+'%'
+ pivotDot.hidden=!shown||$(key+'Thumb').hidden||Y>100;
+ pivotDot.style.left=X+'%';pivotDot.style.top=Y+'%'
 }
 function showPivot(show){
  pivotToggle.setAttribute('aria-pressed',String(show));
@@ -3141,6 +3185,37 @@ function showPivot(show){
  placePivot()
 }
 pivotToggle.onclick=()=>showPivot(pivotToggle.getAttribute('aria-pressed')!=='true');
+pivotKey.onchange=()=>showPivot(true);
+function movePivot(x,y){
+ const key=pivotKey.value;
+ const snap=n=>Math.max(0,Math.min(100,Math.round(n*4)/4));
+ pivots[key]={X:snap(x),Y:snap(y)};
+ const el=$(key+'Thumb');
+ if(el.hidden)$('inspectLayers').querySelector('[data-layer="'+key+'"]').click();
+ fitLayer(el,layerFit[key]);showPivot(true)
+}
+for(const [id,dx,dy] of [['Up',0,-.25],['Down',0,.25],['Left',-.25,0],['Right',.25,0]]){
+ $('pivot'+id).onclick=()=>{
+  const {X,Y}=pivots[pivotKey.value];movePivot(X+dx,Y+dy)
+ }
+}
+$('pivotReset').onclick=()=>movePivot(50,60);
+pivotX.oninput=pivot.oninput=()=>movePivot(pivotX.valueAsNumber,pivot.valueAsNumber);
+let dragPivot=null;
+pivotDot.onpointerdown=e=>{
+ if(e.button!==0||dragPivot)return;
+ e.preventDefault();e.stopPropagation();neutralPose();
+ pivotDot.setPointerCapture(e.pointerId);
+ dragPivot={id:e.pointerId,x:e.clientX,y:e.clientY,box:layerView.getBoundingClientRect(),...pivots[pivotKey.value]}
+};
+pivotDot.onpointermove=e=>{
+ const d=dragPivot;
+ if(!d||d.id!==e.pointerId)return;
+ movePivot(d.X+100*(e.clientX-d.x)/d.box.width,d.Y+100*(e.clientY-d.y)/d.box.height)
+};
+pivotDot.onlostpointercapture=pivotDot.onpointercancel=pivotDot.onpointerup=e=>{
+ if(dragPivot?.id===e.pointerId)dragPivot=null
+};
 $('petPanel').addEventListener('beforetoggle',e=>{if(e.newState==='closed')showPivot(false)});
 $('petLayers').addEventListener('toggle',()=>{if(!$('petLayers').open)showPivot(false)});
 
@@ -3172,11 +3247,8 @@ function simulateDrive(turn){
 $('testTurn').onclick=()=>simulateDrive(true);
 $('testBeat').onclick=()=>simulateDrive(false);
 function positionPreview(){
- const pct=pivot.valueAsNumber;
- $('pivotValue').textContent=pct+'%';
  $('swingValue').textContent=swing.value+'%';
  placePivot();
- for(const id of ['headThumb','backThumb'])$(id).style.transformOrigin='50% '+pct+'%'
 }
 function previewSway(clear=true){
  if(clear)neutralPose();
@@ -3187,10 +3259,10 @@ function previewSway(clear=true){
   if(!reducedMotion.matches)thumb.animate(angles.map(a=>({transform:'rotate('+a+'deg)'})),{duration:1650,easing:'ease-in-out'})
  }
 }
-pivot.oninput=swing.oninput=positionPreview;
-pivot.onchange=swing.onchange=$('testSway').onclick=previewSway;
+swing.oninput=positionPreview;
+swing.onchange=$('testSway').onclick=previewSway;
 function releaseParts(){
- layerFit={};adjustKey.value='head';neutralPose();showPivot(false);
+ layerFit={};pivots=petPivots();scaleAnchor=60;pivotKey.value=adjustKey.value='head';neutralPose();showPivot(false);
  for(const button of layerToggles){
   $(button.dataset.layer+'Thumb').hidden=false;
   button.setAttribute('aria-pressed','true')
@@ -3216,7 +3288,9 @@ function previewParts(){
  const toggle=$('inspectLayers').querySelector('[data-layer="back"]');
  toggle.hidden=!back;
  adjustKey.querySelector('[value="back"]').disabled=!back;
+ pivotKey.querySelector('[value="back"]').disabled=!back;
  if(!back){
+  pivotKey.value='head';
   if(adjustKey.value==='back')adjustKey.value='head';
   $('backThumb').removeAttribute('src');
   toggle.setAttribute('aria-pressed','true')
@@ -3306,11 +3380,11 @@ for(const key of layerKeys)$(key+'File').onchange=async e=>{
 $('clearBack').onclick=()=>{
  if(!parts.back)return;
  URL.revokeObjectURL(parts.back.url);
- parts.back=null;delete layerFit.back;
+ parts.back=null;delete layerFit.back;pivots.back={X:50,Y:60};
  $('backName').textContent='後髮（選填）';
  $('inspectHair').value=0;neutralPose();previewParts();lockPetInputs(false)
 };
-function layerEntry(){return {kind:'layers',fit:structuredClone(layerFit),back:parts.back?.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:pivot.valueAsNumber}}
+function layerEntry(){return {kind:'layers',fit:structuredClone(layerFit),back:parts.back?.file,swing:swing.valueAsNumber,body:parts.body.file,head:parts.head.file,pivot:scaleAnchor,pivots:structuredClone(pivots)}}
 $('applyLayers').onclick=()=>changePet(layerEntry());
 $('updateLayers').onclick=()=>changePet(layerEntry(),'update');
 // Existing players with a saved image keep it on first launch.
@@ -3326,13 +3400,12 @@ function selectPetMode(mode,persist=true){
  const headURL=petMode==='cat'?'pet-kit/cat-head.gif?v=mint-02':petMode==='custom'?customHeadURL:'';
  const backURL=petMode==='cat'?'pet-kit/cat-back.gif?v=mint-02':petMode==='custom'?customBackURL:'';
  for(const [key,el] of [['back',petBack],['body',pet],['head',petHead]]){
-  fitLayer(el,petMode==='custom'?activeFit[key]:null,activeAspect)
+  if(petMode==='custom')fitLayer(el,activeFit[key],activeAspect);
+  else el.style.translate=el.style.scale=el.style.transformOrigin=''
  }
  petBack.hidden=!backURL;
- petBack.style.transformOrigin=petMode==='custom'?customOrigin:'';
  if(backURL)petBack.src=backURL;else petBack.removeAttribute('src');
  petHead.hidden=!headURL;
- petHead.style.transformOrigin=petMode==='custom'?customOrigin:'';
  if(headURL)petHead.src=headURL;else petHead.removeAttribute('src');
  if(petURL)pet.src=petURL;else pet.removeAttribute('src');
  clearPat();petTouch.hidden=!petURL;
@@ -3389,15 +3462,13 @@ async function changePet(file,action='add',index=petIndex){
   activeFit=layered?file.fit||{}:{};
   layerFit=structuredClone(activeFit);
   activeAspect=layered?body.w/body.h:1;
-  customPetURL=body?.url||'';customHeadURL=head?.url||'';customOrigin='';
+  customPetURL=body?.url||'';customHeadURL=head?.url||'';
+  activePivots=layered?petPivots(file):{};
   if(layered){
-   // object-fit:contain with bottom alignment: locate the neck in the
-   // visible image, including letterboxing on narrow or wide dashboards.
-   pivot.value=file.pivot;
+   pivots=structuredClone(activePivots);
+   activeAnchor=scaleAnchor=file.pivot??60;
    swing.value=file.swing??65;
    hairAmount=swing.valueAsNumber/100;
-   const below=100-pivot.valueAsNumber;
-   customOrigin='50% calc(100% - min('+below+'%, '+(below*body.h/body.w)+'cqw))';
    for(const [key,part] of Object.entries({back,body,head})){
     if(!part)continue;
     parts[key]={...part,url:URL.createObjectURL(part.file)};
@@ -7087,7 +7158,7 @@ function exportData(){
    if(item==='cat')return {kind:'cat'};
    if(item.kind!=='layers')return {kind:'single',image:asset('pets',item)};
    return {kind:'layers',head:asset('pets',item.head),body:asset('pets',item.body),back:item.back?asset('pets',item.back):null,
-    fit:item.fit||{},pivot:item.pivot??60,swing:item.swing??65}
+    fit:item.fit||{},pivot:item.pivot??60,pivots:petPivots(item),swing:item.swing??65}
   });
   m.active=pets.length>1?petIndex:0;m.cycle=cyclePet.value
  }
@@ -7158,7 +7229,12 @@ async function checkPack(file){
     const p=pet.fit?.[k];
     if(p)fit[k]={X:num(p.X,-20,20),Y:num(p.Y,-20,20),Scale:num(p.Scale,70,130)}
    }
-   result.items.push({kind:'layers',fit,pivot:num(pet.pivot,25,85),swing:num(pet.swing,0,100),head:head.file,body:body.file,back:back?.file})
+   const pivots={};
+   for(const key of ['head','back']){
+    const p=pet.pivots?.[key];
+    if(p)pivots[key]={X:num(p.X,0,100),Y:num(p.Y,0,105)}
+   }
+   result.items.push({kind:'layers',fit,pivots,pivot:num(pet.pivot,25,85),swing:num(pet.swing,0,100),head:head.file,body:body.file,back:back?.file})
   }
   lines.push(result.cat?'內建機器貓':'桌寵 '+pets.length+' 隻 · 分層 '+result.items.filter(v=>v.kind==='layers').length+' 隻');
   result.changes.push(result.cat?'切換到內建機器貓。':'桌寵加入本機自訂名單，保留原有角色。'+(pets.length>1?'輪播設定會套用到合併後的名單。':''))
