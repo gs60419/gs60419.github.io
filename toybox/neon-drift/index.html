@@ -445,7 +445,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <output id="layerStatus" aria-live="polite"></output>
 <button id="applyLayers" disabled>新增三層桌寵</button>
 <button id="updateLayers" hidden>更新這隻的三層設定</button>
-<p>機器貓三層 GIF　<a id="backSample" href="pet-kit/cat-back.gif" download>尾巴與飄帶</a> · <a href="pet-kit/cat-body.gif" download>身體</a> · <a href="pet-kit/cat-head.gif" download>頭臉</a></p>
+<p>機器貓三層 GIF　<a id="backSample" href="pet-kit/cat-back.gif?v=63f98f9" download>尾巴與飄帶</a> · <a href="pet-kit/cat-body.gif?v=63f98f9" download>身體</a> · <a href="pet-kit/cat-head.gif?v=63f98f9" download>頭臉</a></p>
 </details>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
 <label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
@@ -462,7 +462,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p>改寫前兩行，複製給你的 AI。也可以附上自己的角色圖和構圖參考圖。</p>
 <div id="gifTip" hidden>
 <p>請使用能輸出動畫的 AI。也可以下載範例，再到上方選擇桌寵圖片。</p>
-<a id="petSample" href="pet-kit/Neon-Cat.gif" download="Neon-Cat.gif" target="_blank" rel="noopener"><img alt="" loading="lazy" width="36" height="48">下載機器貓 GIF 範例</a>
+<a id="petSample" href="pet-kit/Neon-Cat.gif?v=63f98f9" download="Neon-Cat.gif" target="_blank" rel="noopener"><img alt="" loading="lazy" width="36" height="48">下載機器貓 GIF 範例</a>
 </div>
 <textarea id="petPrompt" aria-label="可編輯的桌寵繪圖提示詞" spellcheck="false">角色設定｜【填入角色外觀、服裝、配色和招牌特徵，或依照我附的角色圖】
 畫風與姿勢｜【例如 Q 版、身體朝畫面左側、臉朝觀眾、微笑揮手】
@@ -2998,10 +2998,10 @@ function selectPetMode(mode,persist=true){
   button.disabled=button.dataset.pet==='custom'&&!customPetURL;
   button.setAttribute('aria-pressed',String(button.dataset.pet===petMode))
  }
- petURL=petMode==='custom'?customPetURL:petMode==='cat'?'pet-kit/cat-body.gif':'';
+ petURL=petMode==='custom'?customPetURL:petMode==='cat'?'pet-kit/cat-body.gif?v=63f98f9':'';
  resetPetPose();resetNeck();
- const headURL=petMode==='cat'?'pet-kit/cat-head.gif':petMode==='custom'?customHeadURL:'';
- const backURL=petMode==='cat'?'pet-kit/cat-back.gif':petMode==='custom'?customBackURL:'';
+ const headURL=petMode==='cat'?'pet-kit/cat-head.gif?v=63f98f9':petMode==='custom'?customHeadURL:'';
+ const backURL=petMode==='cat'?'pet-kit/cat-back.gif?v=63f98f9':petMode==='custom'?customBackURL:'';
  petBack.hidden=!backURL;
  petBack.style.transformOrigin=petMode==='custom'?customOrigin:'';
  if(backURL)petBack.src=backURL;else petBack.removeAttribute('src');
