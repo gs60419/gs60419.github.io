@@ -121,7 +121,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petPanel #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
 #petPanel .petMotion input{position:static;width:auto;opacity:1;accent-color:#75f9e0}
 #petLineup[hidden]{display:none}
-#petLineup{margin:10px 0;padding:9px;border-radius:12px;background:#101f30;border:1px solid #355069;display:grid;gap:8px}
+#petLineup{grid-template-columns:minmax(0,1fr);margin:10px 0;padding:9px;border-radius:12px;background:#101f30;border:1px solid #355069;display:grid;gap:8px}
 #petLineup select{color:#cefff5;background:#102a33;border:1px solid #386075;border-radius:8px;font:inherit;font-size:13px;height:34px;min-width:0;flex:1}
 #petPanel #petLineup button{padding:0 10px;min-width:34px}
 #petLineup small{color:#aac3d4;font-size:12px}
@@ -428,7 +428,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row"><label>新增桌寵（可多選）<input multiple id="petFile" type="file" accept="image/png,image/webp,image/gif"></label><button id="removePet" hidden>移除此隻</button></div>
 <details id="petLayers">
 <summary>三層桌寵 · 後髮、身體、頭臉</summary>
-<p>三張透明圖須同尺寸、保留完整畫布。每層都能用 PNG、WebP 或 GIF。想讓角色眨眼，單獨把頭臉做成 GIF 即可。</p>
+<p>三張透明圖須同尺寸、保留完整畫布。機器貓的尾巴與飄帶放在後髮層。每層都能用 PNG、WebP 或 GIF。想讓角色眨眼，單獨把頭臉做成 GIF 即可。</p>
 <div class="row">
 <label><span id="backName">選擇後髮</span><input id="backFile" aria-label="選擇後髮" type="file" accept="image/png,image/webp,image/gif"></label>
 <label><span id="bodyName">選擇身體</span><input id="bodyFile" aria-label="選擇身體" type="file" accept="image/png,image/webp,image/gif"></label>
@@ -445,7 +445,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <output id="layerStatus" aria-live="polite"></output>
 <button id="applyLayers" disabled>新增三層桌寵</button>
 <button id="updateLayers" hidden>更新這隻的三層設定</button>
-<p>下載機器貓範例　<a id="backSample" href="#" download="cat-back.png">後髮</a> · <a href="pet-kit/cat-head.gif" download>頭臉 GIF</a> · <a href="pet-kit/cat-body.gif" download>身體</a></p>
+<p>機器貓三層 GIF　<a id="backSample" href="pet-kit/cat-back.gif" download>尾巴與飄帶</a> · <a href="pet-kit/cat-body.gif" download>身體</a> · <a href="pet-kit/cat-head.gif" download>頭臉</a></p>
 </details>
 <label class="petMotion"><input type="checkbox" id="petMotion" checked>過彎側傾與重拍彈跳</label>
 <label class="petMotion"><input type="checkbox" id="petDance" checked>跟著鼓點點頭、左右搖擺</label>
@@ -531,7 +531,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="petDock">
 <button id="petMenu" popovertarget="petPanel" title="副駕駛桌寵" aria-label="副駕駛桌寵"><span class="projector" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="fill:currentColor;stroke:none"><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="9" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><path d="M5 18Q5 16 8 13Q12 8 16 13Q19 16 19 18Q19 22 15 21Q12 20 9 21Q5 22 5 18"/></svg></button>
 <button id="petTouch" hidden aria-label="摸摸副駕駛桌寵" title="摸摸我">
-<span id="petPose"><span id="petRig"><img id="petBack" hidden alt=""><img id="seatPet" draggable="false" alt=""><img id="petHead" hidden alt=""><svg id="catFace" hidden viewBox="0 0 288 384" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect x="82" y="119" width="124" height="69" rx="16" fill="#202e50"/><path id="catEyes" stroke="#60ffe7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path id="catMouth" stroke="#f1faff" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M80 177h15m98 0h15" stroke="#ff79ac" stroke-width="7" stroke-linecap="round"/></svg></span></span>
+<span id="petPose"><span id="petRig"><img id="petBack" hidden alt=""><img id="seatPet" draggable="false" alt=""><img id="petHead" hidden alt=""><svg id="catFace" hidden viewBox="0 0 288 384" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs><linearGradient id="maskGlass" x2="0" y2="1"><stop stop-color="#21355a"/><stop offset=".45" stop-color="#142342"/><stop offset="1" stop-color="#0d1935"/></linearGradient></defs><rect x="76" y="116" width="136" height="74" rx="18" fill="url(#maskGlass)"/><path id="catEyes" stroke="#60ffe7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path id="catMouth" stroke="#f1faff" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M67 172l15 -4m-10 12l13 -4 M221 172l-15 -4m10 12l-13 -4" stroke="#ff79ac" stroke-width="4" stroke-linecap="round"/></svg></span></span>
 <span id="petBubble" role="status" aria-live="polite"></span>
 </button></div>
 </footer><div id="tip" role="status"></div>
@@ -2659,14 +2659,14 @@ ${expressionGuide}
 }
 $('petParts').onclick=()=>selectPetFormat('parts');
 $('petGIF').onclick=()=>selectPetFormat('gif');
-$('petSample').onclick=async e=>{
+for(const link of document.querySelectorAll('#petSample,#petLayers a[download]'))link.onclick=async e=>{
  if(location.protocol==='file:')return;
  e.preventDefault();
  try{
-  const res=await fetch($('petSample').href);
+  const res=await fetch(link.href);
   if(!res.ok)throw Error('sample');
-  downloadLocal('Neon-Cat.gif',await res.blob())
- }catch{kitStatus.textContent='範例暫時無法下載，請稍後重試。'}
+  downloadLocal(new URL(link.href).pathname.split('/').pop(),await res.blob())
+ }catch{(link.id==='petSample'?kitStatus:$('layerStatus')).textContent='範例暫時無法下載，請稍後重試。'}
 };
 $('petPNG').onclick=()=>selectPetFormat('png');
 $('petKit').ontoggle=()=>{
@@ -2823,7 +2823,7 @@ function bobble(dt){
  }
  const angle=11*Math.tanh(neck/11),nod=7*Math.tanh(bob/7);
  if(!petBack.hidden){
-  const drift=hairAmount*9*Math.tanh(hair/9);
+  const drift=(petMode==='cat'?.45:hairAmount)*9*Math.tanh(hair/9);
   petBack.style.transform='translateY('+(nod*.35).toFixed(2)+'%) rotate('+drift.toFixed(2)+'deg)'
  }
  if(!petHead.hidden){
@@ -2918,20 +2918,6 @@ function previewParts(){
  for(const key of layerKeys)$(key+'Thumb').src=parts[key].url;
  positionPreview()
 }
-$('backSample').onclick=e=>{
- e.preventDefault();
- const g=surface(288,384);
- for(const side of [-1,1]){
-  g.save();g.translate(144,0);g.scale(side,1);
-  const ink=g.createLinearGradient(0,144,0,340);
-  ink.addColorStop(0,'#22294f');ink.addColorStop(.62,'#427caa');ink.addColorStop(1,'#62ffea');
-  g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#15203b';g.fillStyle=ink;
-  const lock=new Path2D('M30 139 Q99 126 105 210 C109 259 96 293 129 318 Q92 314 79 284 L87 338 Q49 317 48 236 Z');
-  g.fill(lock);g.stroke(lock);g.strokeStyle='#96fff2';g.lineWidth=3;
-  g.stroke(new Path2D('M87 209 Q79 279 111 306 M60 252 Q62 304 79 321'));g.restore()
- }
- g.canvas.toBlob(blob=>downloadLocal('cat-back.png',blob))
-};
 async function readPetImage(file,restore){
  const bytes=String.fromCharCode(...new Uint8Array(await file.slice(0,12).arrayBuffer()));
  const type=bytes.startsWith('\x89PNG\r\n\x1a\n')?'image/png':/^GIF8[79]a/.test(bytes)?'image/gif':
@@ -3015,9 +3001,9 @@ function selectPetMode(mode,persist=true){
  petURL=petMode==='custom'?customPetURL:petMode==='cat'?'pet-kit/cat-body.gif':'';
  resetPetPose();resetNeck();
  const headURL=petMode==='cat'?'pet-kit/cat-head.gif':petMode==='custom'?customHeadURL:'';
- const backURL=petMode==='custom'?customBackURL:'';
+ const backURL=petMode==='cat'?'pet-kit/cat-back.gif':petMode==='custom'?customBackURL:'';
  petBack.hidden=!backURL;
- petBack.style.transformOrigin=customOrigin;
+ petBack.style.transformOrigin=petMode==='custom'?customOrigin:'';
  if(backURL)petBack.src=backURL;else petBack.removeAttribute('src');
  petHead.hidden=!headURL;
  petHead.style.transformOrigin=petMode==='custom'?customOrigin:'';
