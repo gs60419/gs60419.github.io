@@ -1841,6 +1841,7 @@ function pressDriver(id,source){
  if(inputs.size!==1)return;
  $(id).classList.add('lit');
  if(id==='horn'){
+  requestHornYield();
   init();ac.resume();
   hornNotes=[driverTone(400,.095,0,'triangle'),driverTone(505,.08,0,'triangle'),driverTone(800,.026,0)]
  }else beamUntil=performance.now()+180
@@ -4738,7 +4739,7 @@ function vehicle(id,gap,from,kmh,cycle=0){
  if(id===1&&from===1)from=3;
  const model=id===1&&cycle%2===0?largeModels[(cycle/2)%largeModels.length]:passengerModels[(id+cycle)%passengerModels.length];
  const color=(journeySeed+id*4+cycle*5)%paints.length;
- return {id,gap,from,to:from,phase:1,wait:0,signal:0,blink:0,rate,v:rate,cycle,model,color,length:bodies[model].length,art:floor(cycle/2)}
+ return {id,gap,from,to:from,phase:1,wait:0,yieldLane:null,signal:0,blink:0,rate,v:rate,cycle,model,color,length:bodies[model].length,art:floor(cycle/2)}
 }
 function resetTraffic(){
  trafficTime=trafficDist=0;
@@ -4771,14 +4772,24 @@ function updateSignal(a,dt){
  a.blink=direction&&direction===a.signal?(a.blink+dt)%.6:0;
  a.signal=direction
 }
+function requestHornYield(){
+ // Snapshot this press. Blocked cars retry until a safe gap opens.
+ for(const a of traffic||[]){
+  if(a.gap>0&&a.phase===1&&abs(lateral(a)/laneWidth-lane)<=.65)a.yieldLane=lane
+ }
+}
 function trafficStep(dt,player){
  // Reserve both lanes throughout the manoeuvre. Check the closing distance too.
  for(const a of traffic){
   const closing=player-min(a.v,a.rate);
   const lead=42+max(0,closing)*(changeTime+signalLead+.8)+max(0,player-83)*.68;
-  if(a.phase<1||a.gap>lead||a.gap<13||closing<=0||abs(lateral(a)/laneWidth-lane)>.65)continue;
-  for(const target of [lane-1,lane+1]){
-   if(target< -1||target>1&&target>=lane||!clearToMerge(a,target,changeTime+signalLead))continue;
+  if(a.phase<1)continue;
+  const position=lateral(a)/laneWidth;
+  if(a.yieldLane!==null&&(a.gap<=0||abs(position-a.yieldLane)>.65))a.yieldLane=null;
+  if(a.yieldLane===null&&(a.gap>lead||a.gap<13||closing<=0||abs(position-lane)>.65))continue;
+  const origin=a.yieldLane??lane;
+  for(const target of [origin-1,origin+1]){
+   if(target< -1||target>1&&target>=origin||!clearToMerge(a,target,changeTime+signalLead))continue;
    a.to=target;a.phase=0;a.wait=signalLead;break
   }
  }
@@ -4790,7 +4801,7 @@ function trafficStep(dt,player){
     a.to=a.from;a.phase=1
    }
   }else a.phase=min(1,a.phase+dt/changeTime);
-  if(a.phase===1)a.from=a.to;
+  if(a.phase===1&&a.from!==a.to){a.from=a.to;a.yieldLane=null}
   updateSignal(a,dt);
   let speed=a.rate,limit=Infinity;
   const merging=lane>1&&available(dist+100)<lane;
