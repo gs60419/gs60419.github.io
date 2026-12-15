@@ -729,9 +729,13 @@ function danceLights(dt,beatAge){
   light.style.transform='translate('+sway+'px,'+(-height*min(1,d.lift))+'px)'
  })
 }
+let musicLevel,hornLevel;
 function init(){
  if(ac)return;
- ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;gain=ac.createGain();gain.gain.value=muted?0:volumeLevel/100;an.connect(gain).connect(ac.destination)
+ ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;gain=ac.createGain();gain.gain.value=muted?0:volumeLevel/100;
+ musicLevel=ac.createGain();hornLevel=ac.createGain();hornLevel.gain.value=0;
+ an.connect(musicLevel).connect(gain).connect(ac.destination);
+ hornLevel.connect(gain)
 }
 // A 32-bar instrumental loop, rendered once at 24 kHz.
 function demo(){
@@ -2003,7 +2007,31 @@ function toggleSignal(side){
  init();ac.resume();setTurn(turnSide===side?0:side)
 }
 const held={horn:new Set(),beam:new Set()};
-let hornNotes=[],beamUntil=0,beamStrength=0;
+let hornNotes=[],hornStart=0,hornCleanup,beamUntil=0,beamStrength=0;
+function soundHorn(on){
+ const now=ac.currentTime;
+ if(on){
+  clearTimeout(hornCleanup);
+  hornStart=now;
+  // Reuse the same voices on rapid taps so their peaks never stack.
+  if(!hornNotes.length)hornNotes=[[400,.32,'triangle'],[505,.27,'triangle'],[800,.09,'sine']].map(([hz,level,type])=>{
+   const tone=ac.createOscillator(),amp=ac.createGain();
+   tone.type=type;tone.frequency.value=hz;amp.gain.value=level;
+   tone.connect(amp).connect(hornLevel);tone.start();
+   return tone
+  })
+ }
+ const at=on?now:max(now,hornStart+.12);
+ // Duck after analysis so the beat and speed stay unchanged.
+ for(const [node,target,tau] of [[musicLevel,on ? .26 : 1,on ? .004 : .09],[hornLevel,on ? 1 : 0,on ? .006 : .012]]){
+  if(on)node.gain.cancelScheduledValues(now);
+  node.gain.setTargetAtTime(target,at,tau)
+ }
+ if(!on)hornCleanup=setTimeout(()=>{
+  for(const tone of hornNotes)tone.stop();
+  hornNotes=[]
+ },(at-now)*1000+150)
+}
 function pressDriver(id,source){
  const inputs=held[id];
  if(inputs.has(source))return;
@@ -2014,13 +2042,13 @@ function pressDriver(id,source){
   requestHornYield();
   if(running&&!petBack.hidden&&petSpring.checked&&!reducedMotion.matches)neckRate+=22;
   init();ac.resume();
-  hornNotes=[driverTone(400,.095,0,'triangle'),driverTone(505,.08,0,'triangle'),driverTone(800,.026,0)]
+  soundHorn(true)
  }else beamUntil=performance.now()+180
 }
 function releaseDriver(id,source){
  if(!held[id].delete(source)||held[id].size)return;
  $(id).classList.remove('lit');
- if(id==='horn'){for(const release of hornNotes)release();hornNotes=[]}
+ if(id==='horn')soundHorn(false)
 }
 for(const id of ['horn','beam']){
  const button=$(id);
