@@ -5138,9 +5138,10 @@ function dash(){
  seam(trim+H*.011,1,'#344357');
  if(!portrait){
   // Slatted side air outlets.
-  for(const mid of [.032,.966]){
+  for(const side of [1,-1]){
    const w=W*.056,h=H*.055,top=y+H*.009;
-   c.save();c.translate(W*mid,top);c.transform(1,mid<.5?.11:-.11,-.15,1,0,0);
+   c.save();c.translate(W/2,top);c.scale(side,1);
+   c.translate(W*.466,0);c.transform(1,-.11,-.15,1,0,0);
    c.beginPath();c.roundRect(-w/2,0,w,h,5);c.fillStyle='#02050a';c.fill();c.strokeStyle='#485367';c.stroke();
    for(let i=1;i<=4;i++)line(-w*.45,i*h/5,w*.45,i*h/5,1.4,'#273342');
    rect(c,-w*.12,h*.46,w*.24,h*.1,'#798798');c.restore()
