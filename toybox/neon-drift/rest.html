@@ -112,7 +112,7 @@ textarea{resize:vertical;min-height:108px}
 }
 </style></head>
 <body>
-<header><a class="brand" href="./" id="brand">NEON DRIFT</a><nav><button id="language">English</button><a id="game" class="link" href="./">回到夜駛 ↗</a></nav></header>
+<header><a class="brand" href="./" id="brand">NEON DRIFT</a><nav><button id="language">English</button><a id="game" class="link" href="./">← 回到夜駛</a></nav></header>
 <main>
 <section class="hero">
 <svg viewBox="0 0 1140 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" id="panorama">
@@ -193,7 +193,7 @@ const labels={
  headline:['夜駛休息站','Night Drive Pit Stop'],intro:['這一趟開得如何？來聊聊路上的事，也帶一份新風景上路。','How was the ride? Leave a note or pick up a new mix for the road.'],
  post:['＋ 寫留言','＋ Leave a note'],share:['＋ 分享主題包','＋ Share a pack'],
  workshop:['主題包','Theme packs'],board:['留言板','Message board'],
- game:['回到夜駛 ↗','Drive ↗'],retry:['重新整理','Refresh'],source:['舊版投稿 ↗','Legacy posts ↗'],
+ game:['← 回到夜駛','← Drive'],retry:['重新整理','Refresh'],source:['舊版投稿 ↗','Legacy posts ↗'],
  guide:['如何使用主題包、分享或回報問題？','How to use packs, share or report a problem'],
  instructions:['下載 .ndpack 或 .ndpet 後，把檔案拖進夜駛，或從「音樂庫 → 主題包」開啟並預覽。場景 JSON 請點黃色「場景」燈載入。示範包只使用內建歌曲。','Drop .ndpack or .ndpet files into Neon Drift, or preview them in Library → Theme pack. Open scene JSON with the yellow Scene light. Starter packs use built-in tracks only.'],
  rules:['下載前請核對目的地。若連結無法使用，請按該列的「回報失效」。如需下架，請在留言板提供主題名稱與原因。','Check the destination before downloading. Report a broken link in its row. To request removal, leave a note with the pack name and reason.'],
@@ -342,7 +342,7 @@ function translate(){
  for(const [id,pair] of Object.entries(labels))$(id).textContent=t(...pair);
  document.title=$('headline').textContent+' · NEON DRIFT';
  $('language').textContent=t('English','繁體中文');
- $('game').href=$('brand').href='./?lang='+document.documentElement.lang;
+ $('game').href=$('brand').href=(location.protocol==='file:'?'./index.html':'./')+'?lang='+document.documentElement.lang;
  $('search').placeholder=t('搜尋標題、內容或作者','Search posts or authors');$('search').setAttribute('aria-label',$('search').placeholder);
  $('filter').setAttribute('aria-label',t('分類','Category'));
  for(const btn of document.querySelectorAll('[data-close]'))btn.setAttribute('aria-label',t('關閉','Close'));
@@ -438,10 +438,34 @@ $('source').href=base+'?q='+encodeURIComponent('is:issue "[Neon Drift]" in:title
 $('post').onclick=()=>compose('board');$('share').onclick=()=>compose('workshop');
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 $('visit').onclick=()=>$('external').close();
+function returnToDrive(e){
+ if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ const drive=window.opener;
+ if(!drive||drive.closed)return;
+ try{
+  if(location.protocol==='file:'){
+   if(query.get('from')!=='drive')return;
+  }else{
+   const dir=new URL('./',location.href).pathname;
+   if(drive.location.origin!==location.origin||![dir,dir+'index.html'].includes(drive.location.pathname)||!drive.document.getElementById('restStop'))return;
+  }
+ }catch{return}
+ e.preventDefault();
+ drive.focus();
+ window.close();
+ // Some embedded browsers let the opener take focus but block scripted close.
+ setTimeout(()=>{
+  if(window.closed)return;
+  $('notice').textContent=t('原本的夜駛分頁還開著，可以關閉此分頁。','Your drive is still open. You can close this tab.');
+  $('notice').hidden=false
+ },250);
+}
+for(const id of ['game','brand'])$(id).addEventListener('click',returnToDrive);
 $('language').onclick=()=>{
  en=!en;const lang=en?'en':'zh-Hant';
  try{localStorage.setItem('nightDrive.language',lang)}catch{}
- try{history.replaceState(null,'','?lang='+lang+location.hash)}catch{}
+ query.set('lang',lang);
+ try{history.replaceState(null,'','?'+query+location.hash)}catch{}
  translate()
 };
 for(const id of ['workshop','board'])$(id).onclick=()=>{$('notice').hidden=true;tab=id;$('search').value='';options($('filter'),tab,true);render();try{history.replaceState(null,'','#'+id)}catch{}};

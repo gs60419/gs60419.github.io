@@ -2678,7 +2678,13 @@ $('volume').oninput=e=>setVolume(e.target.valueAsNumber);
 $('volume').onpointerup=e=>e.target.blur();
 $('mute').onclick=()=>setVolume(muted?volumeLevel:0);
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-$('restStop').onclick=()=>window.open('rest.html?lang='+document.documentElement.lang,'_blank','noopener,noreferrer');
+$('restStop').onclick=()=>{
+ const pit=new URL('rest.html',location.href);
+ pit.searchParams.set('lang',document.documentElement.lang);
+ if(location.protocol==='file:')pit.searchParams.set('from','drive');
+ // Keep the opener only for our own pit stop so it can return to this drive.
+ window.open(pit.href,'_blank');
+};
 // Send vehicle sounds to the volume control downstream of the music analyser.
 function driverTone(hz,level,duration,shape='sine'){
  const tone=ac.createOscillator(),amp=ac.createGain(),now=ac.currentTime;
