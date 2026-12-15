@@ -327,7 +327,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 @media(orientation:portrait){
  .companion .lamps{width:min(100%,245px);padding-inline:1%}
  .lamps button{height:44px}
- #mood{margin-top:5px}
+ .companion{bottom:calc(100% + 3vh)}
 }
 @media(orientation:landscape) and (max-width:899px){
  .companion .lamps{padding:0}
@@ -759,7 +759,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button style="--lamp:#ffdf99" popovertarget="scenes" title="場景編排與 AI 歌單"><i></i><span>場景</span></button>
 <button style="--lamp:#ff906e" popovertarget="dreamPanel" data-page="drive" title="行駛模式與動態效果"><i></i><span>行駛</span></button>
 <button id="adMenu" style="--lamp:#ff5485" popovertarget="ads" title="沿途圖庫"><i></i><span>圖庫</span></button>
-</div><div class="hint" id="mood">陪你夜駛</div></section>
+</div></section>
 <div class="petDock">
 <button id="petMenu" popovertarget="petPanel" title="副駕駛桌寵" aria-label="副駕駛桌寵"><span class="projector" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="fill:currentColor;stroke:none"><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="9" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><path d="M5 18Q5 16 8 13Q12 8 16 13Q19 16 19 18Q19 22 15 21Q12 20 9 21Q5 22 5 18"/></svg></button>
 <button id="petTouch" hidden aria-label="摸摸副駕駛桌寵" title="摸摸我">
@@ -2412,7 +2412,6 @@ function tick(timelineOnly=false){
   trailStrength=min(1,.58*ease((speed*3.6-215)/160)+.82*build)
  }else impact=trailStrength=0;
  $('speed').textContent=Math.round(speed*3.6);
- $('mood').textContent=energy>.72?'心跳加速':energy>.4?'隨歌同行':'靜靜陪伴';
  danceLights(max(0,min(.1,clock-previousClock)),i>0?t-a:Infinity)
 }
 let W,H,F,Y,bg,glows={},cam,cruise=minKmh/3.6,rush=0,blur=0;
