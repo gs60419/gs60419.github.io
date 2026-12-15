@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>夜駛休息站 · NEON DRIFT</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#78ffdf;--soft:#aec1d4;--edge:#27364d}
+body{margin:0;background:radial-gradient(ellipse at 78% 0,#162340,transparent 58%),#060b16;color:#f0f7ff;font:15px/1.6 system-ui,"Microsoft JhengHei",sans-serif;min-height:100vh}
+main,header,footer{width:min(1140px,92%);margin:auto}
+header,nav,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{padding:21px 0}
+.brand{font:bold italic 18px system-ui;letter-spacing:.11em}
+.brand:before{content:"";display:inline-block;background:var(--ice);width:6px;height:18px;transform:skew(-22deg);box-shadow:-9px 0 #42adbc,-18px 0 #246679;margin:0 12px 0 21px;vertical-align:-2px}
+a{color:var(--ice);text-decoration:none}
+button,select,input,textarea,.link{color:inherit;font:inherit;border:1px solid #334961;background:#101c30;padding:9px 14px;border-radius:9px;min-width:0}
+button,.link,select,summary{cursor:pointer}
+button,.link{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:14px}
+button:hover,.link:hover,select:hover,summary:hover{border-color:var(--ice);color:var(--ice)}
+:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+.primary{background:var(--ice);color:#052322;border-color:transparent}
+.primary:hover{background:#afffed;color:#071420}
+.hero{isolation:isolate;position:relative;overflow:hidden;background:#0c152b;border-radius:19px;border:1px solid #314468;padding:clamp(24px,4vw,54px);min-height:288px;display:flex;flex-direction:column;justify-content:center;align-items:start}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#060e20 0%,#071125ee 22%,#07112270 47%,transparent 68%)}
+.eyebrow,.by,small,footer{font-size:12px;color:var(--soft)}
+.eyebrow{font:600 12px monospace;letter-spacing:.16em;color:var(--ice)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4vw,56px);letter-spacing:.035em;line-height:1.23;margin:11px 0;font-style:italic}
+.hero p{max-width:47%;color:#d3e2fc;margin:0 0 24px;text-wrap:pretty}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:26px 0 16px}
+.tabs{display:flex;gap:24px}
+.tabs button{font-size:18px;border:none;border-radius:0;padding:8px 0;background:none;color:var(--soft);border-bottom:2px solid transparent}
+.tabs [aria-pressed=true]{color:var(--ice);border-color:currentColor}
+.bar .row{gap:8px}
+.bar input,.bar select{font-size:14px;padding:8px 10px;background:#0c1628}
+.bar input{width:190px}
+#items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#items.board{grid-template-columns:1fr;gap:12px}
+article,.empty,details{background:linear-gradient(135deg,#101c30,#0a1222);border:1px solid var(--edge);border-radius:15px;overflow:hidden;min-width:0}
+article{display:flex;flex-direction:column}
+.art{aspect-ratio:2.45;background:radial-gradient(ellipse at 80% 100%,#7b4aac77,transparent 55%),repeating-linear-gradient(135deg,#142039 0 13px,#101b31 13px 15px);display:grid;place-items:center;font:italic bold 25px monospace;color:#93ffea}
+.art img{display:block;width:100%;height:100%;object-fit:cover;min-width:0}
+.copy{padding:17px 19px;flex:1;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.by{display:flex;gap:9px;align-items:center;flex-wrap:wrap;line-height:1.4}
+.tag{color:#94efd9;padding:3px 7px;border-radius:5px;background:#15333a;font-size:12px}
+h3{font-size:21px;margin:9px 0 4px;line-height:1.35}
+.copy p{white-space:pre-line;color:#bdcde0;margin-bottom:20px;font-size:14px}
+.actions{margin-top:auto;justify-content:space-between;gap:7px;font-size:13px}
+.actions a,.actions button{font-size:13px}
+.actions .link,.actions button{color:var(--ice);padding:7px 12px;border-color:#2b565e;background:#10282f}
+.empty{grid-column:1/-1;text-align:center;padding:38px 18px;color:var(--soft)}
+.empty a{display:block;margin-top:10px}
+details{padding:14px 20px;margin-top:20px}
+summary{font-weight:600}
+details p{padding-top:10px;color:#c1d3e6;font-size:14px}
+footer{padding:20px 0 34px;gap:6px}
+#status{flex:1 1 200px}
+#retry{font-size:12px;padding:4px 10px}
+dialog{border-radius:18px;padding:23px;background:#0b1629;border:1px solid #415975;max-width:94vw;width:495px;max-height:92dvh}
+dialog::backdrop{background:#010612bf;backdrop-filter:blur(5px)}
+dialog .row{justify-content:space-between}
+dialog p,dialog small{color:#b8cde1;display:block;margin:12px 0}
+dialog p{font-size:14px}
+label{display:block;font-size:14px;margin:13px 0;color:#d0e5f4}
+dialog :is(input,textarea,select){display:block;width:100%;margin-top:5px;background:#050e1c;color:white}
+textarea{resize:vertical;min-height:108px}
+#error{color:#ffbd91;white-space:pre-line}
+#destination{overflow-wrap:anywhere;color:var(--ice)}
+[hidden]{display:none!important}
+@media(max-width:900px){#items{grid-template-columns:repeat(2,minmax(0,1fr))}.bar .row{flex:1 1 320px}.bar input{flex:1;width:100px}}
+@media(max-width:680px){
+ .hero{padding:25px 20px 166px;min-height:400px;background:#070f20}
+ .hero svg{top:auto;height:auto;aspect-ratio:560/320;max-height:230px}
+ .hero:before{background:linear-gradient(180deg,#070f20 0 44%,transparent 74%)}
+ .hero p{max-width:100%;font-size:14px;margin-bottom:14px}
+ .hero .row{gap:7px}
+ .hero button{padding:9px 11px;font-size:13px}
+ #items{grid-template-columns:1fr}
+ header{padding:14px 0;gap:6px}nav{gap:6px}nav .link,nav button{font-size:12px;padding:7px 9px}
+ .brand{font-size:14px;letter-spacing:.04em}
+ .bar{padding-top:14px;gap:12px}.tabs button{font-size:16px}
+ dialog{padding:16px}
+}
+</style></head>
+<body>
+<header><a class="brand" href="./" id="brand">NEON DRIFT</a><nav><button id="language">English</button><a id="game" class="link" href="./">回到夜駛 ↗</a></nav></header>
+<main>
+<section class="hero">
+<svg viewBox="0 0 1140 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" id="panorama">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#080e23"/><stop offset=".52" stop-color="#273669"/><stop offset=".78" stop-color="#bb6497"/></linearGradient>
+<linearGradient id="glass" x2="0" y2="1"><stop stop-color="#d8758b"/><stop offset=".7" stop-color="#ffcf8b"/><stop offset="1" stop-color="#9d577c"/></linearGradient>
+<linearGradient id="road" x2="0" y2="1"><stop stop-color="#1b2441"/><stop offset="1" stop-color="#060e22"/></linearGradient>
+<pattern id="windows" width="19" height="17" patternUnits="userSpaceOnUse"><path fill="#284065" d="M1 3h5v3H1zM10 10h5v3h-5z"/></pattern>
+<pattern id="blinds" width="12" height="5" patternUnits="userSpaceOnUse"><path stroke="#392342" d="M0 3h12"/></pattern>
+<filter id="glow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1140" height="320" fill="url(#sky)"/>
+<g id="stars"></g><circle fill="#9fcaff" filter="url(#glow)" cx="657" cy="83" r="24"/><circle fill="#e7faff" cx="657" cy="83" r="22"/>
+<g id="city"></g>
+<path fill="url(#road)" d="M0 224H1140V320H0z"/>
+<path fill="#37466d" d="M0 230H1140v4H0zM708 249h432v3H708z"/>
+<path d="M510 244 92 320M593 244l-80 76m184-76 239 76" fill="none" stroke="#95acdc" opacity=".5" stroke-width="2" stroke-dasharray="23 17"/>
+<g id="diner">
+<path fill="#101830" d="M771 147h333v98H771z"/><path fill="url(#glass)" d="M781 158h303v65H781z"/>
+<path fill="url(#blinds)" d="M781 160h303v18H781z"/>
+<path fill="#794061" d="M800 205h116v13H800zm181-13h90v26h-90z"/>
+<path stroke="#231c36" stroke-width="6" d="M787 156v68m42-68v68m40-68v68m42-68v68m59-68v68m40-68v68m40-68v68M781 220h310"/>
+<rect fill="#14253d" x="917" y="160" width="48" height="82"/><rect fill="#ac6870" x="923" y="165" width="36" height="60"/>
+<path stroke="#321932" stroke-width="3" d="M811 161v18m72-18v18m116-18v18m66-18v18"/>
+<path fill="#fff4bb" d="M802 185l9-7 9 7zm72 0 9-7 9 7zm116 0 9-7 9 7zm66 0 9-7 9 7z"/>
+<path fill="#131a37" d="M757 118h354l18 40H742z"/>
+<path id="trim" stroke="#38f9fc" stroke-width="4" fill="none" d="M754 124h362m-369 28h377m-346 78h133m60 0h120"/>
+<use href="#trim" filter="url(#glow)"/>
+<path stroke="#f577c4" stroke-width="3" d="M750 146h372"/>
+<g transform="translate(806 75) skewX(-10)"><rect width="264" height="60" rx="11" fill="#100e28" stroke="#f364ba" stroke-width="3"/>
+<text id="neon" x="132" y="43" font-family="system-ui" font-weight="900" text-anchor="middle" letter-spacing="4" font-size="37" fill="#ff98cb">PIT STOP</text>
+<use href="#neon" filter="url(#glow)"/></g>
+<path d="M789 257h113l-37 31H775zm190-3h101l60 36h-120z" fill="#dd6091" opacity=".24" filter="url(#glow)"/>
+<path d="M777 261h121m89 3h119m-358 18h96m206 3h73" stroke="#54c9e3" stroke-width="3" opacity=".48"/>
+<path fill="#090f24" stroke="#456283" stroke-width="2" d="M635 252l3-24 35-11 34-28 70 1 37 26 36 6 6 30z"/>
+<path fill="#223a57" d="m689 215 23-21h26v21zm55 0v-21h30l26 21z"/>
+<path stroke="#77fffa" fill="none" stroke-width="3" d="M640 231l24-5 10 3m2-13 30-26h70"/>
+<path stroke="#ff407d" stroke-width="6" d="M801 226h49"/>
+<path stroke="#ff407d" stroke-width="9" filter="url(#glow)" d="M800 226h52m-45 37h54"/>
+<g fill="#060a17" stroke="#455c80" stroke-width="4"><circle cx="683" cy="250" r="17"/><circle cx="811" cy="250" r="17"/></g>
+<path stroke="#90b7ce" stroke-width="3" d="M710 244h79"/>
+</g></svg>
+<span class="eyebrow">NEON DRIFT　/　01:00 AM</span>
+<h1 id="headline"></h1><p id="intro"></p>
+<div class="row"><button id="post" class="primary"></button><button id="share"></button></div>
+</section>
+<div class="bar"><div class="tabs"><button id="workshop"></button><button id="board"></button></div>
+<div class="row"><input type="search" id="search" maxlength="70"><select id="filter"></select></div></div>
+<section id="items" aria-live="polite"></section>
+<details><summary id="guide"></summary><p id="instructions"></p><p id="rules"></p><p id="privacy"></p></details>
+</main>
+<footer><span id="status" role="status"></span><button id="retry"></button><a target="_blank" rel="noopener noreferrer" id="source"></a></footer>
+<dialog id="compose"><form id="form">
+<div class="row"><h2 id="formTitle"></h2><button type="button" data-close>×</button></div>
+<p id="disclosure"></p>
+<label><span id="kindLabel"></span><select id="kind"></select></label>
+<label><span id="titleLabel"></span><input id="title" required maxlength="55"></label>
+<label><span id="textLabel"></span><textarea id="message" required maxlength="800"></textarea></label>
+<label id="urlField"><span id="urlLabel"></span><input type="url" id="url" maxlength="500" placeholder="https://…"></label>
+<small id="rights"></small>
+<p id="error" role="alert"></p>
+<div class="row"><button type="button" data-close id="cancel"></button><button class="primary" id="submit"></button></div>
+</form></dialog>
+<dialog id="external"><div class="row"><strong id="externalTitle"></strong><button data-close>×</button></div><p id="destination"></p><p id="warning"></p><a class="link primary" id="visit" target="_blank" rel="noopener noreferrer"></a></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const repo='gs60419/gs60419.github.io',base='https://github.com/'+repo+'/issues';
+const query=new URLSearchParams(location.search);
+let en=query.get('lang')==='en',tab=location.hash==='#board'?'board':'workshop',posts=[],loading=false,failed=false,more=false;
+if(!query.has('lang'))try{en=localStorage.getItem('nightDrive.language')==='en'}catch{}
+const t=(zh,eng)=>en?eng:zh;
+const labels={
+ headline:['夜駛休息站','Night Drive Pit Stop'],intro:['這一趟開得如何？來聊聊路上的事，也帶一份新風景上路。','How was the ride? Leave a note or pick up a new mix for the road.'],
+ post:['＋ 寫留言','＋ Leave a note'],share:['分享作品 ↗','Share a creation ↗'],
+ workshop:['創作工坊','Workshop'],board:['留言板','Message board'],
+ game:['回到夜駛 ↗','Drive ↗'],retry:['重新整理','Refresh'],source:['GitHub 公開投稿 ↗','Public posts on GitHub ↗'],
+ guide:['怎麼使用作品、投稿或檢舉？','How to use packs, post or report a problem'],
+ instructions:['下載 .ndpack 或 .ndpet 後，把檔案拖進夜駛，或從「音樂庫 → 主題包」開啟並預覽。場景 JSON 請點黃色「場景」燈載入。示範包只使用內建歌曲。','Drop .ndpack or .ndpet files into Neon Drift, or preview them in Library → Theme pack. Open scene JSON with the yellow Scene light. Starter packs use built-in tracks only.'],
+ rules:['歡迎分享遊玩心得、建議、問題與原創作品。請勿張貼私人資訊、廣告或未經授權的素材。要檢舉或要求下架，請從作品的「討論」到 GitHub 回覆，或使用 GitHub 的檢舉功能。','Share feedback and creations you have permission to publish. Avoid private details, spam and unlicensed content. To request removal, open the discussion and reply or use GitHub’s report option.'],
+ privacy:['本頁會向 GitHub 讀取公開投稿。看板只列出經站方標記且仍開放的主題。投稿、回覆和表情反應都在 GitHub 完成，需要 GitHub 帳號。','This page reads public posts from GitHub. Only open posts marked by the maintainer appear here. Posting, replying and reacting require a GitHub account.'],
+ disclosure:['下一步會把這份草稿帶到 GitHub。登入並按下建立後，帳號和投稿就會在 GitHub 公開。站方核准後才會列在休息站。','Next, your draft goes to GitHub. Your account and post become public on GitHub when you sign in and create the issue. The pit stop lists posts after review.'],
+ kindLabel:['分類','Category'],titleLabel:['標題','Title'],textLabel:['內容','Message'],urlLabel:['作品分享網址（公開 HTTPS 連結）','Public HTTPS link to your work'],
+ rights:['請確認已取得素材的分享授權。若不確定音樂授權，可在打包時取消歌曲原檔。請勿貼出私人金鑰或限本人使用的連結。','Only share material you have permission to distribute. Leave audio files out if unsure. Never include private tokens or personal access links.'],
+ cancel:['取消','Cancel'],submit:['前往 GitHub 確認 ↗','Review on GitHub ↗'],
+ externalTitle:['即將開啟外部網站','Leaving the pit stop'],warning:['連結由玩家提供，內容可能變動。請先核對網址和檔案類型，不要執行不明程式。','This player-provided link can change. Check the address and file type. Avoid unknown executables.'],visit:['開啟外部連結 ↗','Open link ↗']
+};
+const categories={workshop:{theme:['主題包','Themes'],pet:['桌寵包','Pets'],scene:['場景','Scenes'],gallery:['圖庫','Galleries'],music:['歌單','Playlists']},board:{chat:['心得吐槽','Chatter'],idea:['功能許願','Ideas'],bug:['問題回報','Bugs'],road:['場景提案','Road ideas']}};
+const starter=[
+ ['afterglow','Afterglow','霓虹餘暉','深夜市區的粉藍燈海，在歌曲最強的一拍遇見煙火。','Pink and blue city lights, with fireworks on the strongest beat.'],
+ ['skyline','Skyline Express','晴空快線','正午的水晶高架，和磁浮列車一起穿越未來城市。','Race a maglev through Aero City on a sunlit crystal highway.'],
+ ['rain','Rain Station','雨夜靠站','沿著河岸聽雨，等到歌曲尾段，雨幕漸漸轉成薄霧。','Follow the river in the rain until mist rolls in near the end.']
+];
+function drawSky(){
+ const svg=$('panorama'),mobile=matchMedia('(max-width:680px)');
+ const resize=()=>{
+  svg.setAttribute('viewBox',mobile.matches?'580 0 560 320':'0 0 1140 320');
+  svg.setAttribute('preserveAspectRatio',mobile.matches?'xMaxYMax meet':'xMaxYMid slice')
+ };
+ resize();mobile.addEventListener('change',resize);
+ let seed=234;
+ const rand=n=>{seed=seed*16807%2147483647;return Math.floor(seed/2147483647*n)};
+ function shape(group,x,y,w,h,color){
+  const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  for(const [k,v] of Object.entries({x,y,width:w,height:h,fill:color}))r.setAttribute(k,v);
+  $(group).append(r)
+ }
+ for(let i=0;i<120;i++)shape('stars',rand(1140),rand(148),1+rand(2),1,'#bedfff');
+ for(let i=0;i<2;i++)for(let x=0;x<1140;){
+  const w=17+rand(44),y=110+rand(73)+i*32;
+  shape('city',x,y,w,225-y,i?'#08142c':'#172448');
+  shape('city',x,y,w,225-y,'url(#windows)');
+  if(rand(2))shape('city',x+3,y,w-6,2,rand(2)?'#65e7ed':'#ec6da8');
+  for(let j=0;j<6;j++)shape('city',x+rand(w-4),y+5+rand(216-y),3,2,rand(2)?'#6383b4':'#f4be96');
+  x+=w+2
+ }
+}
+function el(tag,cls,txt){
+ const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n
+}
+function link(url,text,cls){
+ const a=el('a',cls,text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a
+}
+function validLink(raw){
+ if(!raw||raw.length>500||/[\s<>\\\u0000-\u001f]/.test(raw))return null;
+ try{
+  const u=new URL(raw);
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!u.hostname.includes('.')||u.hostname.endsWith('.local')||/^[\d.]+$/.test(u.hostname))return null;
+  return u.href
+ }catch{return null}
+}
+function parseIssue(i){
+ if(i.pull_request||i.state!=='open'||!i.labels.some(l=>l.name==='neon-approved')||!Number.isSafeInteger(i.number)||!i.title.startsWith('[Neon Drift] '))return;
+ const body=(i.body||'').replace(/\r/g,'').trim();
+ const match=body.match(/^<!-- neon-drift:([a-z]+) -->\n+([\s\S]+?)\n+<!-- end -->\s*(.*)$/);
+ if(!match)return;
+ const [,kind,raw,url]=match,work=Object.hasOwn(categories.workshop,kind);
+ if(!work&&!Object.hasOwn(categories.board,kind)||work&&!validLink(url))return;
+ const text=raw.split('\n').map(line=>line.replace(/^    /,'')).join('\n').trim();
+ if(!text)return;
+ return {kind,tab:work?'workshop':'board',title:i.title.slice(13,100),body:text.slice(0,1200),url:work?validLink(url):null,by:'@'+i.user.login,date:i.created_at.slice(0,10),number:i.number,replies:i.comments,likes:i.reactions?.['+1']||0}
+}
+function card(item){
+ const node=el('article'),copy=el('div','copy'),meta=el('div','by'),actions=el('div','row actions');
+ if(item.tab==='workshop'){
+  const cover=el('div','art');
+  if(item.id){
+   const image=el('img');image.alt='';image.src='rest/'+item.id+'.webp';cover.append(image)
+  }else cover.textContent='ND / '+item.kind.toUpperCase();
+  node.append(cover)
+ }
+ meta.append(el('span','tag',item.id?t('官方示範','Starter'):t(...categories[item.tab][item.kind])),el('span','',item.by));
+ if(item.date)meta.append(el('time','',item.date));
+ copy.append(meta,el('h3','',item.title),el('p','',item.body));
+ if(item.id){
+  const a=el('a','link',t('下載 ↓','Download ↓'));a.download=item.id+'.ndpack';a.href='rest/'+a.download;
+  actions.append(el('small','',t('3 首示範曲 · .ndpack','3 demos · .ndpack')),a)
+ }else{
+  actions.append(link(base+'/'+item.number,t('討論 ','Discuss ')+item.replies+' · ♡ '+item.likes+' ↗'));
+  if(item.url){
+   const visit=el('button','',t('作品連結 ↗','Get pack ↗'));
+   visit.onclick=()=>{$('destination').textContent=item.url;$('visit').href=item.url;$('external').showModal()};
+   actions.append(visit)
+  }
+ }
+ copy.append(actions);node.append(copy);return node
+}
+function render(){
+ for(const k of Object.keys(categories))$(k).setAttribute('aria-pressed',String(k===tab));
+ const box=$('items'),term=$('search').value.toLowerCase().trim(),kind=$('filter').value;
+ box.replaceChildren();box.className=tab;
+ const official=starter.map(([id,title,zh,desc,eng])=>({id,title:t(zh,title),body:t(desc,eng),by:'NEON DRIFT',kind:'theme',tab:'workshop',keywords:title+' '+zh}));
+ for(const p of [...posts,...official]){
+  if(p.tab!==tab||kind&&p.kind!==kind||![p.title,p.body,p.by,p.keywords||''].join(' ').toLowerCase().includes(term))continue;
+  box.append(card(p))
+ }
+ if(!box.childElementCount){
+  const empty=el('div','empty',loading?t('正在讀取投稿…','Loading posts…'):failed?t('暫時讀不到投稿，可以直接到 GitHub 查看。','Posts are unavailable here. Visit GitHub instead.'):term||kind?t('沒有符合的結果。','No matches.'):t('還沒有公開展示的留言。想許願，還是想吐槽？','No featured notes yet. What should we build next?'));
+  empty.append(link(base+'?q='+encodeURIComponent('is:issue "[Neon Drift]" in:title'),t('查看 GitHub 投稿 ↗','See posts on GitHub ↗')));box.append(empty)
+ }
+ $('retry').disabled=loading;
+ $('status').textContent=loading?t('讀取中…','Loading…'):failed?t('同步暫時失敗，仍可下載官方示範。','Sync unavailable. Starter packs still work.'):t('已展示 '+posts.length+' 則玩家投稿','Showing '+posts.length+' community posts')+(more?t(' · 更多請見 GitHub',' · More on GitHub'):'')
+}
+function options(select,group,all=false){
+ select.replaceChildren();if(all)select.add(new Option(t('全部分類','All categories'),''));
+ for(const [id,title] of Object.entries(categories[group]))select.add(new Option(t(...title),id))
+}
+function translate(){
+ document.documentElement.lang=en?'en':'zh-Hant';
+ for(const [id,pair] of Object.entries(labels))$(id).textContent=t(...pair);
+ document.title=$('headline').textContent+' · NEON DRIFT';
+ $('language').textContent=t('English','繁體中文');
+ $('game').href=$('brand').href='./?lang='+document.documentElement.lang;
+ $('search').placeholder=t('搜尋標題、內容或作者','Search posts or authors');$('search').setAttribute('aria-label',$('search').placeholder);
+ $('filter').setAttribute('aria-label',t('分類','Category'));
+ for(const btn of document.querySelectorAll('[data-close]'))btn.setAttribute('aria-label',t('關閉','Close'));
+ const old=$('filter').value;options($('filter'),tab,true);$('filter').value=old;render()
+}
+async function sync(){
+ if(loading)return;
+ loading=true;render();
+ try{
+  const list=[];
+  for(let page=1;page<=3;page++){
+   const r=await fetch('https://api.github.com/repos/'+repo+'/issues?state=open&labels=neon-approved&per_page=100&page='+page,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+   if(!r.ok)throw Error();
+   const data=await r.json();list.push(...data.map(parseIssue).filter(Boolean));
+   more=data.length===100;if(!more)break
+  }
+  posts=list;failed=false
+ }catch{failed=true}
+ finally{loading=false;render()}
+}
+const drafts={board:{},workshop:{}};
+let writing='board';
+function compose(which){
+ writing=which;
+ const work=which==='workshop',draft=drafts[which];
+ $('formTitle').textContent=work?t('分享作品','Share a creation'):t('寫留言','Leave a note');
+ $('urlField').hidden=$('rights').hidden=!work;$('url').required=work;
+ options($('kind'),which);if(draft.kind)$('kind').value=draft.kind;
+ for(const id of ['title','message','url'])$(id).value=draft[id]||'';
+ $('error').textContent='';
+ $('message').placeholder=work?t('介紹作品、使用方式與素材來源','Describe the work, instructions and credits'):t('遇到問題時，請附上裝置、瀏覽器與重現步驟。','For bugs, include your device, browser and steps to reproduce.');
+ $('compose').showModal()
+}
+$('compose').onclose=()=>{for(const id of ['kind','title','message','url'])drafts[writing][id]=$(id).value};
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const title=$('title').value.trim(),body=$('message').value.trim(),work=writing==='workshop',url=work?validLink($('url').value.trim()):'';
+ if(!title||!body||work&&!url||body.includes('<!--')){$('error').textContent=t('請確認標題、內容和公開 HTTPS 網址，並移除 HTML 註解。','Check the title, message and public HTTPS link. Remove HTML comments.');return}
+ const draft=new URL(base+'/new');
+ draft.searchParams.set('title','[Neon Drift] '+title);
+ draft.searchParams.set('body','<!-- neon-drift:'+$('kind').value+' -->\n\n'+body.split('\n').map(s=>'    '+s).join('\n')+'\n\n<!-- end -->\n\n'+url);
+ if(draft.href.length>7600){$('error').textContent=t('網址太長，請縮短內容或使用較短的分享網址。','Shorten your text or sharing URL.');return}
+ window.open(draft.href,'_blank','noopener,noreferrer')
+};
+$('source').href=base+'?q='+encodeURIComponent('is:issue "[Neon Drift]" in:title');
+$('post').onclick=()=>compose('board');$('share').onclick=()=>compose('workshop');
+for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
+$('visit').onclick=()=>$('external').close();
+$('language').onclick=()=>{
+ en=!en;const lang=en?'en':'zh-Hant';
+ try{localStorage.setItem('nightDrive.language',lang)}catch{}
+ try{history.replaceState(null,'','?lang='+lang+location.hash)}catch{}
+ translate()
+};
+for(const id of ['workshop','board'])$(id).onclick=()=>{tab=id;$('search').value='';options($('filter'),tab,true);render();try{history.replaceState(null,'','#'+id)}catch{}};
+$('search').oninput=render;$('filter').onchange=render;$('retry').onclick=sync;
+drawSky();translate();sync();
+</script></body></html>

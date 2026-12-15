@@ -415,7 +415,8 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petPanel #petSection :is(#petPacks,#quickPet){padding:0 6px;margin:6px 0;color:#94f7e2;white-space:nowrap;flex:1}
 /* Keep playback and the everyday controls in the centre stack. */
 #console{grid-template-columns:38% minmax(0,1fr)}
-#console nav{display:grid;grid-template-columns:22% minmax(0,1fr) repeat(3,11%);padding:0 1%;gap:1%}
+#console nav{display:grid;grid-template-columns:20% minmax(0,1fr) repeat(4,10%);padding:0 1%;gap:1%}
+#console #restStop{color:#ffcca1}
 #console nav button{width:100%;gap:6px;white-space:nowrap}
 #console nav .volumeBox{width:100%;height:68%;gap:3%;padding-inline:3%}
 #console nav #mute{width:19%;height:100%;min-width:28px}
@@ -440,7 +441,8 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
  #console nav button{gap:3px}
 }
 @media(max-width:560px){
- #console nav{grid-template-columns:24% minmax(0,1fr) repeat(3,11%)}
+ #console nav{grid-template-columns:22% minmax(0,1fr) repeat(4,11%)}
+ #console nav #library svg{display:none}
  #console .player{padding:0 4%}
  #console nav button{gap:3px}
 }
@@ -779,6 +781,7 @@ html:lang(en) #console #go{font-size:clamp(11px,1vw,16px)}
 <input type="range" id="volume" aria-label="音樂音量" min="0" max="100" value="65">
 <output id="percent" for="volume">65%</output></div>
 <button id="help" popovertarget="controlsGuide" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 14h8"/></svg></button>
+<button id="restStop" title="夜駛休息站 · 留言與創作工坊（另開分頁）" aria-label="夜駛休息站 · 留言與創作工坊（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h14v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M2 22h17M6 6c2-2-2-2 0-4m5 4c2-2-2-2 0-4"/></svg></button>
 <button id="languageMenu" popovertarget="languages" title="語言 · Language" aria-label="語言 Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19M4.5 6.4Q12 10 19.5 6.4M4.5 17.6Q12 14 19.5 17.6"/></svg></button>
 <button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </nav></div>
@@ -1022,6 +1025,7 @@ const englishLabels={
  "音樂音量": "Volume",
  "語言 · Language": "Language",
  "全螢幕": "Full screen",
+ "夜駛休息站 · 留言與創作工坊（另開分頁）": "Pit stop · Message board and workshop (new tab)",
  "夜駛": "NEON DRIFT",
  "儀表板設定": "Dashboard settings",
  "夢核與紅藍重影": "Dreamcore and color split",
@@ -2674,6 +2678,7 @@ $('volume').oninput=e=>setVolume(e.target.valueAsNumber);
 $('volume').onpointerup=e=>e.target.blur();
 $('mute').onclick=()=>setVolume(muted?volumeLevel:0);
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+$('restStop').onclick=()=>window.open('rest.html?lang='+document.documentElement.lang,'_blank','noopener,noreferrer');
 // Send vehicle sounds to the volume control downstream of the music analyser.
 function driverTone(hz,level,duration,shape='sine'){
  const tone=ac.createOscillator(),amp=ac.createGain(),now=ac.currentTime;
