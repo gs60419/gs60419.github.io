@@ -4739,7 +4739,7 @@ function vehicle(id,gap,from,kmh,cycle=0){
  if(id===1&&from===1)from=3;
  const model=id===1&&cycle%2===0?largeModels[(cycle/2)%largeModels.length]:passengerModels[(id+cycle)%passengerModels.length];
  const color=(journeySeed+id*4+cycle*5)%paints.length;
- return {id,gap,from,to:from,phase:1,wait:0,yieldLane:null,signal:0,blink:0,rate,v:rate,cycle,model,color,length:bodies[model].length,art:floor(cycle/2)}
+ return {id,gap,from,to:from,phase:1,wait:0,yieldLane:null,lastHorn:-Infinity,urgent:false,signal:0,blink:0,rate,v:rate,cycle,model,color,length:bodies[model].length,art:floor(cycle/2)}
 }
 function resetTraffic(){
  trafficTime=trafficDist=0;
@@ -4772,10 +4772,25 @@ function updateSignal(a,dt){
  a.blink=direction&&direction===a.signal?(a.blink+dt)%.6:0;
  a.signal=direction
 }
-function requestHornYield(){
+function signalTime(a){return a.yieldLane===null?signalLead:a.urgent?.05:.15}
+function mergeTime(a){return a.yieldLane===null?changeTime:a.urgent?.30:.45}
+function yieldRoll(a){
+ if(a.yieldLane===null||a.phase===1)return 0;
+ return Math.sign(a.from-a.to)*Math.sin(2*Math.PI*a.phase)*(a.urgent?.055:.035)
+}
+function requestHornYield(now=performance.now()){
  // Snapshot this press. Blocked cars retry until a safe gap opens.
  for(const a of traffic||[]){
-  if(a.gap>0&&a.phase===1&&abs(lateral(a)/laneWidth-lane)<=.65)a.yieldLane=lane
+  if(a.gap<=0)continue;
+  if(a.phase===1){
+   if(abs(lateral(a)/laneWidth-lane)>.65)continue
+  }else if(a.yieldLane!==lane){
+   const from=outerCar(a)?min(a.from,1+usableExtra(dist+a.gap)):a.from;
+   if(abs(from-lane)>.65||a.to===lane)continue
+  }
+  a.urgent=now-a.lastHorn<=600;
+  a.lastHorn=now;a.yieldLane=lane;
+  a.wait=min(a.wait,signalTime(a))
  }
 }
 function trafficStep(dt,player){
@@ -4789,18 +4804,24 @@ function trafficStep(dt,player){
   if(a.yieldLane===null&&(a.gap>lead||a.gap<13||closing<=0||abs(position-lane)>.65))continue;
   const origin=a.yieldLane??lane;
   for(const target of [origin-1,origin+1]){
-   if(target< -1||target>1&&target>=origin||!clearToMerge(a,target,changeTime+signalLead))continue;
-   a.to=target;a.phase=0;a.wait=signalLead;break
+   if(target< -1||target>1&&target>=origin||!clearToMerge(a,target,mergeTime(a)+signalTime(a)))continue;
+   a.to=target;a.phase=0;a.wait=signalTime(a);break
   }
  }
  traffic.sort((a,b)=>b.gap-a.gap);
  for(const [i,a] of traffic.entries()){
+  const movingTime=max(0,dt-a.wait);
   if(a.wait>0){
    a.wait=max(0,a.wait-dt);
-   if(!a.wait&&!clearToMerge(a,a.to,changeTime)){
+   if(a.wait<1e-9)a.wait=0;
+   if(!a.wait&&!clearToMerge(a,a.to,mergeTime(a))){
     a.to=a.from;a.phase=1
    }
-  }else a.phase=min(1,a.phase+dt/changeTime);
+  }
+  if(a.phase<1&&movingTime>1e-9){
+   a.phase+=movingTime/mergeTime(a);
+   if(a.phase>1-1e-9)a.phase=1
+  }
   if(a.phase===1&&a.from!==a.to){a.from=a.to;a.yieldLane=null}
   updateSignal(a,dt);
   let speed=a.rate,limit=Infinity;
@@ -6133,9 +6154,14 @@ function frame(){
  const yaw=(lateral(a,z+a.length)-lateral(a,z))/a.length+
   (min(limit,a.to)-min(limit,a.from))*laneWidth*6*a.phase*(1-a.phase)/(changeTime*max(12,a.v));
  items.push([depthKey(z),()=>{
-  const l=lateral(a);
+  const l=lateral(a),roll=yieldRoll(a);
+  if(roll){
+   const [cx,cy]=project(z,l);
+   c.save();c.translate(cx,cy);c.rotate(roll);c.translate(-cx,-cy)
+  }
   car(z,l,a.model,yaw,false,a.color,a.art,litSignal(a));
-  if(beamStrength)rearReflection(z,l,a.model)
+  if(beamStrength)rearReflection(z,l,a.model);
+  if(roll)c.restore()
  }])
  }
  for(const z of [fork-300,fork-164,fork+700,fork+1320]){
