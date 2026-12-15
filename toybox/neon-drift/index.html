@@ -729,12 +729,23 @@ function danceLights(dt,beatAge){
   light.style.transform='translate('+sway+'px,'+(-height*min(1,d.lift))+'px)'
  })
 }
-let musicLevel,hornLevel;
+let hornLevel;
+function protectPeaks(ctx,input){
+ // Leave ordinary samples unchanged, rounding only peaks near full scale.
+ const trim=ctx.createGain(),limit=ctx.createWaveShaper();
+ trim.gain.value=1/3;
+ limit.curve=Float32Array.from({length:8193},(_,i)=>{
+  const x=3*(i/4096-1);
+  return Math.abs(x)<=.95 ? x : Math.sign(x)*(.95+.05*Math.tanh((Math.abs(x)-.95)/.05))
+ });
+ return input.connect(trim).connect(limit)
+}
 function init(){
  if(ac)return;
  ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;gain=ac.createGain();gain.gain.value=muted?0:volumeLevel/100;
- musicLevel=ac.createGain();hornLevel=ac.createGain();hornLevel.gain.value=0;
- an.connect(musicLevel).connect(gain).connect(ac.destination);
+ hornLevel=ac.createGain();hornLevel.gain.value=0;
+ an.connect(gain);
+ protectPeaks(ac,gain).connect(ac.destination);
  hornLevel.connect(gain)
 }
 // A 32-bar instrumental loop, rendered once at 24 kHz.
@@ -2022,11 +2033,8 @@ function soundHorn(on){
   })
  }
  const at=on?now:max(now,hornStart+.12);
- // Duck after analysis so the beat and speed stay unchanged.
- for(const [node,target,tau] of [[musicLevel,on ? .26 : 1,on ? .004 : .09],[hornLevel,on ? 1 : 0,on ? .006 : .012]]){
-  if(on)node.gain.cancelScheduledValues(now);
-  node.gain.setTargetAtTime(target,at,tau)
- }
+ if(on)hornLevel.gain.cancelScheduledValues(now);
+ hornLevel.gain.setTargetAtTime(on ? 2 : 0,at,on ? .006 : .012);
  if(!on)hornCleanup=setTimeout(()=>{
   for(const tone of hornNotes)tone.stop();
   hornNotes=[]
