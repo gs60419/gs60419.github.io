@@ -383,11 +383,69 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
  .cluster{bottom:calc(100% + 2.7vh)}
 }
 @media(prefers-reduced-motion:reduce){#driverPads button{transition:none}}
+#packs{width:min(438px,94vw);max-height:91dvh;overflow:auto;overscroll-behavior:contain;padding:18px;color:#dcf6ff;background:linear-gradient(150deg,#12243a,#07101e 55%);border:1px solid #426477;border-radius:19px;box-shadow:0 24px 80px #000a;font:14px/1.5 system-ui}
+#packs::backdrop{background:#01051488}
+#packs [hidden]{display:none!important}
+#packs h2{font-size:18px;margin:0 auto 0 0;letter-spacing:.08em}
+#packs p,#packs small{color:#a6bfd4;font-size:12px;margin:7px 0}
+#packs button,#packs label,#packs input,#packs select{font:inherit;min-width:0}
+#packs :is(button,label,select){border-radius:9px;height:37px}
+#packs button:disabled{opacity:.45}
+#packs fieldset{min-width:0;border:0;margin:0;padding:0}
+#packs .row>*{flex:1}
+#packs .packTitle{display:flex;align-items:center;margin-bottom:12px}
+#packs .packTitle button{font-size:20px;width:34px;height:32px}
+#packs .row button[aria-pressed=true]{color:#8dffea;background:#154642;border-color:#5adac8}
+#packs :is(input[type=text],select){padding:7px 9px;width:100%;border:1px solid #344d63;border-radius:8px;background:#081220;color:#e7fcff}
+#packs input[type=checkbox]{position:static;opacity:1;width:16px;height:16px;accent-color:#74fbe6}
+#packs .packOpts{margin:12px 0;border:1px solid #314657;border-radius:12px;padding:5px 12px;background:#0b1726}
+#packs .packOpts label{justify-content:start;padding:0;gap:8px;font-size:13px;border:none;border-radius:0;background:none}
+#packs .packOpts label+label{border-top:1px solid #ffffff10}
+#packs .packOpts small{margin-left:auto}
+#packs .packOpts select{width:auto;margin-left:auto;height:30px;padding:2px}
+#packs .packPrimary{width:100%;background:#76f4df;color:#082324;font-weight:700;height:42px}
+#packs #packStatus{display:block;color:#9ffdec;font-size:13px;margin:8px 0;overflow-wrap:anywhere}
+#packs #packStatus.error{color:#ffb89f}
+#packs #packSummary{white-space:pre-line;overflow-wrap:anywhere;color:#daefff;max-height:30vh;overflow:auto;padding:12px;border:1px solid #304960;border-radius:12px;background:#06101f}
+#packs #packCover{display:block;margin:10px auto;max-width:100%;height:110px;object-fit:contain}
+#packs #packFileLabel{position:relative;width:100%;color:#8fe7ff;border:1px dashed #467796;background:#112335}
+#packs #packFile{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#packs .meta{margin-top:12px}
+#petPanel #petSection :is(#petPacks,#quickPet){padding:0 6px;margin:6px 0;color:#94f7e2;white-space:nowrap;flex:1}
 </style>
+<dialog id="packs" aria-labelledby="packHeading">
+<div class="packTitle"><h2 id="packHeading">夜駛分享包</h2><button id="packClose" aria-label="關閉分享包">×</button></div>
+<fieldset id="packFields">
+<label id="packFileLabel">開啟分享包 · .ndpet / .ndpack<input id="packFile" type="file" accept=".ndpet,.ndpack,.zip"></label>
+<p>也可以直接拖進遊戲。檔案只在本機處理，預覽後再決定是否套用。</p>
+<div id="packMake">
+<div class="row"><button id="packPetTab">桌寵包</button><button id="packThemeTab">主題包</button></div>
+<div class="row meta"><input id="packName" type="text" maxlength="64" placeholder="分享包名稱" aria-label="分享包名稱"><input id="packAuthor" type="text" maxlength="40" placeholder="作者（選填）" aria-label="作者"></div>
+<div class="packOpts">
+<div class="row" id="packPetRow"><label><input type="checkbox" id="packPets">桌寵</label><select id="packScope" aria-label="選擇要打包的桌寵"></select></div>
+<div id="packOptions">
+<label><input type="checkbox" id="packList" checked>播放清單與循環模式<small id="packSongCount"></small></label>
+<label id="packSubsetRow" hidden><input type="checkbox" id="packSubset">只打包臨時歌單<small id="packSubsetCount"></small></label>
+<label><input type="checkbox" id="packAudio">歌曲原檔、封面與歌詞<small id="packAudioSize"></small></label>
+<label><input type="checkbox" id="packPics">沿途圖庫與 GIF<small id="packPicCount"></small></label>
+<label><input type="checkbox" id="packScene" checked>場景編排、天氣與濾鏡</label>
+</div></div>
+<p id="packInfo"></p>
+<button class="packPrimary" id="packExport">下載分享包</button>
+</div>
+<div id="packReview" hidden>
+<img id="packCover" hidden alt="分享包預覽">
+<div id="packSummary"></div>
+<p id="packChanges"></p>
+<div class="row"><button id="packCancel">取消</button><button id="packApply" class="packPrimary">套用分享包</button></div>
+</div>
+</fieldset>
+<output id="packStatus" role="status"></output>
+</dialog>
 <aside id="playlist" popover>
 <div class="row"><strong>音樂庫</strong><output id="queueStatus"></output><button id="closeList" popovertarget="playlist" popovertargetaction="hide" aria-label="關閉音樂庫">×</button></div>
 <p>歌曲、封面和歌詞只在這台裝置上使用，不會傳到伺服器。此瀏覽器會自動保留最近的曲庫和播放進度，可隨時清除本機副本。</p>
-<div class="tools"><button class="sceneLink">場景編排 · AI 歌單</button><button id="demoList" hidden>回到內建歌單</button></div>
+<div class="tools"><button id="libraryPacks">主題包</button><button class="sceneLink">場景編排 · AI 歌單</button><button id="demoList" hidden>回到內建歌單</button></div>
 <div class="tools"><label>開啟本機資料夾<input id="musicFolder" type="file" webkitdirectory multiple></label><label>選擇歌曲<input id="pick" type="file" accept="audio/*,.flac,.m4a,.opus,.lrc,.txt,.jpg,.jpeg,.png,.webp,.gif" multiple></label>
 </div>
 <div class="tools"><button id="allList">全部歌曲</button><button id="subList">臨時歌單</button><button id="clearList">清空臨時</button><button id="showLyrics">歌詞</button></div>
@@ -455,6 +513,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <div class="row" id="petModes" role="group" aria-label="桌寵顯示">
 <button data-pet="cat">機器貓</button><button data-pet="custom" disabled>自訂</button><button data-pet="off">關閉</button>
 </div>
+<div class="row"><button id="quickPet">打包這隻</button><button id="petPacks">桌寵包 · 選擇與載入</button></div>
 <div id="petLineup" hidden>
 <div class="row"><button id="petPrev" aria-label="上一隻">‹</button><select id="petPick" aria-label="自訂桌寵名單"></select><button id="petNext" aria-label="下一隻">›</button></div>
 <div class="row"><small id="petCount"></small><select id="petCycle" aria-label="自訂桌寵輪播"><option value="0">手動切換</option><option value="track">每首歌換一隻</option><option value="30">每 30 秒輪播</option><option value="60">每分鐘輪播</option><option value="300">每 5 分鐘輪播</option></select></div>
@@ -1568,7 +1627,7 @@ async function changeTrack(files,index,direction,play,options={}){
    else analyse(track.audio);
    queuedSeek=null;scrubbing=false;buf=track.audio;setup(file.demoID!==undefined,dist>0,file.palette);
    library=files;songIndex=i;failed=skipped;
-   if($('petCycle').value==='track')autoPet();
+   if(!options.package&&$('petCycle').value==='track')autoPet();
    if(replacing){
     subset=[];usingSubset=false;showText=false;$('search').value='';
     mediaFiles=options.media||new Map();cacheID=options.cacheID||'';
@@ -2154,6 +2213,8 @@ onkeydown=e=>{
  if(e.code==='KeyM')$('mute').click()
  if(e.code==='KeyE')chooseExit(!chosen)
 };
+// Keep touch targeting on popup padding instead of the road behind it.
+for(const panel of document.querySelectorAll('[popover]'))panel.addEventListener('click',e=>e.stopPropagation());
 $('view').onpointerdown=e=>{
  // A press outside a popover should only dismiss it, never steer through it.
  if(e.button!==0||!e.isPrimary||document.querySelector(':popover-open'))return;
@@ -3140,7 +3201,7 @@ function schedulePet(){
  }
 }
 function autoPet(){
- if(!petBusy&&roster.length>1&&petMode==='custom'&&!document.hidden&&!$('petPanel').matches(':popover-open'))stepPet(1)
+ if(!petBusy&&roster.length>1&&petMode==='custom'&&!document.hidden&&!$('packs').open&&!$('petPanel').matches(':popover-open'))stepPet(1)
 }
 $('petPanel').addEventListener('toggle',schedulePet);
 document.addEventListener('visibilitychange',schedulePet);
@@ -3217,6 +3278,8 @@ async function changePet(file,action='add',index=petIndex){
    const saved=await musicStore('get',undefined,'seatPet');
    next=saved?.kind==='roster'?saved.items:saved?[saved]:[];
    try{index=Number(localStorage.getItem('nightDrive.petIndex'))||0}catch{}
+  }else if(action==='import'){
+   next.push(...file)
   }else if(action==='remove'){
    next.splice(index,1)
   }else if(action==='update'){
@@ -3312,7 +3375,7 @@ for(const option of petOptions){
  }
 }
 changePet(null,'restore');
-let adFiles=[],adCache=new Map(),badAds=new Set();
+let adFiles=[],adCache=new Map(),badAds=new Set(),previousGallery=null;
 let galleryVersion=0,gallerySaved=false;
 const frameAds=new Set();
 function adStatus(message){
@@ -3334,6 +3397,7 @@ async function restoreGallery(){
  }catch{adStatus('無法讀取已保存的圖庫，仍可選擇圖片。')}
 }
 async function replaceGallery(files){
+ previousGallery=null;$('resetAds').textContent='清除本機圖庫副本，恢復內建看板';
  const version=++galleryVersion;
  setAds(files);
  adStatus(files.length?'正在本機保存圖庫…':'正在清除本機圖庫副本…');
@@ -3356,7 +3420,13 @@ localPicker($('pictures'),$('folder'),selected=>{
  files.sort((a,b)=>a.name.localeCompare(b.name,'zh-TW',{numeric:true}));
  replaceGallery(files);$('ads').hidePopover()
 },adStatus);
-$('resetAds').onclick=()=>{replaceGallery([]);$('ads').hidePopover()};
+$('resetAds').onclick=()=>{
+ if(previousGallery){
+  setAds(previousGallery);previousGallery=null;
+  $('resetAds').textContent='清除本機圖庫副本，恢復內建看板'
+ }else replaceGallery([]);
+ $('ads').hidePopover()
+};
 const animatedAds=new WeakMap();
 function adSurface(w,h){
  const k=min(1,960/w,720/h);
@@ -6823,6 +6893,431 @@ $('sceneFile').onchange=async e=>{
   $('sceneError').textContent=(error instanceof SyntaxError?'無法解析 JSON，請檢查格式。':error.message)+' 原有設定仍生效。'
  }
 };
+
+// Night Drive v1 uses ZIP32 STORE: already compressed media can stay as Blob slices.
+(()=>{
+const panel=$('packs'),encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
+const status=$('packStatus'),fields=$('packFields'),scopePick=$('packScope');
+let petOnly=false,pending=null,coverUrl='',working=false;
+const MB=1048576,maxBytes=0xffffffff;
+function requirePack(ok,msg='分享包格式不正確或檔案不完整。'){if(!ok)throw Error(msg)}
+const array=(v,limit=10000)=>{requirePack(Array.isArray(v)&&v.length<=limit);return v};
+function num(v,a,b){requirePack(Number.isFinite(v)&&v>=a&&v<=b);return v}
+function str(v,limit=255){requirePack(typeof v==='string'&&v.length<=limit&&!/[\0-\x1f]/.test(v));return v}
+function nameOf(v){requirePack(str(v,512)&&!/[\\/]/.test(v)&&v!=='.'&&v!=='..');return v}
+const bytes=n=>n>=MB?(n/MB).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
+function say(text,error=false){status.textContent=text;status.classList.toggle('error',error)}
+const crcTable=Uint32Array.from({length:256},(_,n)=>{
+ for(let j=0;j<8;j++)n=(n>>>1)^((n&1)?0xedb88320:0);
+ return n
+});
+async function crc(blob){
+ let n=-1;
+ const stream=blob.stream().getReader();
+ try{
+  for(;;){
+   const {done,value}=await stream.read();if(done)break;
+   for(let i=0;i<value.length;i++)n=(n>>>8)^crcTable[(n^value[i])&255]
+  }
+ }finally{stream.releaseLock()}
+ return (~n)>>>0
+}
+const head=n=>new DataView(new ArrayBuffer(n));
+function put(v,offset,n,wide=false){if(wide)v.setUint32(offset,n,true);else v.setUint16(offset,n,true)}
+const word=(v,i)=>v.getUint16(i,true),long=(v,i)=>v.getUint32(i,true);
+async function archive(entries){
+ const chunks=[],directory=[];
+ let pos=0,dirSize=0;
+ requirePack(entries.length<=10000&&entries.reduce((n,e)=>n+e[1].size+76+2*e[0].length,22)<=maxBytes,'分享包超過 ZIP32 上限，請分批打包或取消歌曲原檔。');
+ for(const [path,file] of entries){
+  say('正在本機打包 '+(directory.length/2+1)+' / '+entries.length+' · '+bytes(pos));
+  const id=encoder.encode(path),sum=await crc(file),local=head(30),central=head(46);
+  put(local,0,0x04034b50,true);put(central,0,0x02014b50,true);put(central,4,20);
+  for(const [v,k] of [[local,4],[central,6]]){
+   put(v,k,20);put(v,k+8,33);put(v,k+10,sum,true);
+   put(v,k+14,file.size,true);put(v,k+18,file.size,true);put(v,k+22,id.length)
+  }
+  put(central,42,pos,true);
+  chunks.push(local,id,file);directory.push(central,id);
+  pos+=30+id.length+file.size;dirSize+=46+id.length
+ }
+ const end=head(22);put(end,0,0x06054b50,true);
+ put(end,8,entries.length);put(end,10,entries.length);put(end,12,dirSize,true);put(end,16,pos,true);
+ return new Blob([...chunks,...directory,end],{type:'application/zip'})
+}
+async function unpack(file){
+ const read=async(i,n)=>new DataView(await file.slice(i,i+n).arrayBuffer());
+ requirePack(file.size>=22&&file.size<=maxBytes);
+ const end=await read(file.size-22,22),count=word(end,10),pos=long(end,16),size=long(end,12);
+ requirePack(long(end,0)===0x06054b50&&count>0&&count<=10000&&word(end,8)===count&&size<=2*MB&&pos+size+22===file.size,'請選擇夜駛匯出的原始分享包。');
+ const dir=await read(pos,size),files=new Map();
+ let offset=0,k=0;
+ for(let i=0;i<count;i++){
+  const len=word(dir,k+28),n=long(dir,k+24),sum=long(dir,k+16);
+  requirePack(long(dir,k)===0x02014b50&&!word(dir,k+8)&&!word(dir,k+10)&&n===long(dir,k+20)&&long(dir,k+42)===offset&&len<=80);
+  const path=decoder.decode(new Uint8Array(dir.buffer,k+46,len));
+  requirePack(/^(manifest\.json|(?:music|pets|gallery|media|cover)\/\d+\.[a-z0-9]{1,10})$/.test(path)&&!files.has(path));
+  const h=await read(offset,30+len);
+  requirePack(long(h,0)===0x04034b50&&!word(h,6)&&!word(h,8)&&long(h,14)===sum&&long(h,18)===n&&long(h,22)===n&&word(h,26)===len&&!word(h,28)&&decoder.decode(new Uint8Array(h.buffer,30))===path);
+  offset+=30+len;requirePack(offset+n<=pos);
+  const data=file.slice(offset,offset+n);
+  say('正在檢查 '+(i+1)+' / '+count);
+  requirePack(await crc(data)===sum,'檔案校驗失敗，請重新取得完整分享包。');
+  files.set(path,data);offset+=n;k+=46+len
+ }
+ requirePack(k===size&&offset===pos&&files.has('manifest.json')&&files.get('manifest.json').size<=4*MB);
+ return {files,m:JSON.parse(decoder.decode(await files.get('manifest.json').arrayBuffer()))}
+}
+function packSongs(){
+ return $('packSubset').checked?subset.map(i=>library[i]):library
+}
+function sceneData(){
+ if(!sheet)return null;
+ const only=$('packList').checked&&$('packSubset').checked;
+ const names=only?new Set(['*',...packSongs().map(f=>songKey(f.name))]):null;
+ const data={version:1,playlist:sheet.title,defaults:sheet.defaults,songs:Array.from(sheet.songs,([match,v])=>({
+  match,...v.settings,cues:v.cues.map(c=>({at:c.at,...c.settings,...(c.burst?{burst:'fireworks'}:{})}))
+ }))}
+ if(only){
+  data.songs=data.songs.filter(s=>names.has(s.match));
+  try{parseScenes(data)}catch{return null}
+ }
+ return data
+}
+function selectedPets(){
+ if(!$('packPets').checked)return [];
+ if(scopePick.value==='cat')return ['cat'];
+ if(scopePick.value==='all')return roster.slice();
+ return [roster[petIndex]]
+}
+function settings(){
+ return {dream:Number(baseScene?.dream??$('dream').value),split:$('splitFX').valueAsNumber,
+  weather:baseScene?.weather??weatherMode,route:baseScene?.route??route,scene:sceneData()}
+}
+const extOf=name=>name.split('.').pop().toLowerCase();
+const images=['png','gif','webp','jpg','jpeg','avif','bmp'];
+function exportData(){
+ const entries=[],ids=new Map(),pets=selectedPets();
+ const m={format:'neon-drift',version:1,type:petOnly?'ndpet':'ndpack',name:$('packName').value.trim()||(petOnly?'我的桌寵':'夜駛主題'),author:$('packAuthor').value.trim()};
+ function asset(folder,file){
+  if(ids.has(file))return ids.get(file);
+  let name=nameOf(file.name),ext=extOf(name);
+  if(folder==='pets'&&!['png','gif','webp'].includes(ext)){
+   ext=({ 'image/gif':'gif','image/webp':'webp','image/png':'png' })[file.type];
+   requirePack(ext,'桌寵圖片需有 PNG、GIF 或 WebP 副檔名。');
+   name+='.'+ext
+  }
+  requirePack(/^[a-z0-9]{1,10}$/.test(ext),'檔案缺少可辨識的副檔名。');
+  const path=folder+'/'+(entries.length+1)+'.'+ext;
+  const ref={path,name};entries.push([path,file]);ids.set(file,ref);return ref
+ }
+ if(pets.length){
+  m.pets=pets.map(item=>{
+   if(item==='cat')return {kind:'cat'};
+   if(item.kind!=='layers')return {kind:'single',image:asset('pets',item)};
+   return {kind:'layers',head:asset('pets',item.head),body:asset('pets',item.body),back:item.back?asset('pets',item.back):null,
+    fit:item.fit||{},pivot:item.pivot??60,swing:item.swing??65}
+  });
+  m.active=pets.length>1?petIndex:0;m.cycle=cyclePet.value
+ }
+ if(!petOnly){
+  if($('packPics').checked)m.gallery=adFiles.map(f=>asset('gallery',f));
+  if($('packScene').checked)m.visual=settings();
+  if($('packList').checked){
+   const full=$('packAudio').checked;
+   const only=$('packSubset').checked,tracks=packSongs();
+   m.music={mode,index:only?max(0,subset.indexOf(songIndex)):songIndex,subset:only?[]:subset.slice(),usingSubset:!only&&usingSubset,tracks:tracks.map(f=>{
+    if(f.demoID!==undefined)return {demo:f.demoID,name:f.name};
+    const row={name:nameOf(f.name)};
+    if(full){
+     row.audio=asset('music',f);
+     for(const [type,keys] of Object.entries(mediaKeys(f))){
+      const companion=keys.map(k=>mediaFiles.get(k)).find(Boolean);
+      if(companion)row[type]=asset('media',companion)
+     }
+    }
+    return row
+   })}
+  }
+ }
+ requirePack(m.music||m.visual||m.gallery?.length||m.pets?.length,'請至少選一項內容。');
+ return {entries,m}
+}
+
+function fileType(ext){
+ return ({jpg:'image/jpeg',jpeg:'image/jpeg',mp3:'audio/mpeg',m4a:'audio/mp4',lrc:'text/plain',txt:'text/plain'})[ext]||
+ (images.includes(ext)?'image/':'audio/')+ext
+}
+async function checkPack(file){
+ const {m,files}=await unpack(file);
+ requirePack(m?.format==='neon-drift'&&m.version===1&&['ndpack','ndpet'].includes(m.type),'不支援的分享包版本。');
+ const lines=[str(m.name,64)+(str(m.author,40)?' · '+m.author:''),bytes(file.size)];
+ const result={lines,items:[],ads:[],changes:[]},cache=new Map();
+ function take(ref,folder,types){
+  const name=nameOf(ref.name),ext=extOf(name),path=str(ref.path,80);
+  requirePack(path.startsWith(folder+'/')&&path.endsWith('.'+ext)&&files.has(path)&&types.includes(ext));
+  if(cache.has(path)){requirePack(cache.get(path).name===name);return cache.get(path)}
+  const blob=files.get(path);
+  requirePack(blob.size>0);
+  const f=new File([blob],name,{type:fileType(ext)});
+  cache.set(path,f);return f
+ }
+ if(m.type==='ndpet')requirePack(m.pets?.length&&!m.music&&!m.gallery&&!m.visual);
+ if(m.pets){
+  const decoded=new Map();
+  async function layer(ref){
+   const f=take(ref,'pets',['png','gif','webp']);
+   if(!decoded.has(f)){
+    const item=await readPetImage(f,false);
+    URL.revokeObjectURL(item.url);decoded.set(f,{file:item.file,w:item.w,h:item.h})
+   }
+   return decoded.get(f)
+  }
+  const pets=array(m.pets,10000);
+  requirePack(pets.length&&Number.isInteger(m.active)&&m.active>=0&&m.active<pets.length&&['0','track','30','60','300'].includes(m.cycle));
+  result.active=m.active;result.cycle=m.cycle;
+  for(const pet of pets){
+   if(pet.kind==='cat'){requirePack(pets.length===1);result.cat=true;continue}
+   if(pet.kind==='single'){result.items.push((await layer(pet.image)).file);continue}
+   requirePack(pet.kind==='layers');
+   const head=await layer(pet.head),body=await layer(pet.body),back=pet.back?await layer(pet.back):null;
+   requirePack([head,back].every(p=>!p||p.w===body.w&&p.h===body.h),'桌寵圖層尺寸不一致。');
+   const fit={};
+   for(const k of layerKeys){
+    const p=pet.fit?.[k];
+    if(p)fit[k]={X:num(p.X,-20,20),Y:num(p.Y,-20,20),Scale:num(p.Scale,70,130)}
+   }
+   result.items.push({kind:'layers',fit,pivot:num(pet.pivot,25,85),swing:num(pet.swing,0,100),head:head.file,body:body.file,back:back?.file})
+  }
+  lines.push(result.cat?'內建機器貓':'桌寵 '+pets.length+' 隻 · 分層 '+result.items.filter(v=>v.kind==='layers').length+' 隻');
+  result.changes.push(result.cat?'切換到內建機器貓。':'桌寵加入本機自訂名單，保留原有角色。'+(pets.length>1?'輪播設定會套用到合併後的名單。':''))
+ }
+ if(m.gallery){
+  result.ads=array(m.gallery).map(v=>take(v,'gallery',images));
+  requirePack(result.ads.length);
+  lines.push('圖庫 '+result.ads.length+' 張')
+ }
+ if(m.visual){
+  const v=m.visual;requirePack(skyButtons.some(b=>b.dataset.sky===v.weather));
+  requirePack(v.route===0||v.route===1);
+  result.visual={dream:num(v.dream,0,100),split:num(v.split,0,100),weather:v.weather,route:v.route,scene:v.scene?parseScenes(v.scene):null};
+  lines.push('場景 · '+(result.visual.scene?.title||(v.route?'河濱高架':'市區高架'))+' · '+skyButtons.find(b=>b.dataset.sky===v.weather).textContent,
+   '夢核 '+v.dream+'% · 紅藍重影 '+v.split+'%')
+ }
+ if(m.music){
+  const {tracks,index,mode,subset,usingSubset}=m.music;
+  requirePack(array(tracks).length&&Object.hasOwn(modeNames,mode)&&typeof usingSubset==='boolean');
+  const validId=i=>Number.isInteger(i)&&i>=0&&i<tracks.length;
+  requirePack(validId(index)&&array(subset).every(validId)&&new Set(subset).size===subset.length&&(!usingSubset||subset.includes(index)));
+  const pool=new Map(),found=new Map(),media=new Map(),songs=[],missing=[];
+  for(const f of library){
+   const key=songKey(f.name);
+   if(!pool.has(key))pool.set(key,[]);
+   pool.get(key).push(f)
+  }
+  let embedded=0;
+  for(const [i,row] of tracks.entries()){
+   const name=nameOf(row.name);let f;
+   if(row.demo!==undefined){
+    requirePack(Number.isInteger(row.demo)&&demoSongs[row.demo]?.name===name);
+    f=demoSongs[row.demo]
+   }else if(row.audio){
+    f=take(row.audio,'music',['mp3','wav','aac','m4a','flac','ogg','oga','opus','aif','aiff','webm','weba','mp4','wma','alac','m4b','caf']);
+    requirePack(f.name===name&&!savedPaths.has(f));
+    savedPaths.set(f,'track-'+i+'/'+name);
+    const keys=mediaKeys(f);
+    if(row.pictures)media.set(keys.pictures[0],take(row.pictures,'media',images));
+    if(row.words)media.set(keys.words[0],take(row.words,'media',['lrc','txt']));
+    embedded++
+   }else{
+    f=pool.get(songKey(name))?.shift();
+    if(!f){missing.push(name);continue}
+    for(const keys of Object.values(mediaKeys(f)))for(const k of keys)if(mediaFiles.has(k))media.set(k,mediaFiles.get(k))
+   }
+   found.set(i,songs.length);songs.push(f)
+  }
+  const sub=subset.filter(i=>found.has(i)).map(i=>found.get(i));
+  const use=usingSubset&&sub.length>0;
+  if(songs.length)result.music={songs,index:found.get(index)??(use?sub[0]:0),mode,media,subset:sub,use};
+  lines.push('歌單 '+tracks.length+' 首 · 含 '+embedded+' 首原檔 · '+modeNames[mode]+'循環');
+  if(missing.length)lines.push('本機缺少 '+missing.length+' 首，將略過\n'+missing.slice(0,6).join('、')+(missing.length>6?'…':''));
+  if(!songs.length)lines.push('沒有配對歌曲，保留目前曲庫。');
+  else lines.push(songs.slice(0,5).map((f,i)=>(i+1)+'  '+f.name).join('\n')+(songs.length>5?'\n…':''))
+ }
+ if(m.cover)result.cover=take(m.cover,'cover',images);
+ requirePack(cache.size+1===files.size);
+ if(result.music||result.visual||result.ads.length)result.changes.push('歌曲、圖庫與場景僅在這次開啟時套用，重新整理可回到原設定。');
+ result.ready=!!result.changes.length;
+ if(!result.ready)result.changes.push('請先載入同名歌曲，再開啟此包。');
+ return result
+}
+async function applyPack(data){
+ requirePack(!petBusy&&!busy&&!saving,'請等目前的讀取完成後再套用。');
+ const {music,visual,ads,items}=data;
+ if(music){
+  await changeTrack(music.songs,music.index,1,false,{media:music.media,mode:music.mode,package:true});
+  requirePack(library===music.songs,'沒有可播放的歌曲，未套用分享包。');
+  subset=music.subset;usingSubset=music.use&&subset.includes(songIndex);
+  planNext(true);refreshLibrary()
+ }
+ if(visual){
+  if(sheet)setSceneSheet(null);
+  $('dream').value=visual.dream;$('splitFX').value=visual.split;
+  tuneDream();tuneSplit();chooseWeather(visual.weather,false);
+  pendingRoute=visual.route;syncScene();
+  if(visual.scene)setSceneSheet(visual.scene)
+ }
+ if(ads.length){
+  if(!previousGallery)previousGallery=adFiles;
+  galleryVersion++;setAds(ads);$('resetAds').textContent='結束主題圖庫，還原原本圖片'
+ }
+ if(data.cat)selectPetMode('cat');
+ if(items.length){
+  const count=roster.length;
+  await changePet(items,'import',count+data.active);
+  requirePack(roster.length===count+items.length,$('petState').textContent);
+  if(items.length>1){cyclePet.value=data.cycle;cyclePet.onchange()}
+ }
+ const warning=items.length&&$('petState').textContent.includes('未能保存');
+ say(warning?'本次已套用，桌寵未能保存。請檢查本機空間。':'已套用「'+data.lines[0]+'」'+(music?'，按播放鍵出發。':'。'));
+ resetReview()
+}
+
+async function makeCover(){
+ const pets=selectedPets(),item=pets[scopePick.value==='all'?petIndex:0];
+ const sources=item==='cat'?[ $('petSample').href ]:item?.kind==='layers'?[item.back,item.body,item.head].filter(Boolean):
+  item?[item]:!petOnly&&$('packPics').checked?[adFiles[0]]:[];
+ if(!sources.length)return null;
+ const g=surface(240,240);
+ for(const source of sources){
+  const img=new Image(),url=typeof source==='string'?source:URL.createObjectURL(source);
+  try{
+   img.src=url;await img.decode();
+   const s=min(240/img.naturalWidth,240/img.naturalHeight);
+   g.drawImage(img,(240-img.naturalWidth*s)/2,(240-img.naturalHeight*s)/2,img.naturalWidth*s,img.naturalHeight*s)
+  }finally{if(typeof source!=='string')URL.revokeObjectURL(url)}
+ }
+ return new Promise(resolve=>g.canvas.toBlob(resolve))
+}
+async function exportPack(){
+ const {m,entries}=exportData();
+ const cover=await makeCover().catch(()=>null);
+ if(cover){
+  m.cover={name:'cover.png',path:'cover/0.png'};
+  entries.push([m.cover.path,cover])
+ }
+ const manifest=new Blob([JSON.stringify(m,null,2)],{type:'application/json'});
+ requirePack(manifest.size<=4*MB,'設定過大，請分批匯出。');
+ entries.unshift(['manifest.json',manifest]);
+ const blob=await archive(entries);
+ const filename=m.name.replace(/[\\/:*?"<>|]/g,'_')+'.'+m.type;
+ downloadLocal(filename,blob);say('已建立 '+filename+' · '+bytes(blob.size))
+}
+function resetReview(){
+ pending=null;$('packReview').hidden=true;$('packMake').hidden=false;
+ $('packCover').hidden=true;$('packCover').removeAttribute('src');
+ if(coverUrl)URL.revokeObjectURL(coverUrl);
+ coverUrl='';$('packSummary').textContent=''
+}
+function updateOptions(){
+ const list=$('packList'),audio=$('packAudio'),pet=$('packPets');
+ $('packSubsetRow').hidden=!subset.length||!list.checked;
+ if($('packSubsetRow').hidden)$('packSubset').checked=false;
+ const tracks=packSongs(),local=tracks.some(f=>f.demoID===undefined);
+ $('packSongCount').textContent=tracks.length+' 首';
+ $('packSubsetCount').textContent=subset.length+' 首';
+ $('packAudioSize').textContent=local?bytes(tracks.reduce((n,f)=>n+(f.size||0),0)):'內建曲免附檔';
+ audio.disabled=!list.checked||!local;
+ if(audio.disabled)audio.checked=false;
+ scopePick.disabled=!pet.checked;
+ try{
+  const {entries}=exportData(),size=entries.reduce((sum,row)=>sum+row[1].size,0);
+  $('packInfo').textContent='約 '+bytes(size)+'，另加設定與預覽圖。'+
+   (!petOnly&&list.checked&&!audio.checked?'歌單依檔名配對本機歌曲，內建曲可直接使用。':'')+
+   '請確認檔名、作品與內嵌資訊適合分享。';
+  $('packExport').disabled=false
+ }catch(e){$('packExport').disabled=true;$('packInfo').textContent=e.message}
+}
+function configure(only){
+ petOnly=only;
+ $('packPetTab').setAttribute('aria-pressed',String(only));
+ $('packThemeTab').setAttribute('aria-pressed',String(!only));
+ $('packOptions').hidden=only;
+ $('packPets').checked=only||petMode!=='off';
+ $('packPets').disabled=only;
+ scopePick.replaceChildren();
+ if(roster.length){
+  scopePick.add(new Option('目前自訂 · '+(petIndex+1),'active'));
+  scopePick.add(new Option('全部自訂 · '+roster.length+' 隻','all'))
+ }
+ scopePick.add(new Option('內建機器貓','cat'));
+ scopePick.value=!roster.length||petMode==='cat'?'cat':only?'active':'all';
+ $('packPics').checked=!!adFiles.length;$('packPics').disabled=!adFiles.length;
+ $('packAudio').checked=false;$('packList').checked=$('packScene').checked=true;
+ $('packSubset').checked=false;
+ $('packPicCount').textContent=adFiles.length+' 張';
+ $('packExport').textContent=only?'下載桌寵包 .ndpet':'下載主題包 .ndpack';
+ updateOptions()
+}
+function openPack(only){
+ if(working)return;
+ for(const p of document.querySelectorAll(':popover-open'))p.hidePopover();
+ resetReview();say('');$('packName').value='';configure(only);
+ if(!panel.open)panel.showModal();
+ panel.scrollTop=0;clearTimeout(petTimer)
+}
+async function task(fn){
+ if(working)return;
+ working=true;fields.disabled=true;$('packClose').disabled=true;
+ try{await fn()}catch(err){say(err instanceof SyntaxError||err instanceof TypeError||err instanceof RangeError?'無法讀取，請確認分享包完整且版本相符。':err.message||'無法讀取分享包。',true)}
+ finally{working=false;fields.disabled=false;$('packClose').disabled=false}
+}
+function review(file){
+ if(!file||working)return;
+ if(!panel.open)openPack(false);
+ task(async()=>{
+  resetReview();say('正在檢查分享包…');
+  pending=await checkPack(file);
+  $('packMake').hidden=true;$('packReview').hidden=false;
+  $('packSummary').textContent=pending.lines.join('\n');
+  $('packChanges').textContent=pending.changes.join(' ');
+  $('packApply').disabled=!pending.ready;
+  if(pending.cover){
+   coverUrl=URL.createObjectURL(pending.cover);$('packCover').src=coverUrl;$('packCover').hidden=false
+  }
+  say('');panel.scrollTop=0
+ })
+}
+$('libraryPacks').onclick=()=>openPack(false);
+$('petPacks').onclick=()=>openPack(true);
+$('quickPet').onclick=()=>{
+ if(petBusy||working)return;
+ const item=petMode==='cat'?null:roster[petIndex];
+ openPack(true);
+ $('packName').value=item?titleFor(item.head||item).slice(0,64):'薄荷機器貓';
+ if(item)scopePick.value='active';
+ task(exportPack)
+};
+$('packThemeTab').onclick=()=>configure(false);
+$('packPetTab').onclick=()=>configure(true);
+$('packMake').onchange=()=>{say('');updateOptions()};
+$('packFile').onchange=e=>{const f=e.target.files[0];e.target.value='';review(f)};
+$('packCancel').onclick=()=>{resetReview();say('')};
+$('packApply').onclick=()=>task(async()=>{say('正在套用…');await applyPack(pending);configure(petOnly)});
+$('packExport').onclick=()=>task(exportPack);
+$('packClose').onclick=()=>panel.close();
+panel.oncancel=e=>{if(working)e.preventDefault()};
+panel.onclose=()=>{resetReview();schedulePet()};
+panel.onkeydown=e=>e.stopPropagation();
+window.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
+window.addEventListener('drop',e=>{
+ if(!e.dataTransfer.files.length)return;
+ e.preventDefault();
+ const f=e.dataTransfer.files[0];
+ if(/\.(ndpet|ndpack|zip)$/i.test(f.name))review(f)
+});
+})();
+
 buf={duration:80};beats=Array.from({length:128},(_,i)=>i*.625);levels=beats.map((_,i)=>.43+.26*sin(i*.17));setup(true);buf=null;
 planNext(true);refreshLibrary();updateMedia(demoSongs[0]);frame();
 restoreGallery();restoreLibraries().then(()=>{if(!buf)prepare().catch(()=>{})});
