@@ -86,42 +86,45 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
  .hint{margin-top:0}.cluster small{display:none}#tip{bottom:calc(var(--screen) + 12vh)}
 }
 @media(max-width:380px){.player label svg{display:none}#exitChoice{font-size:10px}}
-#ads{inset:auto 0 calc(var(--strip) + 3vh);margin:0 auto;width:min(292px,92vw);padding:18px;border:1px solid #81d9ed44;border-radius:18px;background:#07111bf5;color:#e5faff;box-shadow:0 14px 60px #0009}
-#ads{max-height:calc(94dvh - var(--strip));overflow:auto}
-#ads p{font-size:12px;color:#aac3d4;line-height:1.7;margin:8px 0 14px}
-#petSection{border-top:1px solid #405362;margin-top:15px;padding-top:13px}
-#ads #petSection button{width:auto;margin:0;height:36px}
-#ads #petModes{gap:4px;margin:10px 0}
-#ads #petModes button{flex:1;padding:0 3px;color:#c8d5e6}
-#ads #petModes button[aria-pressed=true]{background:#164644;color:#baffee;border-color:#66e7d0}
+:is(#ads,#petPanel){inset:auto 0 calc(var(--strip) + 3vh);margin:0 auto;width:min(292px,92vw);padding:18px;border:1px solid #81d9ed44;border-radius:18px;background:#07111bf5;color:#e5faff;box-shadow:0 14px 60px #0009}
+:is(#ads,#petPanel){max-height:calc(94dvh - var(--strip));overflow:auto}
+:is(#ads,#petPanel) p{font-size:12px;color:#aac3d4;line-height:1.7;margin:8px 0 14px}
+#petPanel{width:min(350px,94vw);--lamp:#89f2dc;border-color:#89f2dc66;overscroll-behavior:contain}
+#petPanel .lampHeading{position:sticky;top:-18px;background:#08141f;z-index:2;padding:12px 0;margin-top:-12px}
+#petPanel:popover-open ~ footer #petMenu{color:#89f2dc;background:#123337;border-color:#67dec977}
+nav>button{width:11%}
+#petPanel #petSection button{width:auto;margin:0;height:36px}
+#petPanel #petModes{gap:4px;margin:10px 0}
+#petPanel #petModes button{flex:1;padding:0 3px;color:#c8d5e6}
+#petPanel #petModes button[aria-pressed=true]{background:#164644;color:#baffee;border-color:#66e7d0}
 #petModes button:disabled{opacity:.45;cursor:default}
-#ads #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
-#ads .petMotion input{position:static;width:auto;opacity:1;accent-color:#75f9e0}
+#petPanel #petSection .petMotion{justify-content:flex-start;padding:0;color:#bdd8ec}
+#petPanel .petMotion input{position:static;width:auto;opacity:1;accent-color:#75f9e0}
 #petState{display:block;color:#87eadb;font-size:12px;overflow-wrap:anywhere}
 #petKit{border:1px solid #5f8aa655;border-radius:10px;background:#0d1c2a;margin-top:7px;font-size:13px}
 #petKit summary{cursor:pointer;padding:10px;color:#a0ffed;font-weight:600}
 #petKit .kitBody{padding:0 10px 10px}
-#ads #petKit p{margin:0 0 8px}
-#ads #petKit p:last-child{margin:8px 0 0}
+#petPanel #petKit p{margin:0 0 8px}
+#petPanel #petKit p:last-child{margin:8px 0 0}
 #petKit textarea{display:block;box-sizing:border-box;width:100%;height:106px;resize:vertical;border-radius:6px;border:1px solid #3e5369;background:#060e18;color:#e0edf9;font:13px/1.6 system-ui;padding:8px;user-select:text}
-#ads #petKit button{flex:1;margin-top:7px;padding:0 6px;font-size:12px;white-space:nowrap}
-#ads #petKit #petCopy{width:100%;background:#154442;color:#bcfff8;border-color:#377875}
-#ads #petKit #petFormats button{margin:0 0 8px;color:#c3d0e4}
-#ads #petKit #petFormats button[aria-pressed=true]{background:#184442;color:#acfff0;border-color:#64dfce}
+#petPanel #petKit button{flex:1;margin-top:7px;padding:0 6px;font-size:12px;white-space:nowrap}
+#petPanel #petKit #petCopy{width:100%;background:#154442;color:#bcfff8;border-color:#377875}
+#petPanel #petKit #petFormats button{margin:0 0 8px;color:#c3d0e4}
+#petPanel #petKit #petFormats button[aria-pressed=true]{background:#184442;color:#acfff0;border-color:#64dfce}
 #petKitStatus{display:block;color:#a0ffed;font-size:12px;margin-top:5px}
 #petKitStatus:empty{display:none}
 #petLayers{margin:8px 0;padding:9px;background:#0b1724;border:1px solid #375166;border-radius:10px;font-size:13px}
 #petLayers summary{cursor:pointer;color:#9cffe9;font-weight:600}
 #petFormats{gap:4px}
-#ads #petKit #petFormats button{padding:0 3px}
+#petPanel #petKit #petFormats button{padding:0 3px}
 #petLayers label{min-width:0;display:grid;text-align:center}
 #petLayers label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #petLayers .row{margin-top:8px}
 #petLayers button:disabled{opacity:.5;cursor:default}
-#ads #petLayers button{width:100%;margin-top:8px}
-#ads #petLayers p{margin:7px 0}
+#petPanel #petLayers button{width:100%;margin-top:8px}
+#petPanel #petLayers p{margin:7px 0}
 #petLayers a{color:#91dfef}
-#ads #neckPivot{position:static;opacity:1;accent-color:#72f9dd;width:100%;margin:6px 0}
+#petPanel #neckPivot{position:static;opacity:1;accent-color:#72f9dd;width:100%;margin:6px 0}
 #layerStatus{display:block;font-size:12px;color:#ffd49c;overflow-wrap:anywhere}
 #layerView{position:relative;width:96px;height:128px;margin:10px auto;background:linear-gradient(140deg,#354463,#162235);border-radius:8px}
 #layerView img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
@@ -147,10 +150,10 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
  .petDock.occupied{bottom:calc(100% + 13vh);width:18vw}
  #petTouch{height:24vw}
 }
-#ads label{position:relative;flex:1;padding:0 8px;font-size:13px;height:36px;margin:0}
-#ads input{position:absolute;width:1px;opacity:0}
-#ads button{width:100%;height:32px;margin-top:10px;font-size:12px;color:#81ffeb}
-#ads button[hidden]{display:none}
+:is(#ads,#petPanel) label{position:relative;flex:1;padding:0 8px;font-size:13px;height:36px;margin:0}
+:is(#ads,#petPanel) input{position:absolute;width:1px;opacity:0}
+:is(#ads,#petPanel) button{width:100%;height:32px;margin-top:10px;font-size:12px;color:#81ffeb}
+:is(#ads,#petPanel) button[hidden]{display:none}
 #adState{display:block;margin-top:12px;color:#87eadb;font-size:12px}
 #adMenu.active{color:#75f9e0;border-color:#75f9e088}
 #dreamPanel{inset:auto 0 calc(var(--strip) + 3vh);margin:0 auto;width:min(286px,92vw);padding:16px 19px;border:1px solid #b2a6ff55;border-radius:18px;background:#090d20f5;color:#f1edff;box-shadow:0 14px 60px #0009}
@@ -289,8 +292,8 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 @media(orientation:landscape) and (max-height:560px){
  #dreamPanel.fromLamp,#ads.fromLamp,#scenes.fromLamp{bottom:23vh;max-height:74dvh}
 }
-.fromLamp .lampHeading{display:flex;align-items:center;justify-content:space-between;color:var(--lamp);margin-bottom:13px;border-bottom:1px solid #b2c6ff29;padding-bottom:10px}
-.fromLamp .lampHeading button,#ads .lampHeading button{background:transparent;color:#cee1f3;font-size:20px;width:30px;height:28px;padding:0;margin:0}
+:is(.fromLamp,#petPanel,#ads) .lampHeading{display:flex;align-items:center;justify-content:space-between;color:var(--lamp);margin-bottom:13px;border-bottom:1px solid #b2c6ff29;padding-bottom:10px}
+.fromLamp .lampHeading button,:is(#ads,#petPanel) .lampHeading button{background:transparent;color:#cee1f3;font-size:20px;width:30px;height:28px;padding:0;margin:0}
 #dreamPanel.fromLamp>.sceneLink,#dreamPanel.fromLamp>[data-group]:not(.selected){display:none}
 #dreamPanel.fromLamp :is(#weather,#driveSettings){margin:0;padding:0;border:none}
 #dreamPanel.fromLamp #driveSettings>strong,#dreamPanel.fromLamp #weather strong span{display:none}
@@ -375,7 +378,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <p>③ 把 AI 回傳的 JSON 存到裝置，在上方開啟。沒有指定的項目沿用遊戲設定。</p>
 </aside>
 <aside id="ads" popover>
-<div class="lampHeading"><strong>圖庫與桌寵</strong><button popovertarget="ads" popovertargetaction="hide" aria-label="關閉圖庫">×</button></div>
+<div class="lampHeading"><strong>沿途圖庫</strong><button popovertarget="ads" popovertargetaction="hide" aria-label="關閉圖庫">×</button></div>
 <strong>沿途看板與車身彩繪</strong>
 <p>圖片只會出現在你自己的遊戲畫面，不會傳到伺服器。此瀏覽器會自動保留最近的圖庫，清除副本不會刪除原圖。</p>
 <p>可選多張圖片或整個資料夾（含子資料夾）。看板、卡車、公車、遊覽車和彩繪捷運會依檔名輪播，也支援動態 GIF。</p>
@@ -383,8 +386,10 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <label>選擇圖片<input id="pictures" type="file" multiple accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp"></label></div>
 <output id="adState">使用內建霓虹看板</output>
 <button id="resetAds" hidden>清除本機圖庫副本，恢復內建看板</button>
+</aside>
+<aside id="petPanel" popover aria-labelledby="petTitle">
+<div class="lampHeading"><strong id="petTitle">副駕駛桌寵</strong><button popovertarget="petPanel" popovertargetaction="hide" aria-label="關閉桌寵設定">×</button></div>
 <section id="petSection">
-<strong>副駕駛桌寵</strong>
 <div class="row" id="petModes" role="group" aria-label="桌寵顯示">
 <button data-pet="cat">機器貓</button><button data-pet="custom" disabled>自訂</button><button data-pet="off">關閉</button>
 </div>
@@ -469,7 +474,8 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 </button></div></section>
 <nav>
 <button id="dreamMenu" popovertarget="dreamPanel" title="天氣與夢核濃度" aria-label="天氣與夢核濃度"><svg viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11A8.3 8.3 0 0 1 10 3Z"/><path d="m17 2 1.1 3.9L22 7l-3.9 1.1L17 12l-1.1-3.9L12 7l3.9-1.1Z"/></svg></button>
-<button id="adMenu" popovertarget="ads" title="看板、車身與桌寵圖片" aria-label="看板、車身與桌寵圖片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m4 16 5-5 3 3 3-4 6 6M9 21h6m-3-3v3"/><circle cx="8" cy="8" r="1"/></svg></button>
+<button id="adMenu" popovertarget="ads" title="看板與車身彩繪圖庫" aria-label="看板與車身彩繪圖庫"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m4 16 5-5 3 3 3-4 6 6M9 21h6m-3-3v3"/><circle cx="8" cy="8" r="1"/></svg></button>
+<button id="petMenu" popovertarget="petPanel" title="副駕駛桌寵" aria-label="副駕駛桌寵"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="fill:currentColor;stroke:none"><ellipse cx="4" cy="10" rx="2.2" ry="3"/><ellipse cx="9" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="15" cy="5.5" rx="2.3" ry="3.2"/><ellipse cx="20" cy="10" rx="2.2" ry="3"/><path d="M5 18Q5 16 8 13Q12 8 16 13Q19 16 19 18Q19 22 15 21Q12 20 9 21Q5 22 5 18"/></svg></button>
 <button id="help" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 14h8"/></svg></button>
 <div class="volumeBox">
 <button id="mute" title="靜音" aria-label="靜音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="sound" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
@@ -483,7 +489,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 <button style="--lamp:#4dffe1" popovertarget="dreamPanel" data-page="weather" title="天氣與閃電"><i></i><span>天氣</span></button>
 <button style="--lamp:#ffdf99" popovertarget="scenes" title="場景編排與 AI 歌單"><i></i><span>場景</span></button>
 <button style="--lamp:#ff906e" popovertarget="dreamPanel" data-page="drive" title="行駛模式與動態效果"><i></i><span>行駛</span></button>
-<button style="--lamp:#ff5485" popovertarget="ads" title="圖庫與桌寵"><i></i><span>圖庫</span></button>
+<button style="--lamp:#ff5485" popovertarget="ads" title="沿途圖庫"><i></i><span>圖庫</span></button>
 </div><div class="hint" id="mood">陪你夜駛</div></section>
 <div class="petDock"><button id="petTouch" hidden aria-label="摸摸副駕駛桌寵" title="摸摸我">
 <span id="petPose"><span id="petRig"><img id="seatPet" draggable="false" alt=""><img id="petHead" hidden alt=""></span></span>
@@ -2030,8 +2036,8 @@ function steer(d){
 }
 onkeydown=e=>{
  if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.target.closest?.('.lamps,#petTouch,#driverPads')&&['Space','Enter'].includes(e.code))return;
- if(e.target.closest?.('#ads,#dreamPanel,#playlist,#scenes')||$('ads').offsetWidth||$('dreamPanel').offsetWidth||$('playlist').offsetWidth||$('scenes').offsetWidth)return;
+ if(e.target.closest?.('.lamps,#petTouch,#petMenu,#driverPads')&&['Space','Enter'].includes(e.code))return;
+ if(e.target.closest?.('[popover]')||document.querySelector(':popover-open'))return;
  if((e.target===$('volume')||e.target===$('seek'))&&e.code.startsWith('Arrow'))return;
  if(e.repeat)return;
  if(holdKeys[e.code])pressDriver(holdKeys[e.code],e.code);
