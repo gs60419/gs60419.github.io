@@ -3496,7 +3496,7 @@ function rebuildGraphics(){
  panels.forEach((_,i)=>panels[i]=facade(i));
  tubes.forEach((_,i)=>tubes[i]=neonArt(i,true));
  posters.forEach((_,i)=>posters[i]=neonArt(i,false));
- bead=makeBead();ledWalls.clear();ledMask=null
+ bead=makeBead();ledWalls.clear();ledMask=fanAtlas=null
 }
 function rect(g,x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
 function grad(g,y,z,...colors){let a=g.createLinearGradient(0,y,0,z);colors.forEach((v,i)=>a.addColorStop(i/(colors.length-1),v));return a}
@@ -3569,8 +3569,8 @@ $('dream').oninput=()=>{
 // Diffuse the skyline before drawing traffic. The final light pass
 // precedes the dashboard so the instruments remain sharp.
 function lens(){
- if(fx&&fx.width===W&&fx.height===H)return fx;
- const scale=min(.45,720/W),w=Math.ceil(W*scale),h=Math.ceil(H*scale);
+ const scale=concert?min(.36,512/W):min(.45,720/W),w=Math.ceil(W*scale),h=Math.ceil(H*scale);
+ if(fx&&fx.width===W&&fx.height===H&&fx.w===w&&fx.h===h)return fx;
  const grain=surface(192,192),pixels=grain.createImageData(192,192);
  let state=174;
  for(let i=0;i<pixels.data.length;i+=4){
@@ -3632,7 +3632,7 @@ function dreamLens(){
  light.save();light.filter='contrast(155%) brightness(145%) saturate(125%)';
  light.drawImage(soft.canvas,0,0);light.restore();
  soft.drawImage(light.canvas,0,0);
- halo.save();halo.clearRect(0,0,w,h);halo.filter='blur(2.6px)';
+ halo.save();halo.clearRect(0,0,w,h);halo.filter=concert?'blur(1.9px)':'blur(2.6px)';
  halo.drawImage(light.canvas,0,0,halo.canvas.width,halo.canvas.height);halo.restore();
  c.save();c.globalCompositeOperation='screen';
  const daylightCut=daylight?1-deepDream*.73:1;
@@ -8225,14 +8225,14 @@ function crowdBlock(z,side,ramp){
     sway=(1-excitement*.7)*.13*sin(clock*2.1+z*.05+late)
    }
    // Higher rows rise a moment later, which leans the crest diagonally.
-   const surge=waveAt(near+u*standLength+row*.9);
+   const surge=crowd.waves.length?waveAt(near+u*standLength+row*.9):0;
    if(crowd.waves.length)hop=hop*(1-.65*max(surge,.6))+.95*surge;
    const [X,B,s]=at(u,row+.35,floorH+hop);
-   if(X<-s||X>W+s)continue;
+   if(X<-s||X>W+s||B<-.1*s||B>H+2.2*s)continue;
    size=s;
    const px=X+sway*s,body=.2*s*wide;
    if(s>11&&near<58){
-    drawFan(px,B,s,n,surge,excitement,pair,sticks,still);
+    drawFan(px,B,s,n,surge,excitement,sticks,still);
     continue
    }
    groups[n%groups.length].push(px,B-.5*s,body,.55*s);
@@ -8250,6 +8250,7 @@ function crowdBlock(z,side,ramp){
    }
   }
   for(const [i,boxes] of groups.entries()){
+   if(!boxes.length)continue;
    c.fillStyle=crowdCloth[near<100?i:(z/standLength+row&3)];c.beginPath();
    for(let j=0;j<boxes.length;j+=4){
     const [px,py,w,h]=[boxes[j],boxes[j+1],boxes[j+2],boxes[j+3]];
@@ -8290,29 +8291,60 @@ function crowdBlock(z,side,ramp){
  quad(0,.1,0,.42,pair[side<0?0:1].halo);
  c.globalAlpha=1
 }
-function drawFan(X,B,s,n,surge,energy,pair,sticks,still){
- const size=s*(.88+(n%23)*.011),rim=pair[n%2].halo;
- const skin=['#a87687','#da9295','#b17f95','#916079'][(n>>>9)%4];
- const shirt=crowdCloth[(n>>>6)%4],hair=['#22162f','#15172e','#42213d','#221935'][n%4];
- const wave=still?0:sin(clock*4+n)*(.08+.16*energy);
- c.save();c.translate(X,B);c.scale(size,size);c.lineJoin=c.lineCap='round';
- for(const j of [-1,1]){
-  const up=surge>.2||((n>>>5)%10<6+energy*4&&j===(n%2?1:-1));
-  const hx=j*(up?.32:.26)+wave,hy=up?-1.04-.18*energy-.35*surge+.09*sin(n):-.22;
-  pen([[j*.14,-.6],[j*.34,up?-.8:-.35],[hx,hy]],.084,skin);
-  if(up&&n%5!==0)sticks[n%3].push(X+hx*size,B+hy*size,X+(hx+wave*.72+j*.06)*size,B+(hy-.34)*size,size)
+// Cache the expensive portrait paths, but project each seat and its light stick
+// every frame. The atlas has a fixed size independent of song length or palette.
+let fanAtlas=null;
+const fanWidth=68,fanHeight=96,fanScale=52,fanBase=90;
+function buildFanAtlas(){
+ const g=surface(fanWidth*20,fanHeight*24),sprites=[];
+ g.lineCap=g.lineJoin='round';
+ for(let variant=0;variant<24;variant++){
+  const skin=['#a87687','#da9295','#b17f95','#916079'][variant%4];
+  const shirt=crowdCloth[(variant*7+floor(variant/4))%4];
+  const hair=['#22162f','#15172e','#42213d','#221935'][floor(variant/3)%4];
+  const long=variant%3===0;
+  for(let gesture=0;gesture<4;gesture++)for(let phase=-2;phase<=2;phase++){
+   const sx=(gesture*5+phase+2)*fanWidth,sy=variant*fanHeight;
+   const wave=phase*.105,raised=gesture===3,rim=raised?'#fff6de':crowdLights[variant%3];
+   const hands=[];
+   g.save();g.translate(sx+fanWidth/2,sy+fanBase);g.scale(fanScale,fanScale);
+   function path(color,width,...p){
+    g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);
+    if(width){g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+    else{g.fillStyle=color;g.fill()}
+   }
+   for(const j of [-1,1]){
+    const up=raised||gesture===(j<0?1:2);
+    const hx=j*(up?.32:.26)+wave,hy=up?(raised?-1.47:-1.15)+.09*sin(variant):-.22;
+    path(skin,.084,j*.14,-.6,j*.34,up?-.8:-.35,hx,hy);
+    if(up)hands.push(hx,hy,hx+wave*.72+j*.06,hy-.34)
+   }
+   path(shirt,0,-.16,.02,-.18,-.36,-.27,-.45,-.22,-.61,-.07,-.68,.09,-.68,.24,-.6,.27,-.44,.16,-.39,.18,.02);
+   path('#16132970',0,-.15,-.47,.04,-.26,.13,-.48,.18,.02,-.16,.02);
+   path(rim,.031,-.21,-.6,-.08,-.66,.01,-.56,.11,-.65,.2,-.61);
+   if(!long)rect(g,-.078,-.43,.14,.047,'#ffe6de9a');
+   g.translate(.05*cos(variant)+wave*.24,-.8);
+   oval(g,0,long?.075:-.016,.17,long?.26:.18,hair);
+   oval(g,0,.02,.127,.15,raised?'#ffe1b4':skin);
+   g.beginPath();g.arc(0,-.015,.16,PI,2*PI);g.lineTo(.05,-.065);g.lineTo(.025,-.013);g.fillStyle=hair;g.fill();
+   g.beginPath();g.arc(0,-.015,.16,3.36,5.22);g.strokeStyle=rim;g.lineWidth=.025;g.stroke();
+   oval(g,0,.08,.04,.032,'#612c5b');
+   for(const j of [-1,1])oval(g,j*.058,.01,.013,.018,'#23152c');
+   g.restore();sprites.push({sx,sy,hands})
+  }
  }
- poly(shirt,-.16,.02,-.18,-.36,-.27,-.45,-.22,-.61,-.07,-.68,.09,-.68,.24,-.6,.27,-.44,.16,-.39,.18,.02);
- poly('#16132970',-.15,-.47,.04,-.26,.13,-.48,.18,.02,-.16,.02);
- pen([[-.21,-.6],[-.08,-.66],[.01,-.56],[.11,-.65],[.2,-.61]],.031,surge>.2?'#fff6de':rim);
- if(n%3)rect(c,-.078,-.43,.14,.047,'#ffe6de9a');
- c.translate(.05*cos(n)+wave*.24,-.8);
- oval(c,0,n%3===0?.075:-.016,.17,n%3===0?.26:.18,hair);
- oval(c,0,.02,.127,.15,surge>.3?'#ffe1b4':skin);
- c.beginPath();c.arc(0,-.015,.16,PI,2*PI);c.lineTo(.05,-.065);c.lineTo(.025,-.013);c.fillStyle=hair;c.fill();
- c.beginPath();c.arc(0,-.015,.16,3.36,5.22);c.strokeStyle=rim;c.lineWidth=.025;c.stroke();
- if(s>22){oval(c,0,.08,.04,.032,'#612c5b');for(const j of [-1,1])oval(c,j*.058,.01,.013,.018,'#23152c')}
- c.restore()
+ return {image:g.canvas,sprites}
+}
+function drawFan(X,B,s,n,surge,energy,sticks,still){
+ const size=s*(.88+(n%23)*.011),scale=size/fanScale;
+ const gesture=surge>.2?3:(n>>>5)%10<6+energy*4?1+n%2:0;
+ const phase=still?0:Math.round(sin(floor(clock*24)/6+n)*(.7+1.3*energy));
+ const atlas=fanAtlas??=buildFanAtlas();
+ const {sx,sy,hands}=atlas.sprites[((n>>>8)%24)*20+gesture*5+phase+2];
+ c.drawImage(atlas.image,sx,sy,fanWidth,fanHeight,X-fanWidth*.5*scale,B-fanBase*scale,fanWidth*scale,fanHeight*scale);
+ if(n%5!==0)for(let i=0;i<hands.length;i+=4){
+  sticks[n%3].push(X+hands[i]*size,B+hands[i+1]*size,X+hands[i+2]*size,B+hands[i+3]*size,size)
+ }
 }
 function concertArena(ramp){
  moveCrowd();arenaSky();fireworks();
