@@ -7952,6 +7952,7 @@ function drawSceneTunnel(tunnel,cars){
 // Ink is anchored in world space so the same marks travel past the driver.
 const paper='#fffaf0',ink='#201e25',pencil='#6c6663';
 const inkSkyColor='#a7ddf5',inkRoadColor='#ffdaaa',inkGrass='#cbebb0';
+const inkWater='#59b6df';
 function pen(points,width=2,color=ink,fill=null){
  c.beginPath();c.moveTo(...points[0]);
  for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
@@ -8000,9 +8001,24 @@ function inkSky(river){
   const px=(i*713.17%1)*W,py=(i*27.7133%1)*H;
   rect(c,px,py,1.5,.9,'#59422926')
  }
- if(river>.4)for(let i=0;i<27;i++){
-  const a=W*(.54+.5*sin(i*58)),b=y+H*(.05+.2*abs(sin(i*4)));
-  pen([[a,b],[a+14,b+1],[a+42,b-1]],1,'#79a8bd')
+ if(river>0){
+  c.save();
+  // Let the water expand from the right edge as the ramp joins the river.
+  const left=W*(1.06-.65*river),bank=[];
+  for(let i=0;i<=36;i++){
+   const v=i/36;
+   bank.push([left+W*.69*v,y+H*(.041+.008*sin(13*v+cam.dx)+.002*sin(35*v))])
+  }
+  bank.push([W*1.1,H*2],[left-W*.12,H*2]);
+  pen(bank,1.4,'#347d9e',inkWater);
+  c.clip();
+  for(let i=0;i<55;i++){
+   const depth=(i*.618)%1,w=u*(9+depth*54);
+   const a=W*(.4+.62*((i*.4142+1-cam.dx*.13)%1))+u*3*sin(i+clock);
+   const b=y+H*(.056+.42*depth*depth);
+   pen([[a,b],[a+w*.34,b+u],[a+w,b-u]],u*(1+depth),i%3?'#e2fbff':'#368ebc')
+  }
+  c.restore()
  }
 }
 function inkScenery(z,side,river){
@@ -8011,9 +8027,10 @@ function inkScenery(z,side,river){
  if(type>1&&sin(id*31.71)<0)return;
  const offset=side<0?min(-32,oppositeEdge(z)-14):max(18,rightEdge(z)+12);
  const [a,b,s]=project(z,offset+side*(n%11),-3);
- if(a< -s*16||a>W+s*16||river>.5&&side>0&&type>1)return;
+ if(a< -s*16||a>W+s*16)return;
  c.save();c.translate(a,b);c.scale(s,s);c.lineCap=c.lineJoin='round';
  c.globalAlpha*=ease((365-z+dist)/185);
+ if(side>0)c.globalAlpha*=1-ease(river);
  const w=4+n%6,h=13+n*13%24,k=max(.12,.85/s);
  if(type===0){
   pen([[-1,0],[0,-17],[1,0]],k,ink,paper);
