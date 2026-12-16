@@ -415,7 +415,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #petPanel #petSection :is(#petPacks,#quickPet){padding:0 6px;margin:6px 0;color:#94f7e2;white-space:nowrap;flex:1}
 /* Keep playback and the everyday controls in the centre stack. */
 #console{grid-template-columns:38% minmax(0,1fr)}
-#console nav{display:grid;grid-template-columns:20% minmax(0,1fr) repeat(4,10%);padding:0 1%;gap:1%}
+#console nav{display:grid;grid-template-columns:20% minmax(0,1fr) repeat(5,9%);padding:0 1%;gap:1%}
 #console #restStop{color:#ffcca1}
 #console nav button{width:100%;gap:6px;white-space:nowrap}
 #console nav .volumeBox{width:100%;height:68%;gap:3%;padding-inline:3%}
@@ -441,7 +441,7 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
  #console nav button{gap:3px}
 }
 @media(max-width:560px){
- #console nav{grid-template-columns:22% minmax(0,1fr) repeat(4,11%)}
+ #console nav{grid-template-columns:21% minmax(0,1fr) repeat(5,9.5%)}
  #console nav #library svg{display:none}
  #console .player{padding:0 4%}
  #console nav button{gap:3px}
@@ -538,6 +538,25 @@ body:not(.listening) #liveLabel,.listening #console :is(#song,#seek,#prev,#next,
 #petPanel #petSection #petModes button{min-width:0}
 #petPanel #petSection #removePet{color:#ffbfae;font-size:12px}
 #petPanel #petSection #petState:empty{display:none}
+body.minimal :is(#console,.cluster,.companion,#petMenu,#tip),#miniHud[hidden]{display:none!important}
+body.minimal footer{pointer-events:none}
+body.minimal .petDock{right:2vw;bottom:max(12px,2vh);transform:none;width:clamp(54px,min(18vw,17vh),172px)}
+body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:drop-shadow(0 5px 5px #02081888)}
+#miniHud{position:fixed;bottom:max(12px,2vh);left:2vw;pointer-events:auto;display:flex;align-items:center;gap:clamp(8px,1vw,18px);padding:8px 9px 8px 16px;border:1px solid #94ecff55;border-radius:18px;background:linear-gradient(115deg,#071828ed,#040c1bd9);color:#eeffff;box-shadow:0 5px 20px #0005,inset 0 1px #fff1;font-variant-numeric:tabular-nums}
+#miniSpeed{font:bold italic clamp(30px,3vw,52px)/1 Arial;text-shadow:0 0 14px #79ffff55;min-width:3ch;text-align:right}
+#miniHud small{color:#bce5ed;font:600 11px Arial,sans-serif}
+#miniLevel{width:clamp(84px,11vw,198px);border-left:1px solid #80acc855;padding-left:clamp(8px,1vw,18px)}
+#miniLevel small{display:flex;justify-content:space-between;letter-spacing:1px}
+#miniLevel div{margin-top:6px;height:11px;background:linear-gradient(90deg,#61f6ce,#79ebff 54%,#ffcd87 78%,#ff6499);mask:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%)}
+#miniLevel b{display:block;height:100%;background:#233546;transform-origin:right;transition:transform 70ms linear}
+#restoreUI{width:40px;height:40px;padding:8px;border-radius:12px;background:#163341;color:#a3fff0;border:1px solid #68dbcc66}
+#restoreUI:hover{background:#235465}
+@media(max-width:480px){
+ #miniHud{padding:6px 5px 6px 9px;gap:6px}
+ #miniLevel{width:23vw}
+ #miniLevel small{font-size:10px;letter-spacing:0}
+ #miniHud>small{font-size:9px}
+}
 </style>
 <dialog id="packs" aria-labelledby="packHeading">
 <div class="packTitle"><h2 id="packHeading">夜駛分享包</h2><button id="packClose" aria-label="關閉分享包">×</button></div>
@@ -785,6 +804,11 @@ body:not(.listening) #liveLabel,.listening #console :is(#song,#seek,#prev,#next,
 <p>點五顆彩燈調整濾鏡、天氣、場景、行駛和圖庫。點肉球設定桌寵。</p>
 </aside>
 <footer>
+<section id="miniHud" hidden>
+<strong id="miniSpeed">0</strong><small>km/h</small>
+<div id="miniLevel" title="輸入音量"><small><span id="miniSource">AUDIO</span><span id="miniValue">0%</span></small><div><b id="miniMask"></b></div></div>
+<button id="restoreUI" aria-label="還原完整介面 (I)" title="還原完整介面 (I)" aria-keyshortcuts="I"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 14h20M8 14v6m8-6v6"/></svg></button>
+</section>
 <section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div>
 <div id="driverPads" role="group" aria-label="行車控制">
 <button id="leftTurn" title="左方向燈 (Z)" aria-label="左方向燈" aria-keyshortcuts="Z" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 12l10-8v5h10v6H12v5z"/></svg></button>
@@ -816,6 +840,7 @@ body:not(.listening) #liveLabel,.listening #console :is(#song,#seek,#prev,#next,
 <button id="help" popovertarget="controlsGuide" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 14h8"/></svg></button>
 <button id="restStop" title="夜駛休息站 · 留言與創作工坊（另開分頁）" aria-label="夜駛休息站 · 留言與創作工坊（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h14v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M2 22h17M6 6c2-2-2-2 0-4m5 4c2-2-2-2 0-4"/></svg></button>
 <button id="languageMenu" popovertarget="languages" title="語言 · Language" aria-label="語言 Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19M4.5 6.4Q12 10 19.5 6.4M4.5 17.6Q12 14 19.5 17.6"/></svg></button>
+<button id="minimalUI" title="極簡介面 (I)" aria-label="極簡介面 (I)" aria-keyshortcuts="I"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></svg></button>
 <button id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </nav></div>
 <section class="companion"><div class="logo">夜駛<small>NEON DRIFT</small></div>
@@ -1058,6 +1083,9 @@ const englishLabels={
  "音樂音量": "Volume",
  "語言 · Language": "Language",
  "全螢幕": "Full screen",
+ "極簡介面 (I)": "Minimal HUD (I)",
+ "輸入音量": "Input level",
+ "還原完整介面 (I)": "Restore dashboard (I)",
  "夜駛休息站 · 留言與創作工坊（另開分頁）": "Pit stop · Message board and workshop (new tab)",
  "夜駛": "NEON DRIFT",
  "儀表板設定": "Dashboard settings",
@@ -3277,10 +3305,41 @@ function steer(d){
   lane=next;setTurn(d,true)
  }
 }
+let minimal=false,miniPower=0;
+const miniSamples=new Float32Array(1024);
+function setMinimalUI(on){
+ minimal=on;miniPower=0;
+ document.body.classList.toggle('minimal',on);
+ $('miniHud').hidden=!on;
+ if(document.activeElement.matches(':focus-visible'))$(on?'restoreUI':'minimalUI').focus({preventScroll:true})
+}
+$('minimalUI').onclick=()=>setMinimalUI(true);
+$('restoreUI').onclick=()=>setMinimalUI(false);
+function updateMini(){
+ let level=live?.level||0;
+ if(!live&&running&&an){
+  an.getFloatTimeDomainData(miniSamples);
+  let power=0;
+  for(const sample of miniSamples)power+=sample*sample;
+  const rms=Math.sqrt(power/miniSamples.length);
+  miniPower+=.24*(min(1,Math.sqrt(rms))-miniPower);
+  level=miniPower
+ }else miniPower=0;
+ const pct=Math.round(100*level);
+ $('miniSpeed').textContent=$('speed').textContent;
+ $('miniSource').textContent=live?'LIVE':'AUDIO';
+ $('miniValue').textContent=pct+'%';
+ $('miniMask').style.transform='scaleX('+(1-pct/100)+')'
+}
 onkeydown=e=>{
  if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.target.closest?.('.lamps,#petTouch,#petMenu,#driverPads')&&['Space','Enter'].includes(e.code))return;
  if(e.target.closest?.('[popover]')||document.querySelector(':popover-open'))return;
+ if(e.code==='KeyI'||minimal&&e.code==='Escape'){
+  if(!e.repeat)setMinimalUI(!minimal);
+  return
+ }
+ if(e.code==='Space'&&e.target.closest?.('#minimalUI,#restoreUI'))return;
  if((e.target===$('volume')||e.target===$('seek'))&&e.code.startsWith('Arrow'))return;
  if(e.repeat)return;
  if(holdKeys[e.code])pressDriver(holdKeys[e.code],e.code);
@@ -3296,7 +3355,7 @@ for(const panel of document.querySelectorAll('[popover]'))panel.addEventListener
 $('view').onpointerdown=e=>{
  // A press outside a popover should only dismiss it, never steer through it.
  if(e.button!==0||!e.isPrimary||document.querySelector(':popover-open'))return;
- if(e.clientY>=dashboardTop()-H*.027)return;
+ if(!minimal&&e.clientY>=dashboardTop()-H*.027)return;
  steer(e.clientX<W/2?-1:1)
 };
 // Web Audio owns playback and track changes. Only advance the road and
@@ -3345,7 +3404,34 @@ function tick(timelineOnly=false){
  danceLights(max(0,min(.1,clock-previousClock)),i>0?t-a:Infinity)
 }
 let W,H,F,Y,bg,glows={},cam,cruise=minKmh/3.6,rush=0,blur=0;
-function surface(w,h){let s=document.createElement('canvas');s.width=w;s.height=h;return s.getContext('2d')}
+// A restored 2D context is blank, including detached texture canvases.
+// Coalesce losses across the whole renderer and rebuild before the next frame.
+let graphicsDirty=false,graphicsSuspended=false,nextTextureCheck=0;
+function checkTextures(){
+ // Check an opaque window panel in case backing stores were silently discarded.
+ const now=performance.now();
+ if(now<nextTextureCheck)return;
+ nextTextureCheck=now+10000;
+ if(!panels[0].image.getContext('2d').getImageData(96,420,1,1).data[3])invalidateGraphics()
+}
+function invalidateGraphics(){graphicsDirty=true}
+c.canvas.addEventListener('contextlost',()=>{graphicsSuspended=true});
+c.canvas.addEventListener('contextrestored',()=>{graphicsSuspended=false;invalidateGraphics()});
+function surface(w,h){
+ const s=document.createElement('canvas');s.width=w;s.height=h;
+ s.addEventListener('contextlost',invalidateGraphics);
+ return s.getContext('2d')
+}
+function rebuildGraphics(){
+ graphicsDirty=false;
+ glows={};fx=splitBuffer=skyMirror=deckMirror=cloudBank=azureSky=null;
+ for(const cache of [aeroFacades,aeroProfiles,parkCache,treeCache,sunPosters])cache.clear();
+ sky();
+ panels.forEach((_,i)=>panels[i]=facade(i));
+ tubes.forEach((_,i)=>tubes[i]=neonArt(i,true));
+ posters.forEach((_,i)=>posters[i]=neonArt(i,false));
+ bead=makeBead()
+}
 function rect(g,x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
 function grad(g,y,z,...colors){let a=g.createLinearGradient(0,y,0,z);colors.forEach((v,i)=>a.addColorStop(i/(colors.length-1),v));return a}
 function glow(g,x,y,r,col,alpha=1,ry=r){
@@ -6024,6 +6110,10 @@ const gps=$('map').getContext('2d');
 function timeLabel(t){return floor(t/60)+':'+String(floor(t%60)).padStart(2,'0')}
 function navigation(){
  const g=gps,remain=fork-dist;
+ if(minimal){
+  if(!live)bookmark();
+  updateMini();return
+ }
  if(live){
   const elapsed=timeLabel(clock-live.since);
   if($('elapsedTime').textContent!==elapsed)$('elapsedTime').textContent=elapsed;
@@ -6081,6 +6171,7 @@ function dashboardTop(){
 }
 function dash(){
  navigation();
+ if(minimal)return;
  const portrait=W<=H,compact=W<=760,y=dashboardTop();
  const cx=W*(compact?.12:.145),cy=H*.888;
  const accent=route?'#a29bff':'#48e4de';
@@ -6302,13 +6393,14 @@ const drops=(()=>{
  const r=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
  return Array.from({length:800},()=>[r(),r(),r(),r(),r()])
 })();
-const bead=(()=>{
+function makeBead(){
  const g=surface(40,48),fill=g.createLinearGradient(0,4,0,46);
  fill.addColorStop(0,'#c5e4ffbb');fill.addColorStop(.18,'#10203599');fill.addColorStop(.58,'#01061266');fill.addColorStop(1,'#a6cbffad');
  g.fillStyle=fill;g.beginPath();g.ellipse(20,24,17,21,0,0,tau);g.fill();
  g.lineWidth=3;g.strokeStyle='#f1fcffcc';g.beginPath();g.arc(20,22,14,3.84,4.98);g.stroke();
  glow(g,25,37,10,'#b7ddff',.9);return g.canvas
-})();
+}
+let bead=makeBead();
 function windscreen(cover){
  const count=min(drops.length,Math.round(150+W*H/2400+wind*350));
  const scale=min(1.5,max(.7,H/720));
@@ -7836,6 +7928,12 @@ function drawSceneTunnel(tunnel,cars){
 
 function frame(){
  if(document.hidden){requestAnimationFrame(frame);return}
+ if(graphicsSuspended){requestAnimationFrame(frame);return}
+ checkTextures();
+ if(graphicsDirty)rebuildGraphics();
+ const density=min(1.6,devicePixelRatio);
+ c.setTransform(density,0,0,density,0,0);
+ c.globalAlpha=1;c.globalCompositeOperation='source-over';
  frameAds.clear();
  if(running)tick();lightSamples.clear();
  syncScene();
@@ -8015,6 +8113,7 @@ function frame(){
  if(dream)dreamLens();
  if(rainfall>.001)windscreen(shelter);
  if(colorSplit)splitLens();
+ c.globalAlpha=1;c.globalCompositeOperation='source-over';
  dash();$('distance').textContent=(dist/1000).toFixed(2)+' km';
  // Six different wraps can be visible alongside billboards and vehicles.
  // Evict only after every object has had a chance to request its image.
