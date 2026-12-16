@@ -518,6 +518,9 @@ html:lang(en) #console #go{font-size:clamp(11px,1vw,16px)}
 #livePanel p{margin:12px 0;color:#c0d6e6}
 #livePanel small{display:block;color:#93acc4;font-size:12px}
 #livePanel #liveError{color:#ffbba6}
+#livePanel .liveChoices{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
+#livePanel .liveChoices label{display:flex;align-items:center;gap:6px;font-size:13px;color:#aff6eb;cursor:pointer}
+#livePanel .liveChoices input{accent-color:#62ffe0;width:16px;height:16px}
 #livePanel button{padding:7px 12px;font-size:14px}
 #livePanel #liveStart{width:100%;margin-top:14px;color:#042925;background:#79f6db;font-weight:700}
 #liveStart:disabled{opacity:.55}
@@ -568,6 +571,11 @@ body:not(.listening) #liveLabel,.listening #console :is(#song,#seek,#prev,#next,
 <aside id="livePanel" popover aria-labelledby="liveTitle">
 <div class="row"><strong id="liveTitle">LIVE</strong><button popovertarget="livePanel" popovertargetaction="hide" aria-label="關閉">×</button></div>
 <p id="liveHow"></p><small id="livePrivacy"></small>
+<div class="liveChoices">
+<label><input id="liveWorld" type="checkbox" checked><span id="worldText"></span></label>
+<label><input id="liveFilters" type="checkbox" checked><span id="filterText"></span></label>
+</div>
+<small id="liveHint"></small>
 <div id="liveError" role="status"></div>
 <button type="button" id="liveStart"></button>
 </aside>
@@ -2319,6 +2327,9 @@ function pause(){
 }
 // LIVE uses a separate analysis-only graph. Never connect captured sound to the speakers.
 function updateLivePanel(){
+ $('worldText').textContent=english?'Auto scenes':'自動切換場景';
+ $('filterText').textContent=english?'Reactive filters':'夢核與色偏跟拍';
+ $('liveHint').textContent=sheet?(english?'Your scene preset takes priority.':'已載入場景，優先使用場景設定。'):(english?'Use Auto weather for music-driven rain. Adjusting a filter holds it for this session.':'天氣選「自動」可隨音樂變化。手動調整的濾鏡會在這次 LIVE 維持你選的值。');
  const supported=!!navigator.mediaDevices?.getDisplayMedia;
  $('liveButton').setAttribute('aria-pressed',String(!!live));
  $('liveButton').title=english?'Live audio input':'即時音源';
@@ -2378,6 +2389,7 @@ $('liveStart').onclick=async()=>{
    since:clock,stamp:ac.currentTime,audible:-Infinity,peak:.09,level:0,low:0,mid:0,mean:0,
    groove:0,lift:0,build:0,last:-Infinity,period:.5,hits:0,strike:null,beat:null,
    turns:[],nextTurn:joinHeading.z+120,side:1,tones:new Map(),tone:lampTones[0],colorAt:0};
+  live.city=createLiveCity();
   track.addEventListener('ended',()=>{if(live?.track===track)endLive()},{once:true});
   running=true;playIntent=false;energy=pulse=tension=impact=trailStrength=0;
   document.body.classList.add('listening');
@@ -2399,6 +2411,7 @@ function endLive(restore=true){
  const session=live;
  anchorDrive();
  live=null;running=false;playIntent=false;
+ restoreLiveCity(session.city);
  session.input.disconnect();releaseInput(session.stream);
  updateBackgroundTimer();
  document.body.classList.remove('listening');
@@ -2436,6 +2449,103 @@ function liveBend(z){
  const d=z-near.start,side=near.side;
  return {d,side,heading:side*1.25*(ease(d/240)-.5)}
 }
+// LIVE keeps audio changes transient. Sliders, presets and saved library data stay independent.
+function createLiveCity(){
+ return {home:route,owned:false,manual:false,current:route?'river':'city',candidate:null,
+  changed:clock,fade:null,weather:[rainfall,mistLevel,wetRoad,thunder,wind],glow:0,
+  drive:0,brightness:0,split:0,dream:0,burst:-Infinity,railChance:.55,
+  cars:trafficLimit,passing:new Map(),holdDream:false,holdSplit:false}
+}
+function restoreLiveWorld(city){
+ city.fade=null;
+ if(city.owned&&!sheet){
+  setWorldStyle({});
+  if(!city.manual&&!chosen)route=city.home
+ }
+ city.owned=false;city.current=route?'river':'city';city.changed=clock;city.candidate=null
+}
+function restoreLiveCity(city){
+ if(!city)return;
+ restoreLiveWorld(city);
+ tuneDream();tuneSplit();
+ if(weatherMode==='auto')chooseWeather('auto',false);
+ replenishTraffic(trafficLimit)
+}
+$('liveWorld').onchange=()=>{
+ if(!live)return;
+ const city=live.city;
+ if(!$('liveWorld').checked)restoreLiveWorld(city);
+ else{city.manual=false;city.home=route;city.changed=clock;city.candidate=null}
+};
+$('liveFilters').onchange=()=>{
+ if(live){
+  live.city.holdDream=live.city.holdSplit=false;
+  live.city.dream=live.city.split=0;
+  tuneDream();tuneSplit()
+ }
+};
+function liveScenery(s,city){
+ if(sheet||city.manual||!$('liveWorld').checked||reducedMotion.matches){city.fade=null;return}
+ if(city.fade){
+  const age=clock-city.fade.start;
+  if(age>=1&&!city.fade.switched){
+   city.fade.switched=true;
+   city.current=city.fade.target;city.changed=clock;city.owned=true;
+   setWorldStyle({scene:city.current});
+   route=Number(city.current==='river')
+  }
+  if(age>=2)city.fade=null;
+  return
+ }
+ // Use separate entry/exit thresholds so a verse near the boundary stays put.
+ const intensity=city.drive+.24*city.brightness;
+ const bright=city.brightness>(city.current==='future'?.18:.28);
+ const target=bright&&intensity>(city.current==='future'?.55:.69)?'future':
+  intensity<(city.current==='river'?.37:.29)?'river':'city';
+ if(city.candidate!==target||clock-s.audible>2){
+  city.candidate=target;city.steady=clock;return
+ }
+ if(chosen||target===city.current||clock-city.steady<6||clock-city.changed<22)return;
+ if(fork-dist<exitPreview()+max(250,cruise*2.5)&&fork-dist> -linkLength)return;
+ city.fade={start:clock,target,switched:false}
+}
+function updateLiveCity(s,dt,high){
+ const city=s.city;
+ const follow=(v,target,seconds)=>v+(target-v)*(1-exp(-dt/seconds));
+ const active=clock-s.audible<2;
+ city.drive=follow(city.drive,active?min(1,.78*s.groove+.29*s.lift+.19*s.level):0,4);
+ city.brightness=follow(city.brightness,min(1,high*2.4),3);
+ const power=ease((city.drive-.15)/.56);
+ const gentle=reducedMotion.matches;
+ const excitement=min(1,.56*tension+.44*power);
+ city.glow=gentle?0:follow(city.glow,excitement*.62+pulse*.46,.095);
+ const reactive=$('liveFilters').checked&&!gentle;
+ if(reactive&&!city.holdDream&&sceneRows[sceneIndex]?.settings.dreamcore===undefined){
+  city.dream=follow(city.dream,.45*excitement+.14*s.build,1.25);
+  dream=min(1,$('dream').valueAsNumber/100+city.dream);
+  deepDream=ease((dream-.35)/.65)
+ }else if(city.dream){city.dream=0;tuneDream()}
+ if(reactive&&!city.holdSplit){
+  const hit=ease((tension-.28)/.6)*(.14+.19*pulse);
+  city.split=follow(city.split,hit,hit>city.split?.09:.52);
+  colorSplit=min(1,$('splitFX').valueAsNumber/100+(city.split>.012?city.split:0))
+ }else if(city.split){city.split=0;tuneSplit()}
+ // A new peak after the intro launches one short show, never a strobe on every kick.
+ if(!gentle&&clock-s.since>7&&clock-city.burst>25&&s.hits>=5&&
+    sceneEvents.fireworks!==0&&pulse>.52&&s.groove>.39&&(s.build>.25||excitement>.68)){
+  city.burst=clock
+ }
+ const weight=city.drive-.21*city.brightness;
+ const rain=ease((weight-.36)/.27),storm=ease((weight-.55)/.21);
+ const climate=[rain*(.42+.58*storm),.44*(1-ease(city.drive/.26))+.38*rain,
+   rain*(.6+.4*storm),storm,0];
+ for(let i=0;i<5;i++)city.weather[i]=follow(city.weather[i],climate[i],i===2?6:3);
+ city.railChance=.2+.76*power;
+ city.cars=sceneRows[sceneIndex]?.settings.traffic!==undefined?trafficLimit:
+  min(trafficLimit,city.drive>(city.cars===3?.43:.52)?3:city.drive>(city.cars>=2?.19:.26)?2:1);
+ liveScenery(s,city)
+}
+
 function liveTick(timelineOnly){
  const s=live,now=ac.currentTime,dt=min(1,max(0,now-s.stamp));
  s.stamp=now;clock+=dt;
@@ -2476,6 +2586,7 @@ function liveTick(timelineOnly){
  const swell=ease((s.groove-s.mean-.06)/.32)*ease((s.groove-.28)/.46);
  s.build=follow(s.build,swell,swell>s.build?.5:3);
  tension=min(1,s.build*.72+s.lift*.28);
+ updateLiveCity(s,dt,high);
  const target=unleashed?(70+180*s.groove)*(1+.4*s.lift)*(1+.6*s.build):
   min(maxKmh,minKmh+(maxKmh-minKmh-50)*s.groove+50*s.lift+16*s.build);
  const previous=cruise;
@@ -3041,18 +3152,20 @@ function roadEvents(block){
   const sample=random();
   return sceneEvents[id]===undefined?!!original:sample<sceneEvents[id]
  };
- if(Object.keys(sceneEvents).length){
+ if(Object.keys(sceneEvents).length||live){
   const bridge=bridges.find(z=>z!==metro);
   result.bridges=[];
   if(roll('bridge',bridge))result.bridges.push(bridge??base+220);
-  result.metro=roll('metro',metro)?metro??base+1200:null;
+  const railChance=live?.city.railChance;
+  const transit=(id,original,chance)=>live&&sceneEvents[id]===undefined?random()<chance:roll(id,original);
+  result.metro=transit('metro',metro,railChance)?metro??base+1200:null;
   if(result.metro)result.bridges.push(result.metro);
   result.show=roll('fireworks',show)?show??base+580:null;
   result.work=roll('construction',work)?{start,length}:null;
-  result.rail=roll('rail',rail)?base+1750:null;
+  result.rail=transit('rail',rail,railChance*.9)?base+1750:null;
   if(opposite.detour===undefined){
    opposite.work=roll('construction',opposite.work)?opposite.work??{start:base+440,length:200}:null;
-   opposite.rail=roll('rail',opposite.rail)?base+720:null
+   opposite.rail=transit('rail',opposite.rail,railChance*.9)?base+720:null
   }
  }
  events.set(block,result);return result
@@ -3246,6 +3359,7 @@ function tuneSplit(){
 try{$('splitFX').value=localStorage.getItem('nightDrive.colorSplit')||'0'}catch{}
 tuneSplit();
 $('splitFX').oninput=()=>{
+ if(live)live.city.holdSplit=true;
  tuneSplit();tuneDream();
  try{localStorage.setItem('nightDrive.colorSplit',$('splitFX').value)}catch{}
 };
@@ -3285,6 +3399,7 @@ function tuneDream(){
 try{const value=localStorage.getItem('nightDrive.dream');if(value!==null)$('dream').value=value}catch{}
 tuneDream();
 $('dream').oninput=()=>{
+ if(live)live.city.holdDream=true;
  tuneDream();
  try{localStorage.setItem('nightDrive.dream',$('dream').value)}catch{}
 };
@@ -3438,6 +3553,7 @@ function canChoose(){return fork-dist<=exitPreview()&&fork-dist>90}
 function onRamp(){return chosen&&dist>=fork&&dist<fork+linkLength}
 function chooseExit(value){
  if(!canChoose())return;
+ if(live){live.city.manual=true;live.city.fade=null}
  if(value!==chosen)setTurn(value?1:-1,true);
  chosen=value;
  if(value)lane=max(1,lane);
@@ -4646,12 +4762,22 @@ function tower(z,side,n){
  }
  if(B<H)rect(c,X-w/2,B-1,w,H-B+1,'#030711');
  c.drawImage(image,X-w/2,B-h*1.2,w,h*1.2);
+ if(live?.city.glow){
+  c.save();c.globalCompositeOperation='lighter';
+  c.globalAlpha=alpha*live.city.glow*(.45+.25*cos(n*4));
+  c.drawImage(image,X-w/2,B-h*1.2,w,h*1.2);c.restore()
+ }
  const block=(z/24)+(side<0?2:0);
  if(block%4===0&&h>w*1.7){
   const i=signIndex(z/48,tubes.length);
   const sw=min(w*.27,h*.155),sx=X-side*(w*.5-sw*.32),sy=B-h*.84;
-  glow(c,sx,sy+sw*2,sw*1.55,neonColors[i%neonColors.length],.38,sw*3.2);
-  c.drawImage(tubes[i],sx-sw*.5,sy,sw,sw*4.2)
+  const flare=live?.city.glow||0;
+  glow(c,sx,sy+sw*2,sw*(1.55+flare*.55),neonColors[i%neonColors.length],.38+flare*.5,sw*3.2);
+  c.drawImage(tubes[i],sx-sw*.5,sy,sw,sw*4.2);
+  if(flare){
+   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=alpha*flare*.65;
+   c.drawImage(tubes[i],sx-sw*.5,sy,sw,sw*4.2);c.restore()
+  }
  }
  if(beacon){
   const px=X+w*(beacon[0]/192-.5),py=B-h*(576-beacon[1])/480;
@@ -6057,7 +6183,7 @@ function weatherAt(t){
  return result
 }
 function updateWeather(){
- let values=weatherMode==='auto'?weatherAt(clock):climates[weatherMode];
+ let values=weatherMode==='auto'?(live?.city.weather??weatherAt(clock)):climates[weatherMode];
  if(transition){
   const age=clock-transition.time;
   if(!running||age<0||age>=2)transition=null;
@@ -6087,7 +6213,7 @@ function updateWeather(){
    }
   }
  }
- const state=weatherMode==='thunder'?tr('雷雨'):weatherMode==='typhoon'?tr('颱風'):rainfall>.67?tr('大雨'):rainfall>.03?tr('小雨'):mistLevel>.12?tr('薄霧'):daylight?tr('晴天'):tr('晴夜');
+ const state=weatherMode==='thunder'||thunder>.5?tr('雷雨'):weatherMode==='typhoon'?tr('颱風'):rainfall>.67?tr('大雨'):rainfall>.03?tr('小雨'):mistLevel>.12?tr('薄霧'):daylight?tr('晴天'):tr('晴夜');
  const label=(weatherMode==='auto'?tr('自動 · '):'')+state;
  if($('weatherState').textContent!==label)$('weatherState').textContent=label
 }
@@ -6312,7 +6438,21 @@ function requestHornYield(now=performance.now()){
   a.wait=min(a.wait,signalTime(a))
  }
 }
+// Retire cars only once they leave view. Return missing streams at the far end.
+function replenishTraffic(count){
+ if(traffic.length>=count)return;
+ for(let id=0;id<count;id++){
+  if(traffic.some(a=>a.id===id))continue;
+  const gap=270+id*22;
+  const free=[id-1,0,-1,1].find(l=>traffic.every(a=>!occupies(a,l)||abs(a.gap-gap)>36));
+  if(free!==undefined)traffic.push(vehicle(id,gap,free,[110,78,95][id]))
+ }
+}
 function trafficStep(dt,player){
+ if(live){
+  const limit=live.city.cars;
+  replenishTraffic(limit)
+ }
  // Reserve both lanes throughout the manoeuvre. Check the closing distance too.
  for(const a of traffic){
   const closing=player-min(a.v,a.rate);
@@ -6357,8 +6497,10 @@ function trafficStep(dt,player){
   a.v+=max(-5*dt,min(5*dt,speed-a.v));
   a.gap=min(limit,max(ahead&&a.gap>=13?13:-Infinity,a.gap+(a.v-player)*dt))
  }
+ const buffer=max(0,player-83)*2;
+ if(live&&traffic.length>live.city.cars)
+  traffic=traffic.filter(a=>a.id<live.city.cars||a.gap> -a.length&&a.gap<330+buffer);
  for(const a of traffic){
-  const buffer=max(0,player-83)*2;
   if(a.gap> -a.length&&a.gap<330+buffer)continue;
   // At low cruise speeds, let faster cars pass from behind in a free lane.
   const passing=a.gap>=330+buffer&&a.rate>player+1;
@@ -6429,6 +6571,11 @@ function opposingTraffic(items){
    const length=bodies[model].length;
    const gap=((start-travel+length)%period+period)%period-length;
    if(gap>375)continue;
+   if(live){
+    const city=live.city,key=i*3+j;
+    if(city.passing.get(key)?.trip!==trip)city.passing.set(key,{trip,show:i<city.cars});
+    if(!city.passing.get(key).show)continue
+   }
    const z=dist+gap;
    const outer=d=>opposingLanes[i]-(i===2?(extra(d,1)-closure(d,1))*laneWidth:0);
    items.push([z,()=>drawOpposite(z,()=>car(z,outer(z),model,(outer(z+length)-outer(z))/length,true,(i*3+j+journeySeed)%paints.length,trip+j+1)),false,true])
@@ -6657,9 +6804,9 @@ function crane(z,other=false){
 }
 function fireworks(){
  const show=roadEvents(floor(dist/interval)).show;
- const burst=live||sceneBurst===null?Infinity:songPosition()-sceneBurst;
+ const burst=live?clock-live.city.burst:sceneBurst===null?Infinity:songPosition()-sceneBurst;
  const timed=burst>=0&&burst<6;
- if(!timed&&!show)return;
+ if(!timed&&(!show||live))return;
  const t=timed?burst:clock-songTime(show);
  if(t<0||t>6)return;
  for(let i=0;i<4;i++){
@@ -7737,6 +7884,10 @@ function frame(){
  if(dream)dreamLens();
  if(rainfall>.001)windscreen(shelter);
  if(colorSplit)splitLens();
+ if(live?.city.fade){
+  const age=clock-live.city.fade.start;
+  c.save();c.globalAlpha=ease(1-abs(age-1));rect(c,0,0,W,H,'#070e1c');c.restore()
+ }
  dash();$('distance').textContent=(dist/1000).toFixed(2)+' km';
  // Six different wraps can be visible alongside billboards and vehicles.
  // Evict only after every object has had a chance to request its image.
@@ -7897,7 +8048,7 @@ function sceneSummary(file){
  $('sceneStatus').textContent=(sheet.preset?tr(sheet.title):sheet.title)+tr(' · 配對 ')+count+' / '+library.length+tr(' 首\n')+file.name+' · '+status+
   (cues.length?' · '+cues.length+tr(' 個時間點'):'')+(sheet.issues.length?tr('\n已略過不支援或格式錯誤的項目 ')+sheet.issues.join(tr('、')):'')
 }
-function applyScene(settings){
+function setWorldStyle(settings){
  futureCity=settings.scene==='future';
  holoSigns=(settings.signs??(futureCity?'hologram':'standard'))==='hologram';
  crystalRoad=(settings.road??(futureCity?'crystal':'asphalt'))==='crystal';
@@ -7907,6 +8058,9 @@ function applyScene(settings){
  routes[0]=futureCity?'未來城市':'市區高架';
  routes[1]=futureCity?'水晶灣':'河濱高架';
  $('weather').querySelector('[data-sky=clear]').textContent=daylight?tr('晴天'):tr('晴夜');
+}
+function applyScene(settings){
+ setWorldStyle(settings);
  // Only take control of properties the sheet actually specifies.
  if(settings.dreamcore!==undefined||baseScene.dream!==undefined){
   baseScene.dream??=$('dream').value;
@@ -7950,6 +8104,7 @@ function syncScene(){
  if(pendingRoute!==null&&!chosen){route=pendingRoute;pendingRoute=null}
 }
 function setSceneSheet(next){
+ if(live){restoreLiveWorld(live.city);live.city.manual=true}
  baseScene??={};
  $('sceneError').hidden=true;
  sheet=next;sceneTrack=sceneGrid=sceneBurst=null;sceneRows=[];
