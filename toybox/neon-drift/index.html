@@ -2488,7 +2488,7 @@ function liveBend(z){
 function createLiveCity(){
  return {home:route,owned:false,manual:false,current:route?'river':'city',candidate:null,
   changed:clock,tunnel:null,weather:[rainfall,mistLevel,wetRoad,thunder,wind],glow:0,
-  bounce:0,lastChoice:null,reviewAt:0,
+  bounce:0,lastChoice:null,reviewAt:0,inkReady:0,
   drive:0,brightness:0,split:0,dream:0,burst:-Infinity,railChance:.55,
   cars:trafficLimit,passing:new Map(),holdDream:false,holdSplit:false}
 }
@@ -2528,10 +2528,6 @@ function sceneTunnel(target,toRoute=0){
 }
 function liveMood(city){
  const intensity=city.drive+.24*city.brightness;
- const drawing=city.candidate==='doodle';
- const playful=city.brightness>(drawing?.19:.26)&&city.bounce>(drawing?.055:.09)
-  &&city.drive>(drawing?.13:.19)&&city.drive<(drawing?.72:.64);
- if(playful)return 'doodle';
  const bright=city.brightness>(city.current==='future'?.18:.28);
  if(bright&&intensity>(city.current==='future'?.55:.69))return 'future';
  return intensity<(city.current==='river'?.37:.29)?'river':'city'
@@ -2539,15 +2535,18 @@ function liveMood(city){
 // Draw once per stable passage. An alternate is always different from both
 // the main match and the scene already on screen.
 const liveAlternates={
- river:['city','city','doodle'],
- city:['river','doodle','doodle','future'],
- doodle:['city','future','river'],
- future:['city','doodle','doodle']
+ river:['city','city','future'],
+ city:['river','future'],
+ future:['city','city','river']
 };
-function chooseLiveScene(mood,current,roll=Math.random()){
+function chooseLiveScene(mood,current,roll=Math.random(),city=live?.city){
+ // The secret scene uses a small slice of the existing 18% variation budget.
+ const lively=city&&city.brightness>.26&&city.bounce>.09&&city.drive>.19&&city.drive<.64;
+ const rare=current==='doodle'||clock<(city?.inkReady??0)?0:lively?.03:.01;
+ if(roll<rare)return 'doodle';
  if(roll>=.18)return mood;
  const options=liveAlternates[mood].filter(scene=>scene!==current);
- return options[floor(roll/.18*options.length)]
+ return options[floor((roll-rare)/(.18-rare)*options.length)]
 }
 function liveScenery(s,city){
  if(sheet||city.manual||!$('liveWorld').checked||reducedMotion.matches){city.tunnel=null;return}
@@ -2559,6 +2558,7 @@ function liveScenery(s,city){
    tunnel.switched=true;
    for(const a of traffic)if(a.gap<min(250,tunnel.exit-dist))a.keepStyle??={maglev,daylight,futureCity};
    city.current=tunnel.target;city.changed=clock;city.owned=true;
+   if(city.current==='doodle')city.inkReady=clock+600;
    setWorldStyle({scene:city.current});
    route=tunnel.to
   }
@@ -2574,7 +2574,7 @@ function liveScenery(s,city){
  if(city.lastChoice===mood&&clock<city.reviewAt)return;
  const next=sceneTunnel(mood);
  if(fork<next.exit+exitPreview()+20)return;
- const target=chooseLiveScene(mood,city.current);
+ const target=chooseLiveScene(mood,city.current,Math.random(),city);
  city.lastChoice=mood;city.reviewAt=clock+55;
  if(target!==city.current)city.tunnel={...next,target,to:Number(target==='river')}
 }
@@ -3494,17 +3494,17 @@ $('splitFX').oninput=()=>{
  tuneSplit();tuneDream();
  try{localStorage.setItem('nightDrive.colorSplit',$('splitFX').value)}catch{}
 };
-function splitLens(){
+function splitLens(amount=colorSplit){
  const scale=min(1,1440/max(W,H)),w=Math.ceil(W*scale),h=Math.ceil(H*scale);
  if(!splitBuffer||splitBuffer.w!==w||splitBuffer.h!==h){
   splitBuffer={w,h,source:surface(w,h),layer:surface(w,h)}
  }
  const {source,layer}=splitBuffer;
  source.drawImage(c.canvas,0,0,w,h);
- const shift=colorSplit*min(36,W*.021,H*.036);
+ const shift=amount*min(36,W*.021,H*.036);
  // Keep the original exposure, then mix in displaced colour channels.
  // Weights sum to white on uniform surfaces, even on the glass road.
- c.save();c.globalAlpha=.61*Math.sqrt(colorSplit);
+ c.save();c.globalAlpha=.61*Math.sqrt(amount);
  c.globalCompositeOperation='multiply';
  rect(c,0,0,W,H,'#003000');
  c.globalCompositeOperation='lighter';
@@ -7995,11 +7995,77 @@ function loopInk(X,B,w,h,width=2,color=ink,fill=paper,phase=0){
  }
  pen(p,width,color,fill)
 }
+let inkRotor=0,inkTime=0;
+function inkStorm(u){
+ const cover=max(rainfall,thunder,wind);
+ if(!cover)return;
+ c.save();c.globalAlpha=cover;
+ const size=max(u,W/1500);
+ for(let i=-1;i<=9;i++){
+  const X=W*(i/8+.035*sin(i*3+clock*.22)),B=H*(.063+.045*sin(i*7));
+  c.save();c.translate(X,B);c.scale(size,size);
+  loopInk(0,-26,132,65,2,ink,'#88889e',i);
+  for(let j=-2;j<=2;j++){
+   const x=j*42,y=22*sin(i*5+j*3);
+   loopInk(x,y,50,33,1.6,'#484557','#9998ad',i+j);
+   const scratch=[];
+   for(let n=0;n<36;n++)scratch.push([x-31+n*1.8+9*sin(n*1.5),y+13*cos(n*1.5)+4*sin(i+j+n*.3)]);
+   pen(scratch,1,'#626178')
+  }
+  c.restore()
+ }
+ if(flash>0){
+  c.globalAlpha=flash;
+  const x=W*(.5+.19*sin(boltID*41)),y=H*.11;
+  const bolt=[[0,0],[-51,82],[-15,76],[-61,179],[42,55],[4,60],[44,0]].map(([a,b])=>[x+a*u,y+b*u]);
+  pen(bolt,3*u,ink,'#ffe339');
+  pen([[x+9*u,y+10*u],[x-28*u,y+65*u],[x+9*u,y+60*u]],3*u,'#fffbc5')
+ }
+ c.restore()
+}
+function inkRain(cover){
+ const u=min(W/960,H/530),n=min(drops.length,Math.ceil((90+W*H/6800)*rainfall));
+ c.save();c.lineCap='round';
+ for(let i=0;i<n;i++){
+  const [a,b,phase,v,r]=drops[i],t=(b+phase+clock*(.71+v*.48))%1;
+  const slope=.23+.12*v+gust*1.65,length=(8+21*r)*u,dx=length*slope;
+  const Y=t*(H+length),X=(a*(W+dx)+Y*slope)%(W+dx);
+  c.globalAlpha=(1-cover)*(.24+.48*v)*min(1,rainfall*3);
+  pen([[X-dx,Y-length],[X-dx*.38+u,Y-length*.42],[X,Y]],max(1,u*(1+r)),i%4?'#2857a5':'#f2ffff')
+ }
+ c.restore()
+}
+function inkMist(){
+ const y=Y+cam.dy*F;
+ c.save();c.globalAlpha=mistLevel*.94;
+ rect(c,-W,-H,3*W,3*H,grad(c,y-H*.34,y+H*.26,'#fffaf000','#fffaf044','#fffaf0bc','#fffaf0','#fffaf02a','#fffaf000'));
+ c.restore()
+}
+function inkDream(){
+ c.save();c.globalAlpha=dream;
+ rect(c,0,0,W,H,grad(c,0,H,'#ffb9e32e','#fff4b83a','#f7bede38'));
+ c.globalAlpha=.055*dream;
+ rect(c,0,0,W,H,lens().grain);
+ c.restore()
+}
 function inkSky(river){
+ inkRotor+=max(0,min(.2,clock-inkTime))*(.7+gust*5.8);
+ inkTime=clock;
  rect(c,-W,-H,3*W,3*H,inkSkyColor);
+ if(dream){
+  c.save();c.globalAlpha=dream;
+  rect(c,-W,-H,3*W,3*H,grad(c,0,H*.47,'#aa88ef','#eea9e4','#ffdfbc'));c.restore()
+ }
+ if(rainfall||mistLevel){
+  c.save();c.globalAlpha=.74*rainfall;
+  rect(c,-W,-H,3*W,3*H,'#7a83a3');
+  c.globalAlpha=.57*mistLevel;rect(c,-W,-H,3*W,3*H,paper);c.restore()
+ }
  c.lineJoin=c.lineCap='round';
  const u=min(W/1100,H/550),y=Y+cam.dy*F;
- c.save();c.translate(W*.73-cam.dx*W*.22,H*.17+cam.dy*F*.25);c.scale(u,u);
+ const sun=u*(1+dream*.65+deepDream*1.7);
+ c.save();c.globalAlpha=(1-rainfall)*(1-mistLevel*.85);
+ c.translate(W*.73-cam.dx*W*.22,H*(.17+.07*deepDream)+cam.dy*F*.25);c.scale(sun,sun);
  loopInk(0,0,34,32,2.6,ink,'#ffce4e');
  loopInk(2,-1,36,31,1,ink,null,3);
  for(let i=0;i<13;i++){
@@ -8008,10 +8074,11 @@ function inkSky(river){
  }
  c.restore();
  for(let i=0;i<5;i++){
-  c.save();c.translate(((i*.31+.12-clock*.003-cam.dx*.16)%1.33+1.33)%1.33*W-W*.12,H*(.085+.053*(i%3)));c.scale(u*(.65+i*.12),u);
+  c.save();c.globalAlpha=1-rainfall;c.translate(((i*.31+.12-clock*.003-cam.dx*.16)%1.33+1.33)%1.33*W-W*.12,H*(.085+.053*(i%3)));c.scale(u*(.65+i*.12),u);
   c.beginPath();c.moveTo(-53,6);c.bezierCurveTo(-83,-2,-54,-23,-34,-15);c.bezierCurveTo(-32,-46,13,-41,19,-16);c.bezierCurveTo(46,-31,77,1,52,4);c.quadraticCurveTo(8,8,-59,5);c.fillStyle=paper;c.fill();c.strokeStyle=pencil;c.lineWidth=1.7;c.stroke();
   pen([[-38,11],[4,9],[28,10]],1,pencil);c.restore()
  }
+ inkStorm(u);
  for(let i=0;i<3;i++){
   const a=W*.38+i*22*u,b=H*.2+sin(i*4)*13*u;
   pen([[a-9*u,b-4*u],[a-3*u,b-3*u],[a,b],[a+4*u,b-5*u],[a+10*u,b-7*u]],1.7)
@@ -8062,12 +8129,13 @@ function inkScenery(z,side,river){
  const w=4+n%6,h=13+n*13%24,k=max(.12,.85/s);
  if(type===0){
   pen([[-1,0],[0,-17],[1,0]],k,ink,paper);
-  c.translate(0,-17);c.rotate(clock*.7+n);
+  c.translate(0,-17);c.rotate(inkRotor+n);
   for(let i=0;i<3;i++){
    pen([[0,0],[-.63,-3],[.32,-9],[.18,-2],[0,0]],k,ink,paper);c.rotate(tau/3)
   }
   loopInk(0,0,.62,.6,k)
  }else if(type===1){
+  c.transform(1,0,-gust*.42,1,0,0);
   for(let i=-2;i<=2;i++){
    const t=3*i,v=7+2*sin(i*7+n)+(n%4);
    loopInk(t,-v,1.85+.5*cos(i+n),2.7+.6*sin(n+i),k,ink,paper,i);
@@ -8096,6 +8164,7 @@ function inkLamp(z,side,boards){
  const [a,b,s]=project(z,rail(z,side)+side*.24);
  if(a< -4*s||a>W+4*s||side>0&&z>=fork-160&&z<=fork)return;
  c.save();c.translate(a,b);c.scale(-side*s,s);c.lineCap=c.lineJoin='round';
+ c.transform(1,0,side*gust*.16,1,0,0);
  // On curves even a distant sign can line up with a nearby pole.
  for(const site of boards){
   if(site.z<=z||site.z>dist+300)continue;
@@ -8188,6 +8257,7 @@ function inkRoads(items,river,boards){
    inkScenery(z,side,river)
   }
  }
+ if(mistLevel>.001)inkMist();
  for(let z=floor(dist/4)*4+384;z>dist-4;z-=4){
   items.push([z+4,()=>drawOpposite(z,()=>inkStrip(z,1)),false,true],[z+4,()=>inkStrip(z,0)]);
   if(z%32===0&&z>dist+2&&z<dist+240){
@@ -8471,9 +8541,10 @@ function frame(){
  }
  c.restore();
  edgeTrails();
- if(dream)dreamLens();
- if(rainfall>.001)windscreen(shelter);
- if(colorSplit)splitLens();
+ if(dream)doodle?inkDream():dreamLens();
+ if(rainfall>.001)doodle?inkRain(shelter):windscreen(shelter);
+ const separation=doodle?max(colorSplit,.05*dream+.32*deepDream):colorSplit;
+ if(separation)splitLens(separation);
  c.globalAlpha=1;c.globalCompositeOperation='source-over';
  dash();$('distance').textContent=(dist/1000).toFixed(2)+' km';
  // Six different wraps can be visible alongside billboards and vehicles.
@@ -8508,7 +8579,7 @@ const fogRide={version:1,playlist:'河岸霧夜',defaults:{scene:'river',weather
  songs:[{match:'*',cues:[{at:12,weather:'rain',lighting:['#817bff','#56e9c5']},{at:'latePeak',weather:'clear',burst:'fireworks'}]}]};
 const aeroRide={version:1,playlist:'FA 未來城市 · 晴空正午',defaults:{scene:'future',time:'noon',style:'aero',road:'crystal',vehicles:'maglev',weather:'clear',dreamcore:.16,traffic:.5,
  events:{construction:0,bridge:0,rail:1,metro:1,fireworks:0}},songs:[{match:'*'}]};
-const inkRide={version:1,playlist:'塗鴉公路',defaults:{scene:'doodle',weather:'clear',dreamcore:0,events:{construction:0,bridge:0,rail:0,metro:0,fireworks:0}},songs:[{match:'*'}]};
+const inkRide={version:1,playlist:'塗鴉公路',defaults:{scene:'doodle',events:{construction:0,bridge:0,rail:0,metro:0,fireworks:0}},songs:[{match:'*'}]};
 const sceneGuide=`# 夜駛 · AI 場景編排 v1
 請依玩家的歌單和偏好，為每首歌設計高架道路風景。請使用繁體中文命名歌單。
 未來城市預設使用水晶道路、反重力載具與電子投影路標，其他場景預設柏油路、一般車輛與傳統路標。road、vehicles、signs 可分別覆寫，並搭配正午或深夜。投影路標用 signs 設為 hologram，傳統路標用 standard。正午時歌曲配色影響玻璃與道路飾帶，晴天可欣賞陽光反射。可使用下面兩份範例。
