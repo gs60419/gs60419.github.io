@@ -508,6 +508,25 @@ html:lang(en) #console #go{font-size:clamp(11px,1vw,16px)}
 #playlist #queue .add{height:32px;min-height:32px;width:34px;background:transparent;border-color:#35546a}
 #playlist #queue button[aria-current=true] span{color:#91ffea}
 #playlist #forgetMusic{color:#ffb9a4}
+#console #liveButton{flex:none;margin-left:auto;height:23px;padding:0 7px;font:700 11px system-ui;letter-spacing:.07em;border:1px solid #398883;background:#102832;color:#83fce4;border-radius:7px}
+#liveButton:before,#liveTitle:before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%}
+#console #liveButton[aria-pressed=true]{color:#ffadbf;background:#431e35;border-color:#c35a80}
+#livePanel{inset:auto 0 calc(var(--strip) + 3vh);margin:auto;width:min(445px,94vw);max-height:calc(94dvh - var(--strip));padding:19px;background:#091725;color:#eafaff;border-radius:16px;border:1px solid #386068;box-shadow:0 12px 48px #000b;font:14px/1.6 system-ui}
+#livePanel .row{justify-content:space-between}
+#liveTitle{color:#8dffe4;font-size:17px}
+#liveTitle:before{margin-right:9px;vertical-align:3px;box-shadow:0 0 9px #52ffcb}
+#livePanel p{margin:12px 0;color:#c0d6e6}
+#livePanel small{display:block;color:#93acc4;font-size:12px}
+#livePanel #liveError{color:#ffbba6}
+#livePanel button{padding:7px 12px;font-size:14px}
+#livePanel #liveStart{width:100%;margin-top:14px;color:#042925;background:#79f6db;font-weight:700}
+#liveStart:disabled{opacity:.55}
+#liveLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,1.21vw,18px)}
+body:not(.listening) #liveLabel,.listening #console :is(#song,#seek,#prev,#next,#mode,#jacket,#lyricLine){display:none}
+.listening #console #progress{background:linear-gradient(90deg,#62ffe2,#ffc18c,#ff729b);box-shadow:0 0 9px #ff779955}
+.listening #console #go{background:#432337;color:#ffb6c6;box-shadow:none;border:1px solid #944d70}
+.listening #track{cursor:default}
+@media(max-height:490px){#livePanel{inset:5vh auto auto 50%;transform:translateX(-50%);max-height:90dvh}}
 .petGroup{color:#97c2d5;margin:13px 0 8px;font-size:12px;letter-spacing:.1em;border-top:1px solid #2d4357;padding-top:10px}
 .fold{padding:9px;border-radius:10px;background:#0b1724;border:1px solid #375166;margin:8px 0}
 .fold summary{cursor:pointer;color:#9cffe9;font-weight:600;font-size:13px}
@@ -546,6 +565,12 @@ html:lang(en) #console #go{font-size:clamp(11px,1vw,16px)}
 </fieldset>
 <output id="packStatus" role="status"></output>
 </dialog>
+<aside id="livePanel" popover aria-labelledby="liveTitle">
+<div class="row"><strong id="liveTitle">LIVE</strong><button popovertarget="livePanel" popovertargetaction="hide" aria-label="關閉">×</button></div>
+<p id="liveHow"></p><small id="livePrivacy"></small>
+<div id="liveError" role="status"></div>
+<button type="button" id="liveStart"></button>
+</aside>
 <aside id="playlist" popover>
 <div class="row"><strong>音樂庫</strong><output id="queueStatus"></output><button id="closeList" popovertarget="playlist" popovertargetaction="hide" aria-label="關閉音樂庫">×</button></div>
 <div class="tools sources">
@@ -762,7 +787,7 @@ html:lang(en) #console #go{font-size:clamp(11px,1vw,16px)}
 <div id="console">
 <div id="junction"><canvas id="map" width="480" height="270" aria-label="前方道路示意圖"></canvas><img id="jacket" alt="專輯封面" hidden><div id="lyricLine" hidden></div><span id="routeName">市區高架</span><button id="exitChoice" hidden></button></div>
 <section class="player">
-<div class="row now"><svg class="audioMark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-8v6"/></svg><strong id="song">Midnight Loop</strong></div>
+<div class="row now"><svg class="audioMark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-8v6"/></svg><strong id="song">Midnight Loop</strong><strong id="liveLabel"></strong><button id="liveButton" type="button" popovertarget="livePanel" aria-pressed="false">LIVE</button></div>
 <div><div id="track"><div id="progress"></div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="歌曲進度"></div><div class="timing"><span id="elapsedTime">0:00</span><span id="position"></span><span id="duration">1:20</span></div></div>
 <div class="row transport"><button id="prev" title="上一首" aria-label="上一首" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
 <button id="go"><svg viewBox="0 0 24 24"><path id="play" fill="currentColor" d="M6 4v16l13-8z"/></svg><span id="action">出發</span></button>
@@ -1355,6 +1380,7 @@ function renderEmptyLyrics(){
 let seed=71;
 function rand(){return (seed=seed*16807%2147483647)/2147483647}
 let ac,src,gain,an,buf,beats=[],levels=[],running=false,clock=0,offset=0,start=0,dist=0,lane=0,x=0,energy=0,pulse=0,muted=false,busy=false;
+let live=null,requestingLive=false;
 const lampKeys=document.querySelectorAll('.lamps button');
 for(const key of lampKeys){
  const panel=key.popoverTargetElement;
@@ -1903,6 +1929,7 @@ function planTurns(signal){
 // Keep wall panels on the four-metre mesh, including after a song loops.
 function bend(z){
  if(retained.has(z))return retained.get(z)[2];
+ if(live)return liveBend(z);
  z-=4*Math.round(trackDistance/4);
  const count=turns.length;
  if(!count)return {d:-500,side:1,heading:0};
@@ -1921,7 +1948,8 @@ function bend(z){
 }
 function extend(){
  const ahead=unleashed?820:500;
- while(!lamps.length||lamps.at(-1).z<dist+ahead+50){
+ if(live)extendLive(dist+ahead+50);
+ while(!live&&(!lamps.length||lamps.at(-1).z<dist+ahead+50)){
  let z=trackDistance+lap*lengthM,last=lamps.at(-1)?.z??-50;
  for(let i=0;i<marks.length;i++)if(z+marks[i]-last>=18){last=z+marks[i];lamps.push({z:last,e:levels[i],tone:lampTones[i]})}
  lap++
@@ -2166,7 +2194,13 @@ function refreshLibrary(focus=true){
  $('demoList').hidden=builtIn;$('demoList').disabled=busy;
  for(const id of ['prev','next'])$(id).disabled=busy||playable().length<2;
  $('go').disabled=busy;$('mode').disabled=busy;
- $('seek').disabled=busy;
+ $('seek').disabled=busy||!!live;
+ if(live){
+  for(const id of ['prev','next','mode'])$(id).disabled=true;
+  $('position').textContent=english?'Input level':'輸入音量';
+  $('action').textContent=english?'End LIVE':'結束 LIVE'
+ }
+ updateLivePanel();
  $('allList').setAttribute('aria-pressed',!usingSubset&&!showText);
  $('subList').setAttribute('aria-pressed',usingSubset&&!showText);
  $('subList').textContent=tr('臨時歌單 ')+subset.length;
@@ -2283,6 +2317,183 @@ function pause(){
   light.style.transform='none'
  })
 }
+// LIVE uses a separate analysis-only graph. Never connect captured sound to the speakers.
+function updateLivePanel(){
+ const supported=!!navigator.mediaDevices?.getDisplayMedia;
+ $('liveButton').setAttribute('aria-pressed',String(!!live));
+ $('liveButton').title=english?'Live audio input':'即時音源';
+ $('liveButton').setAttribute('aria-label',english?'LIVE · Audio input':'LIVE · 即時音源');
+ $('volume').title=live?(english?'Game sounds only. Adjust the music in its source app.':'只調整遊戲音效，音樂請在原播放器調整。'):$('volume').getAttribute('aria-label')||'';
+ $('liveTitle').textContent=english?'LIVE · Audio input':'LIVE · 即時音源';
+ $('liveHow').textContent=live?
+  (english?'Control playback and music volume in the source app. End LIVE to return to your library.':'請在原播放器控制歌曲和音量。結束 LIVE 就會回到原本的音樂庫。'):
+  (english?'Play music in another tab. Select that tab and enable tab audio. For desktop apps, choose Entire Screen with system audio if available.':'先在另一個分頁播放音樂，再選取該分頁並勾選「分享分頁音訊」。桌面播放器可試選「整個螢幕」並開啟系統音訊。');
+ $('livePrivacy').textContent=english?
+  'The browser asks for screen sharing. The game immediately stops the video track and analyzes audio locally without recording or sending it. System audio may include calls and notifications.':
+  '瀏覽器會要求分享畫面。夜駛取得音源就會停止影像軌，只在本機分析聲音，不錄音、不傳送。系統音訊可能包含通話和通知聲。';
+ $('liveStart').textContent=live?(english?'End LIVE':'結束 LIVE'):requestingLive?(english?'Choosing…':'選擇中…'):(english?'Choose audio source':'選擇音源');
+ $('liveStart').disabled=requestingLive||(!live&&!supported);
+ if(!supported)$('liveError').textContent=english?'Try desktop Chrome or Edge over HTTPS.':'此環境不支援分享音源，請試用電腦版 Chrome 或 Edge 開啟 HTTPS 網頁。';
+ if(live)liveLabel()
+}
+function liveLabel(){
+ const quiet=live.track.muted||clock-live.audible>2;
+ const label=quiet?(english?'Waiting for audio':'等待聲音'):live.tab?(english?'Tab audio':'分頁音訊'):(english?'Shared audio':'共享音訊');
+ if($('liveLabel').textContent!==label)$('liveLabel').textContent=label
+}
+$('livePanel').addEventListener('beforetoggle',e=>{
+ if(e.newState==='open'){$('liveError').textContent='';updateLivePanel()}
+});
+function releaseInput(stream){
+ for(const track of stream?.getTracks()||[])track.stop()
+}
+$('liveStart').onclick=async()=>{
+ if(live){$('livePanel').hidePopover();endLive();return}
+ if(requestingLive||busy){$('liveError').textContent=english?'Please wait for the song to load.':'請等歌曲載入完成。';return}
+ requestingLive=true;$('liveError').textContent='';updateLivePanel();
+ let stream,input;
+ try{
+  init();
+  const ready=ac.resume().catch(()=>false);
+  stream=await navigator.mediaDevices.getDisplayMedia({
+   video:true,audio:{suppressLocalAudioPlayback:false},selfBrowserSurface:'exclude',systemAudio:'include'
+  });
+  const tab=stream.getVideoTracks()[0]?.getSettings().displaySurface==='browser';
+  for(const video of stream.getVideoTracks())video.stop();
+  const track=stream.getAudioTracks()[0];
+  if(!track||track.readyState!=='live')throw Error('noAudio');
+  if(await ready===false||busy||track.readyState!=='live')throw Error('unavailable');
+  input=ac.createMediaStreamSource(new MediaStream([track]));
+  const meter=ac.createAnalyser();
+  meter.fftSize=2048;meter.smoothingTimeConstant=.25;meter.maxDecibels=-15;
+  input.connect(meter);
+  const resume=running;
+  if(resume){tick(true);pause()}
+  src=null;
+  clearSeek();
+  const position=songPosition();
+  bookmark(true);anchorDrive();
+  live={stream,input,meter,track,tab,resume,position,originalRide:unleashed,
+   wave:new Float32Array(meter.fftSize),spectrum:new Uint8Array(meter.frequencyBinCount),
+   since:clock,stamp:ac.currentTime,audible:-Infinity,peak:.09,level:0,low:0,mid:0,mean:0,
+   groove:0,lift:0,build:0,last:-Infinity,period:.5,hits:0,strike:null,beat:null,
+   turns:[],nextTurn:joinHeading.z+120,side:1,tones:new Map(),tone:lampTones[0],colorAt:0};
+  track.addEventListener('ended',()=>{if(live?.track===track)endLive()},{once:true});
+  running=true;playIntent=false;energy=pulse=tension=impact=trailStrength=0;
+  document.body.classList.add('listening');
+  $('play').setAttribute('d','M5 5h14v14H5z');
+  $('livePanel').hidePopover();refreshLibrary(false);updateBackgroundTimer();
+ }catch(err){
+  if(live&&live.stream===stream)endLive();
+  input?.disconnect();releaseInput(stream);
+  const reason=err.message==='noAudio'?
+   (english?'No audio shared. Select a playing tab and enable tab audio.':'沒有收到音訊。請選擇播放中的分頁，並勾選分享音訊。'):
+   err.name==='NotAllowedError'?(english?'Sharing cancelled or blocked.':'已取消分享或瀏覽器未允許。'):
+   (english?'Cannot start LIVE. Try sharing another tab.':'無法啟動 LIVE，請重試或改選其他分頁。');
+  $('liveError').textContent=reason;
+  if(!$('livePanel').matches(':popover-open'))notice(reason)
+ }finally{requestingLive=false;updateLivePanel()}
+};
+function endLive(restore=true){
+ if(!live)return;
+ const session=live;
+ anchorDrive();
+ live=null;running=false;playIntent=false;
+ session.input.disconnect();releaseInput(session.stream);
+ updateBackgroundTimer();
+ document.body.classList.remove('listening');
+ pulse=energy=tension=impact=trailStrength=0;petNod=petSway=0;bins.fill(0);
+ lights.forEach(light=>{light.style.transform='none';light.style.opacity=''});
+ $('seek').removeAttribute('aria-valuetext');
+ const file=library[songIndex];
+ if(buf&&session.originalRide!==unleashed)setup(file.demoID!==undefined,true,file.palette,session.position);
+ else{
+  if(buf)alignSong(session.position);
+  lamps=lamps.filter(l=>l.z<dist+140);lap=0;extend()
+ }
+ $('action').textContent=tr(buf?'繼續':'出發');$('speed').textContent='0';
+ $('play').setAttribute('d','M6 4v16l13-8z');
+ refreshLibrary(false);
+ if(restore&&session.resume&&buf){playIntent=true;playTrack()}
+}
+window.addEventListener('pagehide',()=>{if(live)endLive(false)});
+
+// Commit turns only beyond the visible mesh. Keep a short, bounded road history.
+function extendLive(limit){
+ const s=live;
+ while(s.nextTurn<limit+240){
+  s.turns.push({start:s.nextTurn,side:s.side});s.side*=-1;
+  s.nextTurn+=4*Math.round((1300-610*s.mean)/4)
+ }
+ while(s.turns.length>2&&s.turns[1].start<dist-300)s.turns.shift();
+ const gap=4*Math.round((36-14*s.groove)/4);
+ for(let z=(lamps.at(-1)?.z??dist)+gap;z<limit+gap;z+=gap)lamps.push({z,e:s.mean,tone:s.tone})
+}
+function liveBend(z){
+ let near;
+ for(const turn of live.turns)if(!near||abs(z-turn.start-120)<abs(z-near.start-120))near=turn;
+ if(!near)return {d:-500,side:1,heading:0};
+ const d=z-near.start,side=near.side;
+ return {d,side,heading:side*1.25*(ease(d/240)-.5)}
+}
+function liveTick(timelineOnly){
+ const s=live,now=ac.currentTime,dt=min(1,max(0,now-s.stamp));
+ s.stamp=now;clock+=dt;
+ const follow=(v,target,seconds)=>v+(target-v)*(1-exp(-dt/seconds));
+ const spectrum=s.spectrum,wave=s.wave;
+ s.meter.getFloatTimeDomainData(wave);s.meter.getByteFrequencyData(spectrum);
+ let power=0;
+ for(const sample of wave)power+=sample*sample;
+ const rms=Math.sqrt(power/wave.length),gate=ease((rms-.0006)/.006);
+ if(gate>.05)s.audible=clock;
+ s.peak=max(.022,rms,s.peak*exp(-dt/8));
+ const loud=gate*min(1,Math.sqrt(rms/s.peak));
+ for(let i=0;i<bins.length;i++)bins[i]=max(spectrum[i*2],spectrum[i*2+1]);
+ function band(lo,hi){
+  const scale=s.meter.fftSize/ac.sampleRate;
+  let sum=0,n=0;
+  for(let i=max(1,Math.round(lo*scale));i<min(spectrum.length,Math.round(hi*scale));i++){sum+=(spectrum[i]/255)**2;n++}
+  return gate*Math.sqrt(sum/max(1,n))
+ }
+ const bass=band(40,190),mid=band(300,3100),high=band(3500,9500);
+ const kick=max(0,bass-s.low),rise=max(0,loud-s.level);
+ const strength=ease((kick*.86+rise*.56+max(0,mid-s.mid)*.35-.065)/.32);
+ const gap=clock-s.last;
+ if(strength>.18&&loud>.2&&gap>.265&&clock-s.since>.15){
+  if(gap<1.15)s.period=.65*s.period+.35*gap;
+  s.last=clock;s.hits++;
+  s.beat={nod:.28+.72*strength,sway:(s.hits%2?1:-1)*strength};
+  if(strength>.55&&bass>.25)s.strike={i:s.hits,time:clock,score:strength}
+ }
+ s.low=follow(s.low,bass,.24);s.mid=follow(s.mid,mid,.42);
+ s.level=follow(s.level,loud,.115);
+ const age=clock-s.last;
+ pulse=exp(-age*8)*(s.beat?.nod||0);
+ energy=follow(energy,bass,.12);
+ s.groove=follow(s.groove,min(1,.69*bass+.28*loud+.35*pulse),.95);
+ s.lift=follow(s.lift,ease((mid-.09)/.49)*loud,.45);
+ s.mean=follow(s.mean,.72*s.groove+.28*s.lift,6);
+ const swell=ease((s.groove-s.mean-.06)/.32)*ease((s.groove-.28)/.46);
+ s.build=follow(s.build,swell,swell>s.build?.5:3);
+ tension=min(1,s.build*.72+s.lift*.28);
+ const target=unleashed?(70+180*s.groove)*(1+.4*s.lift)*(1+.6*s.build):
+  min(maxKmh,minKmh+(maxKmh-minKmh-50)*s.groove+50*s.lift+16*s.build);
+ const previous=cruise;
+ cruise=follow(cruise,target/3.6,1.1);dist+=(previous+cruise)*dt*.5;
+ impact=pulse*(.28+.72*max(s.build,s.groove));
+ trailStrength=min(1,.58*ease((cruise*3.6-215)/160)+.82*tension);
+ if(clock>=s.colorAt){
+  const shift=Math.round(10*s.mean+4*high),step=Math.round(12*min(1,s.groove+.27*s.lift));
+  const key=shift*16+step;
+  if(!s.tones.has(key))s.tones.set(key,makeTone(step/12,nightPalette(18,shift)));
+  s.tone=s.tones.get(key);s.colorAt=clock+.35;
+  for(const lamp of lamps)lamp.tone=s.tone
+ }
+ extend();
+ if(timelineOnly)return;
+ dancePet(s.beat,age,s.period);danceLights(min(.1,dt),age);
+ $('speed').textContent=Math.round(cruise*3.6);liveLabel()
+}
 function playTrack(){
  if(!playIntent)return;
  const node=ac.createBufferSource();
@@ -2300,6 +2511,7 @@ function playTrack(){
  warmNext()
 }
 async function toggle(){
+ if(live)return endLive();
  if(busy)return;if(running)return pause();
  init();playIntent=true;busy=true;
  try{
@@ -2308,7 +2520,7 @@ async function toggle(){
    $('action').textContent=tr('準備中');
    const first=await demoTrack(library[songIndex]);
    buf=first.audio;beats=first.profile.beats;levels=first.profile.levels;
-   setup(true,false,library[songIndex].palette)
+   setup(true,dist>0,library[songIndex].palette)
    if(queuedSeek!==null){const target=queuedSeek;queuedSeek=null;seekTo(target)}
   }
   playTrack()
@@ -2317,6 +2529,7 @@ async function toggle(){
 $('go').onclick=toggle;
 async function changeTrack(files,index,direction,play,options={}){
  if(busy||!files.length)return;
+ if(live)endLive(false);
  const replacing=files!==library,skipped=replacing?new Set():failed;
  const resumeOld=running;
  init();pause();playIntent=play;busy=true;
@@ -2411,8 +2624,9 @@ function selectMusic(selected){
  changeTrack(files,mode==='shuffle'?floor(Math.random()*files.length):0,1,running,{media,autoSave:true})
 }
 let saving=false,scrubbing=false,queuedSeek=null;
-function songPosition(){return queuedSeek??(max(0,clock-trackTime)%(buf?.duration||80))}
+function songPosition(){return live?.position??queuedSeek??(max(0,clock-trackTime)%(buf?.duration||80))}
 function seekTo(target){
+ if(live)endLive(false);
  if(!buf){queuedSeek=min(79.98,target);return}
  const resume=running;
  if(resume)pause();
@@ -2437,7 +2651,7 @@ function previewSeek(fraction){
 }
 function clearSeek(){scrubbing=false;delete $('track').dataset.time}
 $('seek').onpointermove=e=>{
- if(scrubbing||e.pointerType==='touch')return;
+ if(live||scrubbing||e.pointerType==='touch')return;
  const box=e.target.getBoundingClientRect();
  previewSeek(max(0,min(1,(e.clientX-box.left)/box.width)))
 };
@@ -2467,6 +2681,7 @@ function musicStore(op,data,key='saved',promote=false){
  })
 }
 function bookmark(force=false){
+ if(live&&!force)return;
  if(!cacheID||(!force&&floor(clock)===lastBookmark))return;
  lastBookmark=floor(clock);
  try{
@@ -2974,6 +3189,7 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&running&&ac.state==='suspended')ac.resume().catch(()=>{})
 });
 function tick(timelineOnly=false){
+ if(live)return liveTick(timelineOnly);
  const previousClock=clock;
  clock=offset+ac.currentTime-start;
  // A track may have already looped before switching back to the playlist.
@@ -5671,6 +5887,12 @@ const gps=$('map').getContext('2d');
 function timeLabel(t){return floor(t/60)+':'+String(floor(t%60)).padStart(2,'0')}
 function navigation(){
  const g=gps,remain=fork-dist;
+ if(live){
+  const elapsed=timeLabel(clock-live.since);
+  if($('elapsedTime').textContent!==elapsed)$('elapsedTime').textContent=elapsed;
+  $('duration').textContent=Math.round(live.level*100)+'%';
+  $('progress').style.width=Math.round(live.level*100)+'%';
+ }else{
  const duration=buf?.duration||80;
  const t=songPosition(),current=timeLabel(scrubbing?duration*$('seek').valueAsNumber/1000:t),total=timeLabel(duration);
  const slider=$('seek');
@@ -5682,6 +5904,7 @@ function navigation(){
  if($('elapsedTime').textContent!==current)$('elapsedTime').textContent=current;
  if($('duration').textContent!==total)$('duration').textContent=total;
  if(!$('jacket').hidden)return;
+ }
  rect(g,0,0,480,270,'#0b1827');
  g.save();g.translate(240,135);g.rotate(-.31);
  const shift=(dist*.58)%112;
@@ -5843,16 +6066,16 @@ function updateWeather(){
  [rainfall,mistLevel,wetRoad,thunder,wind]=values;
  gust=wind*(reducedMotion.matches?.55:.65+.23*sin(clock*1.7)+.12*sin(clock*3.1));
  flash=0;
- if(thunder&&running&&buf&&!reducedMotion.matches&&$('lightningFX').checked){
-  const elapsed=max(0,clock-trackTime),t=elapsed%buf.duration;
-  let lo=0,hi=lightningBeats.length;
+ if(thunder&&running&&(live||buf)&&!reducedMotion.matches&&$('lightningFX').checked){
+  const elapsed=max(0,clock-trackTime),t=live?clock:elapsed%buf.duration;
+  let lo=0,hi=live?0:lightningBeats.length;
   while(lo<hi){
    const mid=(lo+hi)>>1;
    if(lightningBeats[mid].time<=t)lo=mid+1;else hi=mid
   }
-  const hit=lightningBeats[lo-1];
+  const hit=live?live.strike:lightningBeats[lo-1];
   if(hit){
-   const age=t-hit.time,cycle=floor(elapsed/buf.duration);
+   const age=t-hit.time,cycle=live?0:floor(elapsed/buf.duration);
    // Enforce spacing across track switches, short loops and seeks too.
    const now=performance.now()/1000;
    if(age<.16&&(!lastStrike||now-lastStrike.at>=strikeGap)){
@@ -5994,7 +6217,7 @@ function setRide(value){
  if(unleashed===value)return;
  unleashed=value;refreshRide();
  try{localStorage.setItem('nightDrive.unleashed',String(value))}catch{}
- if(!buf){extend();return}
+ if(live||!buf){extend();return}
  // Change the distance curve around the current playhead without restarting audio.
  const file=library[songIndex],cursor=songPosition(),oldOffset=offset;
  setup(file?.demoID!==undefined,true,file?.palette,cursor);
@@ -6214,6 +6437,7 @@ function opposingTraffic(items){
 }
 // Locate an encounter on the song timeline, including subsequent loops.
 function songTime(z){
+ if(live)return clock+(z-dist)/max(1,cruise);
  z-=trackDistance;
  const cycle=floor(z/lengthM),m=z-cycle*lengthM,duration=buf?.duration||80;
  let a=0,b=marks.length;
@@ -6433,7 +6657,7 @@ function crane(z,other=false){
 }
 function fireworks(){
  const show=roadEvents(floor(dist/interval)).show;
- const burst=sceneBurst===null?Infinity:songPosition()-sceneBurst;
+ const burst=live||sceneBurst===null?Infinity:songPosition()-sceneBurst;
  const timed=burst>=0&&burst<6;
  if(!timed&&!show)return;
  const t=timed?burst:clock-songTime(show);
