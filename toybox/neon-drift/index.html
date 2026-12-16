@@ -9407,6 +9407,12 @@ function mixDay(){
  land.night=ease((t-.72)/.26);
  const cloudy=min(.7,rainfall*.6+mistLevel*.3);
  land.sky=a[1].map((h,j)=>dull(mix(h,b[1][j]),cloudy));
+ // Keep blue water even when the horizon turns gold. Only glints reflect the sky.
+ const dusk=ease((t-.38)/.36);
+ land.water=['#93d6ef','#56aedb','#357fb7'].map((base,j)=>{
+  const evening=['#80acce','#5289ba','#3a649d'][j],night=['#304978','#203960','#13284c'][j];
+  return dull(blendColor(blendColor(base.slice(1),evening.slice(1),dusk).slice(1),night.slice(1),land.night),cloudy*.55)
+ });
  const tint=dull(mix(a[2],b[2]),cloudy*.5);
  land.tint=[1,3,5].map(j=>parseInt(tint.slice(j,j+2),16));
  land.ridge=dull(mix(a[3],b[3]),cloudy*.6)
@@ -9718,7 +9724,7 @@ function countrySky(){
  const y=Y+cam.dy*F,t=dream,still=reducedMotion.matches;
  rect(c,-12,-12,W+24,y+24,grad(c,0,y,...land.sky));
  const mirror=c.createLinearGradient(0,y,0,y+H*.5);
- mirror.addColorStop(0,land.sky[2]);mirror.addColorStop(.32,land.sky[1]);mirror.addColorStop(1,land.sky[0]);land.mirror=mirror;
+ mirror.addColorStop(0,land.water[0]);mirror.addColorStop(.32,land.water[1]);mirror.addColorStop(1,land.water[2]);land.mirror=mirror;
  const place=a=>W*.5+(a-cam.dx)*F;
  if(land.night>0){
   c.save();c.globalAlpha=land.night*(1-.8*min(1,rainfall+mistLevel));
