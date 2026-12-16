@@ -7935,6 +7935,7 @@ function drawSceneTunnel(tunnel,cars){
 
 // Ink is anchored in world space so the same marks travel past the driver.
 const paper='#fffaf0',ink='#201e25',pencil='#6c6663';
+const inkSkyColor='#a7ddf5',inkRoadColor='#ffdaaa';
 function pen(points,width=2,color=ink,fill=null){
  c.beginPath();c.moveTo(...points[0]);
  for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
@@ -7950,7 +7951,7 @@ function loopInk(X,B,w,h,width=2,color=ink,fill=paper,phase=0){
  pen(p,width,color,fill)
 }
 function inkSky(river){
- rect(c,-W,-H,3*W,3*H,paper);
+ rect(c,-W,-H,3*W,3*H,inkSkyColor);
  c.lineJoin=c.lineCap='round';
  const u=min(W/1100,H/550),y=Y+cam.dy*F;
  c.save();c.translate(W*.73-cam.dx*W*.22,H*.17+cam.dy*F*.25);c.scale(u,u);
@@ -7963,7 +7964,7 @@ function inkSky(river){
  c.restore();
  for(let i=0;i<5;i++){
   c.save();c.translate(((i*.31+.12-clock*.003-cam.dx*.16)%1.33+1.33)%1.33*W-W*.12,H*(.085+.053*(i%3)));c.scale(u*(.65+i*.12),u);
-  c.beginPath();c.moveTo(-53,6);c.bezierCurveTo(-83,-2,-54,-23,-34,-15);c.bezierCurveTo(-32,-46,13,-41,19,-16);c.bezierCurveTo(46,-31,77,1,52,4);c.quadraticCurveTo(8,8,-59,5);c.strokeStyle=pencil;c.lineWidth=1.7;c.stroke();
+  c.beginPath();c.moveTo(-53,6);c.bezierCurveTo(-83,-2,-54,-23,-34,-15);c.bezierCurveTo(-32,-46,13,-41,19,-16);c.bezierCurveTo(46,-31,77,1,52,4);c.quadraticCurveTo(8,8,-59,5);c.fillStyle=paper;c.fill();c.strokeStyle=pencil;c.lineWidth=1.7;c.stroke();
   pen([[-38,11],[4,9],[28,10]],1,pencil);c.restore()
  }
  for(let i=0;i<3;i++){
@@ -7976,7 +7977,8 @@ function inkSky(river){
    const t=i*.01+cam.dx*.2;
    pts.push([W*i*.01,y+H*(.019*j-.057+.046*sin(17*t)+.017*cos(43*t)+.004*sin(i*13+j)+.008*j*cos(26*t))])
   }
-  pen(pts,1.25,'#a29a90')
+  if(!j)pts.push([W*1.03,H*2],[-W*.02,H*2]);
+  pen(pts,1.25,'#a29a90',j?null:paper)
  }
  for(let i=0;i<500;i++){
   const px=(i*713.17%1)*W,py=(i*27.7133%1)*H;
@@ -8010,8 +8012,9 @@ function inkScenery(z,side,river){
   }
  }else{
   const lean=sin(n)*1.3;
-  pen([[-w,1],[lean-w,-h],[lean+w,-h-.35],[w,1]],k*1.6,ink,paper);
-  pen([[lean+w,-h-.35],[lean+w+3,-h+1],[w+3,0],[w,1]],k,ink,paper);
+  const base=max(1,(Y+cam.dy*F+.04*H-b)/s);
+  pen([[-w,base],[lean-w,-h],[lean+w,-h-.35],[w,base]],k*1.6,ink,paper);
+  pen([[lean+w,-h-.35],[lean+w+3,-h+1],[w+3,base-1],[w,base]],k,ink,paper);
   pen([[-w+lean-.32,-h+.9],[lean+w+.7,-h-.6]],k*.5);
   for(let j=2;j<h-2;j+=3){
    pen([[w+lean*(1-j/h)+.4,j-h],[w+lean*(1-j/h)+2.7,j-h+1]],k*.6,pencil);
@@ -8059,7 +8062,7 @@ function inkStrip(z,kind){
  const pt=(p,v)=>[p.a+p.s*v,p.b];
  const L=pt(A,A.l),R=pt(A,A.r),U=pt(B,B.l),V=pt(B,B.r);
  if(min(L[0],U[0])>W+60||max(R[0],V[0])< -60||min(A.b,B.b)>H+30)return;
- poly(paper,L[0],L[1]+1,R[0],R[1]+1,...V,...U);
+ poly(inkRoadColor,L[0],L[1]+1,R[0],R[1]+1,...V,...U);
  const near=z-dist<105;
  c.save();c.lineCap=c.lineJoin='round';
  function brush(get,major){
