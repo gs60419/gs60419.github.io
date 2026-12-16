@@ -233,6 +233,12 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #weatherState{color:#82e5ee!important;font:12px system-ui!important}
 #weather button{flex:1 0 21%;padding:0;height:33px;font-size:12px;white-space:nowrap}
 #weather button[aria-pressed=true]{color:#92fff0;background:#14403e;border-color:#64dfce}
+.autoMode{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding-bottom:11px;border-bottom:1px solid #bacaff2b}
+.autoMode button{min-width:70px;height:33px;padding:0 12px;font-size:13px}
+.autoMode button[aria-pressed=true]{color:#92fff0;background:#14403e;border-color:#64dfce}
+.autoMode button[aria-pressed=true]::before{content:'✓ ';font-weight:bold}
+.autoMode span{flex:1;text-align:right;color:#ffcf99;font:13px/1.4 system-ui;overflow-wrap:anywhere}
+.autoMode button[aria-pressed=true]+span{color:#90f7e3}
 #dreamPanel{max-height:76vh;overflow:auto}
 #scenes{box-sizing:border-box;width:min(460px,94vw);max-height:82vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid #86e6d766;background:linear-gradient(140deg,#102539,#090d20 70%);box-shadow:0 18px 68px #000b;color:#eefaff}
 #scenes .row{justify-content:space-between}
@@ -626,6 +632,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 <aside id="dreamPanel" popover>
 <div class="lampHeading"><strong id="lampTitle"></strong><button popovertarget="dreamPanel" popovertargetaction="hide" aria-label="關閉設定">×</button></div>
 <div data-group="filters">
+<div class="autoMode"><button id="filterAuto" aria-describedby="filterMode">自動</button><span id="filterMode" role="status"></span></div>
 <output id="dreamValue" for="dream"></output><strong>夢核濃度</strong>
 <input id="dream" aria-label="夢核濃度" type="range" min="0" max="100" value="35">
 <small><span>原景</span><span>深層夢境</span></small>
@@ -651,6 +658,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 </aside>
 <aside id="scenes" popover aria-label="場景編排">
 <div class="row"><strong>場景編排 · AI 歌單</strong><button popovertarget="scenes" popovertargetaction="hide" aria-label="關閉場景編排">×</button></div>
+<div class="autoMode"><button id="sceneAuto" aria-describedby="sceneMode">自動</button><span id="sceneMode" role="status"></span></div>
 <p>試玩內建場景，或開啟一份 JSON 設定。重新整理即停用，不會更動原始歌單。</p>
 <div class="sceneActions"><button id="aeroTry">☀　FA 未來城市 · 晴空正午</button></div>
 <div class="sceneActions"><button id="inkTry">✎　塗鴉公路 · 隨手畫一趟</button></div>
@@ -822,7 +830,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 <div id="miniLevel" title="輸入音量"><small><span id="miniSource">AUDIO</span><span id="miniValue">0%</span></small><div><b id="miniMask"></b></div></div>
 <button id="restoreUI" aria-label="還原完整介面 (I)" title="還原完整介面 (I)" aria-keyshortcuts="I"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 14h20M8 14v6m8-6v6"/></svg></button>
 </section>
-<section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div>
+<section class="cluster"><small>OVERDRIVE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div>
 <div id="driverPads" role="group" aria-label="行車控制">
 <button id="leftTurn" title="左方向燈 (Z)" aria-label="左方向燈" aria-keyshortcuts="Z" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 12l10-8v5h10v6H12v5z"/></svg></button>
 <button id="rightTurn" title="右方向燈 (C)" aria-label="右方向燈" aria-keyshortcuts="C" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M22 12L12 4v5H2v6h10v5z"/></svg></button>
@@ -1851,7 +1859,7 @@ function analyse(b){
  driveProfiles.set(b,measureDrive(b,beats))
 }
 const minKmh=70,maxKmh=300;
-let unleashed=false,flight=0,impact=0,highlights=[];
+let unleashed=true,flight=0,impact=0,highlights=[];
 let motionBeats=[],trailStrength=0;
 let lightningBeats=[],lastStrike=null;
 const strikeGap=4.5;
@@ -2466,6 +2474,7 @@ $('liveStart').onclick=async()=>{
    groove:0,lift:0,build:0,last:-Infinity,period:.5,hits:0,strike:null,beat:null,
    turns:[],nextTurn:joinHeading.z+120,side:1,tones:new Map(),tone:lampTones[0],colorAt:0};
   live.city=createLiveCity();
+  refreshAutoModes();
   track.addEventListener('ended',()=>{if(live?.track===track)endLive()},{once:true});
   running=true;playIntent=false;energy=pulse=tension=impact=trailStrength=0;
   document.body.classList.add('listening');
@@ -2488,6 +2497,7 @@ function endLive(restore=true){
  anchorDrive();
  live=null;running=false;playIntent=false;
  restoreLiveCity(session.city);
+ refreshAutoModes();
  session.input.disconnect();releaseInput(session.stream);
  updateBackgroundTimer();
  document.body.classList.remove('listening');
@@ -2549,17 +2559,21 @@ function restoreLiveCity(city){
  replenishTraffic(trafficLimit)
 }
 $('liveWorld').onchange=()=>{
- if(!live)return;
- const city=live.city;
- if(!$('liveWorld').checked)restoreLiveWorld(city);
- else{city.manual=false;city.home=route;city.changed=clock;city.candidate=city.lastChoice=null}
+ if(live){
+  const city=live.city;
+  if(!$('liveWorld').checked)restoreLiveWorld(city);
+  else{city.manual=false;city.home=route;city.changed=clock;city.candidate=city.lastChoice=null}
+ }
+ refreshAutoModes()
 };
 $('liveFilters').onchange=()=>{
  if(live){
   live.city.holdDream=live.city.holdSplit=false;
+  live.city.followPreset=$('liveFilters').checked;
   live.city.dream=live.city.split=0;
   tuneDream();tuneSplit()
  }
+ refreshAutoModes()
 };
 // Anchor both portals in metres. The tunnel renderer is independent of scene styles.
 function sceneTunnel(target,toRoute=0){
@@ -2639,7 +2653,7 @@ function updateLiveCity(s,dt,high){
  const excitement=min(1,.56*tension+.44*power);
  city.glow=gentle?0:follow(city.glow,excitement*.62+pulse*.46,.095);
  const reactive=$('liveFilters').checked&&!gentle;
- if(reactive&&!city.holdDream&&sceneRows[sceneIndex]?.settings.dreamcore===undefined){
+ if(reactive&&!city.holdDream&&(city.followPreset||sceneRows[sceneIndex]?.settings.dreamcore===undefined)){
   city.dream=follow(city.dream,.45*excitement+.14*s.build,1.25);
   dream=min(1,$('dream').valueAsNumber/100+city.dream);
   deepDream=ease((dream-.35)/.65)
@@ -3571,6 +3585,7 @@ tuneSplit();
 $('splitFX').oninput=()=>{
  if(live)live.city.holdSplit=true;
  tuneSplit();tuneDream();
+ refreshAutoModes();
  try{localStorage.setItem('nightDrive.colorSplit',$('splitFX').value)}catch{}
 };
 function splitLens(amount=colorSplit){
@@ -3611,6 +3626,7 @@ tuneDream();
 $('dream').oninput=()=>{
  if(live)live.city.holdDream=true;
  tuneDream();
+ refreshAutoModes();
  try{localStorage.setItem('nightDrive.dream',$('dream').value)}catch{}
 };
 // Diffuse the skyline before drawing traffic. The final light pass
@@ -3763,7 +3779,7 @@ function canChoose(){return fork-dist<=exitPreview()&&fork-dist>90}
 function onRamp(){return chosen&&dist>=fork&&dist<fork+linkLength}
 function chooseExit(value){
  if(!canChoose())return;
- if(live){live.city.manual=true;live.city.tunnel=null}
+ if(live){live.city.manual=true;live.city.tunnel=null;refreshAutoModes()}
  if(value!==chosen)setTurn(value?1:-1,true);
  chosen=value;
  if(value)lane=max(1,lane);
@@ -6588,14 +6604,12 @@ function refreshRide(){
 function setRide(value){
  if(unleashed===value)return;
  unleashed=value;refreshRide();
- try{localStorage.setItem('nightDrive.unleashed',String(value))}catch{}
  if(live||!buf){extend();return}
  // Change the distance curve around the current playhead without restarting audio.
  const file=library[songIndex],cursor=songPosition(),oldOffset=offset;
  setup(file?.demoID!==undefined,true,file?.palette,cursor);
  offset=oldOffset
 }
-try{unleashed=localStorage.getItem('nightDrive.unleashed')==='true'}catch{}
 for(const id of ['motionFX','shakeFX','lightningFX','suspensionFX']){
  try{$(id).checked=localStorage.getItem('nightDrive.'+id)!=='false'}catch{}
  $(id).onchange=()=>{try{localStorage.setItem('nightDrive.'+id,String($(id).checked))}catch{}}
@@ -12138,6 +12152,49 @@ function parseScenes(data){
 }
 let sheet=null,sceneTrack=null,sceneGrid=null,sceneRows=[],sceneIndex=-1,sceneBurst=null;
 let sceneColors=null,baseScene=null,pendingRoute=null;
+function refreshAutoModes(){
+ const city=live?.city,paused=city&&reducedMotion.matches;
+ const msg=(zh,en)=>english?en:zh;
+ const show=(id,on,text)=>{
+  $(id+'Auto').setAttribute('aria-pressed',String(on));
+  $(id+'Mode').textContent=text
+ };
+ const fixed=sheet||city?.manual||!$('liveWorld').checked;
+ const pauseText=msg('減少動態效果 · 暫停中','Paused · Reduced motion');
+ show('scene',!fixed,sheet?(sheet.preset?msg('手動 · ','Manual · ')+tr(sheet.title):msg('歌單編排 · ','Playlist · ')+sheet.title):
+  fixed?msg('手動鎖定','Manual lock'):paused?pauseText:city?msg('LIVE 自動選景','LIVE auto scenes'):msg('遊戲預設','Game default'));
+ const preset=sceneRows[sceneIndex]?.settings.dreamcore;
+ const off=!$('liveFilters').checked;
+ const heldDream=off||(city?city.holdDream||(!city.followPreset&&preset!==undefined):
+  $('dream').valueAsNumber!==(preset===undefined?35:Math.round(preset*100)));
+ const heldSplit=off||(city?city.holdSplit:$('splitFX').valueAsNumber!==0);
+ const both=heldDream&&heldSplit;
+ show('filter',!heldDream&&!heldSplit,both?msg('手動鎖定','Manual lock'):
+  heldDream?$('dream').previousElementSibling.textContent+msg('固定',' fixed'):
+  heldSplit?msg('紅藍重影固定','Color split fixed'):paused?pauseText:
+  city?msg('LIVE 隨音樂變化','LIVE music sync'):preset!==undefined?msg('跟隨場景','Scene default'):msg('遊戲預設','Game default'))
+}
+for(const id of ['dreamPanel','scenes'])$(id).addEventListener('beforetoggle',e=>{
+ if(e.newState==='open'){refreshAutoModes();$(id).scrollTop=0}
+});
+reducedMotion.addEventListener('change',refreshAutoModes);
+$('filterAuto').onclick=()=>{
+ const preset=sceneRows[sceneIndex]?.settings.dreamcore;
+ $('dream').value=preset===undefined?35:Math.round(preset*100);
+ $('splitFX').value=0;
+ if(baseScene?.dream!==undefined)baseScene.dream='35';
+ try{localStorage.removeItem('nightDrive.dream');localStorage.removeItem('nightDrive.colorSplit')}catch{}
+ tuneDream();tuneSplit();
+ $('liveFilters').checked=true;$('liveFilters').onchange()
+};
+$('sceneAuto').onclick=()=>{
+ if(!sheet&&!live?.city.manual&&$('liveWorld').checked)return;
+ if(sheet)setSceneSheet(null);
+ $('liveWorld').checked=true;
+ if(live&&!live.city.owned)live.city.current=route?'river':'city';
+ $('liveWorld').onchange()
+};
+refreshAutoModes();
 function sceneTone(tone){return sceneColors?{colors:sceneColors,light:tone.light}:tone}
 function mergeScene(a,b){return {...a,...b,events:{...a.events,...b.events}}}
 function scenePeak(late){
@@ -12174,6 +12231,7 @@ function refreshSceneControls(){
  const label=country?(english?'Time of day':'田野時光'):concert?(english?'Stage intensity':'舞台強度'):openLand?.label?openLand.label[+english]:tr('夢核濃度');
  $('dream').previousElementSibling.textContent=label;
  $('dream').setAttribute('aria-label',label);
+ refreshAutoModes();
  const ends=country?(english?['Afternoon','Starlight']:['午後','星夜']):concert?(english?['Audience','Full show']:['觀眾席','全場應援']):openLand?.ends?openLand.ends[+english]:[tr('原景'),tr('深層夢境')];
  $('dream').nextElementSibling.querySelectorAll('span').forEach((el,i)=>el.textContent=ends[i]);
  $('weatherState').nextElementSibling.textContent=concert?(english?'Stage effects':'舞台特效'):tr('天氣');
@@ -12248,12 +12306,16 @@ function syncScene(){
   if(i!==sceneIndex){
    sceneIndex=i;sceneBurst=sceneRows[i].burst;
    applyScene(sceneRows[i].settings)
+   refreshAutoModes()
   }
  }
  if(pendingRoute!==null&&!chosen){route=pendingRoute;pendingRoute=null}
 }
 function setSceneSheet(next){
- if(live){restoreLiveWorld(live.city);live.city.manual=true}
+ if(live){
+  restoreLiveWorld(live.city);live.city.manual=!!next;
+  live.city.followPreset=false
+ }
  baseScene??={};
  $('sceneError').hidden=true;
  sheet=next;sceneTrack=sceneGrid=sceneBurst=null;sceneRows=[];
@@ -12262,7 +12324,9 @@ function setSceneSheet(next){
   applyScene({});baseScene=null;
   $('sceneStatus').textContent=tr('已停用，恢復遊戲原有設定')
  }
- syncScene()
+ syncScene();
+ if(live&&!sheet)live.city.current=route?'river':'city';
+ refreshAutoModes()
 }
 $('sceneTry').onclick=()=>setSceneSheet({...parseScenes(fogRide),preset:true});
 $('aeroTry').onclick=()=>{setSceneSheet({...parseScenes(aeroRide),preset:true});$('scenes').hidePopover()};
@@ -12561,6 +12625,7 @@ async function applyPack(data){
   tuneDream();tuneSplit();chooseWeather(visual.weather,false);
   pendingRoute=visual.route;syncScene();
   if(visual.scene)setSceneSheet(visual.scene)
+  refreshAutoModes()
  }
  if(ads.length){
   if(!previousGallery)previousGallery=adFiles;
