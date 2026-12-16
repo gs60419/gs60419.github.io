@@ -241,6 +241,8 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 #scenes button:disabled{opacity:.45}
 #scenes .sceneActions{display:flex;flex-wrap:wrap;gap:7px}
 #scenes .sceneActions>*{flex:auto}
+#scenes #inkTry{background:#fff9e9;color:#24222a;border:2px solid #28242c;border-radius:13px 5px 16px 6px;font-weight:700;box-shadow:inset 0 -3px #e94b43}
+#scenes #inkTry:hover{background:#ffe8ad}
 #scenes #aeroTry{background:linear-gradient(#e5ffff,#8deaff 47%,#38bddf 51%,#98f4dc);color:#053f63;font-weight:700;border:1px solid white}
 #scenes label{background:#12383f;color:#99ffe8}
 #scenes input{position:absolute;width:1px;opacity:0}
@@ -646,6 +648,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 <div class="row"><strong>場景編排 · AI 歌單</strong><button popovertarget="scenes" popovertargetaction="hide" aria-label="關閉場景編排">×</button></div>
 <p>試玩內建場景，或開啟一份 JSON 設定。重新整理即停用，不會更動原始歌單。</p>
 <div class="sceneActions"><button id="aeroTry">☀　FA 未來城市 · 晴空正午</button></div>
+<div class="sceneActions"><button id="inkTry">✎　塗鴉公路 · 隨手畫一趟</button></div>
 <div class="sceneActions"><label>開啟本機設定<input id="sceneFile" type="file" accept=".json,application/json"></label><button id="sceneTry">試玩河岸霧夜</button><button id="sceneOff" disabled>停用</button></div>
 <output id="sceneStatus" aria-live="polite">目前使用遊戲原有設定</output>
 <p id="sceneError" role="alert" hidden></p>
@@ -1269,6 +1272,9 @@ const englishLabels={
  " 個時間點": " cues",
  "\n已略過不支援或格式錯誤的項目 ": "\nSkipped invalid or unsupported fields: ",
  "未來城市": "Aero City",
+ "塗鴉公路": "Doodle Highway",
+ "塗鴉河岸": "Doodle River",
+ "✎　塗鴉公路 · 隨手畫一趟": "✎ Doodle Highway · A sketchbook ride",
  "水晶灣": "Crystal Bay",
  "已停用，恢復遊戲原有設定": "Scenes off. Game defaults restored.",
  "檔案超過 2 MiB。": "File exceeds 2 MiB.",
@@ -3637,7 +3643,7 @@ function sky(){
 onresize=sky;sky();
 const firstFork=640,interval=2200,linkLength=320;
 const routes=['市區高架','河濱高架'];
-let futureCity=false,daylight=false,aeroStyle=false,holoSigns=false;
+let futureCity=false,daylight=false,aeroStyle=false,holoSigns=false,doodle=false;
 let crystalRoad=false,maglev=false,skyMirror=null,deckMirror=null,driveTint='#67faff';
 let route=0,fork=firstFork,chosen=false,approachX=null;
 function exitDistance(z){return z-firstFork-interval*Math.round((z-firstFork)/interval)}
@@ -5717,6 +5723,7 @@ function car(z,l,k,yaw=0,oncoming=false,color=k,art=0,signal=0,style=null){
   return [W*.5+(lateralOffset+d*dx+u-depth*cam.dx)*scale,Y+(cam.y-back.y-d*dy+depth*cam.dy+1.64-height)*scale]
  };
  const P=(d,u,height)=>point(oncoming?L-d:d,u,height);
+ if(doodle)return inkCar(point,k,side,oncoming,signal,gap);
  if(style?.maglev??maglev)return skyCar(P,L,w,k,side,oncoming,color,art,signal,yaw,gap);
  const face=(col,...p)=>poly(col,...p.flat());
  const edge=(col,width,a,b)=>line(...a,...b,max(.5,width),col);
@@ -7926,6 +7933,222 @@ function drawSceneTunnel(tunnel,cars){
  for(const draw of cars)draw()
 }
 
+// Ink is anchored in world space so the same marks travel past the driver.
+const paper='#fffaf0',ink='#201e25',pencil='#6c6663';
+function pen(points,width=2,color=ink,fill=null){
+ c.beginPath();c.moveTo(...points[0]);
+ for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
+ if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+ c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function loopInk(X,B,w,h,width=2,color=ink,fill=paper,phase=0){
+ const p=[];
+ for(let j=0;j<=32;j++){
+  const a=j*tau/32,r=1+.036*sin(3*a+phase)+.025*cos(5*a-phase);
+  p.push([X+w*r*cos(a)+.08*w*sin(a),B+h*r*sin(a)])
+ }
+ pen(p,width,color,fill)
+}
+function inkSky(river){
+ rect(c,-W,-H,3*W,3*H,paper);
+ c.lineJoin=c.lineCap='round';
+ const u=min(W/1100,H/550),y=Y+cam.dy*F;
+ c.save();c.translate(W*.73-cam.dx*W*.22,H*.17+cam.dy*F*.25);c.scale(u,u);
+ loopInk(0,0,34,32,2.6,ink,'#ffce4e');
+ loopInk(2,-1,36,31,1,ink,null,3);
+ for(let i=0;i<13;i++){
+  const a=i*.483+.06*sin(i),r=54+7*sin(i*7)+pulse*6;
+  pen([[44*cos(a),44*sin(a)],[r*cos(a+.03),r*sin(a+.03)]],2.3)
+ }
+ c.restore();
+ for(let i=0;i<5;i++){
+  c.save();c.translate(((i*.31+.12-clock*.003-cam.dx*.16)%1.33+1.33)%1.33*W-W*.12,H*(.085+.053*(i%3)));c.scale(u*(.65+i*.12),u);
+  c.beginPath();c.moveTo(-53,6);c.bezierCurveTo(-83,-2,-54,-23,-34,-15);c.bezierCurveTo(-32,-46,13,-41,19,-16);c.bezierCurveTo(46,-31,77,1,52,4);c.quadraticCurveTo(8,8,-59,5);c.strokeStyle=pencil;c.lineWidth=1.7;c.stroke();
+  pen([[-38,11],[4,9],[28,10]],1,pencil);c.restore()
+ }
+ for(let i=0;i<3;i++){
+  const a=W*.38+i*22*u,b=H*.2+sin(i*4)*13*u;
+  pen([[a-9*u,b-4*u],[a-3*u,b-3*u],[a,b],[a+4*u,b-5*u],[a+10*u,b-7*u]],1.7)
+ }
+ for(let j=0;j<3;j++){
+  const pts=[];
+  for(let i=-2;i<104;i++){
+   const t=i*.01+cam.dx*.2;
+   pts.push([W*i*.01,y+H*(.019*j-.057+.046*sin(17*t)+.017*cos(43*t)+.004*sin(i*13+j)+.008*j*cos(26*t))])
+  }
+  pen(pts,1.25,'#a29a90')
+ }
+ for(let i=0;i<500;i++){
+  const px=(i*713.17%1)*W,py=(i*27.7133%1)*H;
+  rect(c,px,py,1.5,.9,'#59422926')
+ }
+ if(river>.4)for(let i=0;i<27;i++){
+  const a=W*(.54+.5*sin(i*58)),b=y+H*(.05+.2*abs(sin(i*4)));
+  pen([[a,b],[a+14,b+1],[a+42,b-1]],1,'#79a8bd')
+ }
+}
+function inkScenery(z,side,river){
+ const id=floor(z/24)*17+side*7,n=abs(id),type=n%5;
+ const [a,b,s]=project(z,side*(side<0?32:18)+side*(n%11),-3);
+ if(a< -s*16||a>W+s*16||river>.5&&side>0&&type>1)return;
+ c.save();c.translate(a,b);c.scale(s,s);c.lineCap=c.lineJoin='round';
+ c.globalAlpha*=ease((365-z+dist)/185);
+ const w=4+n%6,h=13+n*13%24,k=max(.12,.85/s);
+ if(type===0){
+  pen([[-1,0],[0,-17],[1,0]],k,ink,paper);
+  c.translate(0,-17);c.rotate(clock*.7+n);
+  for(let i=0;i<3;i++){
+   pen([[0,0],[-.63,-3],[.32,-9],[.18,-2],[0,0]],k,ink,paper);c.rotate(tau/3)
+  }
+  loopInk(0,0,.62,.6,k)
+ }else if(type===1){
+  for(let i=-2;i<=2;i++){
+   const t=3*i,v=7+2*sin(i*7+n)+(n%4);
+   loopInk(t,-v,1.85+.5*cos(i+n),2.7+.6*sin(n+i),k,ink,paper,i);
+   pen([[t,0],[t+.16,-v],[t-1,-v-1]],k);
+   pen([[t,-v+.9],[t+1,-v]],k)
+  }
+ }else{
+  const lean=sin(n)*1.3;
+  pen([[-w,1],[lean-w,-h],[lean+w,-h-.35],[w,1]],k*1.6,ink,paper);
+  pen([[lean+w,-h-.35],[lean+w+3,-h+1],[w+3,0],[w,1]],k,ink,paper);
+  pen([[-w+lean-.32,-h+.9],[lean+w+.7,-h-.6]],k*.5);
+  for(let j=2;j<h-2;j+=3){
+   pen([[w+lean*(1-j/h)+.4,j-h],[w+lean*(1-j/h)+2.7,j-h+1]],k*.6,pencil);
+   for(let i=-w+1.2;i<w-2;i+=2.6){
+    if(sin(n+i*3+j)<-.42)continue;
+    const x=i+lean*(1-j/h);
+    pen([[x,j-h],[x+1.2,j-h-.15],[x+1,j-h+1.3],[x,j-h+1.4],[x,j-h]],k*.7,ink,sin(n+i+j)>.7?'#ffdb72':null)
+   }
+  }
+  if(n%2)pen([[-2,-h],[-2.1,-h-3],[-3,-h-4],[-2.1,-h-3],[-1,-h-4]],k)
+ }
+ c.restore()
+}
+function inkLamp(z,side){
+ const [a,b,s]=project(z,rail(z,side)+side*.24);
+ if(a< -4*s||a>W+4*s||side>0&&z>=fork-160&&z<=fork)return;
+ c.save();c.translate(a,b);c.scale(-side*s,s);c.lineCap=c.lineJoin='round';
+ const k=max(.085,.9/s);
+ pen([[0,0],[.08,-2],[-.14,-6.8],[.18,-7.4],[1.9,-7.7],[2.7,-7.4]],k*1.55);
+ pen([[.14,-.5],[.02,-6.5],[.22,-7.55],[1.55,-7.8]],k*.6);
+ loopInk(2.7,-7.4,.45,.18,k,ink,'#ffbf25');
+ for(let i=-1;i<=1;i++)pen([[2.7+i*.28,-7],[2.7+i*.58,-6.65-.15*abs(i)+pulse*.23]],k,'#e59812');
+ c.restore()
+}
+function inkSign(z){
+ const [a,b,s]=project(z),exit=z<fork&&z>fork-360;
+ c.save();c.translate(a,b);c.scale(s,s);c.lineJoin='round';
+ pen([[-5.8,0],[-5.9,-6.3],[5.7,-6.5],[5.8,0]],.13);
+ pen([[-4,-5.2],[-4.1,-7.1],[4,-7.2],[4.1,-5.3]],.12,ink,'#98ddaf');
+ c.fillStyle=ink;c.textAlign='center';c.font='bold .83px sans-serif';
+ c.fillText((exit?'↗  ':'↑  ')+tr(routes[exit?1-route:route]),0,-5.91,7.6);
+ c.restore()
+}
+function inkStrip(z,kind){
+ const link=kind===2,other=kind===1;
+ function row(d){
+  const [a,b,s]=link?linkPoint(d):project(d,0,other?4*split(d):0);
+  const w=2.25+3.65*ease((d-fork-180)/140);
+  const l=link?-w:other?oppositeEdge(d):-5.9;
+  const r=link?(d<fork?-2.25+4.5*ease((d-fork+160)/68):w):other?-6.2-opposingShift(d):rightEdge(d);
+  return {a,b,s,l,r,d}
+ }
+ const A=row(max(dist+.6,z)),B=row(z+4);
+ if(A.d>=B.d)return;
+ const pt=(p,v)=>[p.a+p.s*v,p.b];
+ const L=pt(A,A.l),R=pt(A,A.r),U=pt(B,B.l),V=pt(B,B.r);
+ if(min(L[0],U[0])>W+60||max(R[0],V[0])< -60||min(A.b,B.b)>H+30)return;
+ poly(paper,L[0],L[1]+1,R[0],R[1]+1,...V,...U);
+ const near=z-dist<105;
+ c.save();c.lineCap=c.lineJoin='round';
+ function brush(get,major){
+  const ax=get(A),bx=get(B);
+  const thickness=major?.165:.016;
+  const hair=max(.42,(A.s+B.s)*.007);
+  const width=p=>max(.45,p.s*thickness*(1+.14*sin(p.d*.53)));
+  const ta=width(A),tb=width(B);
+  poly(ink,ax-ta,A.b+.45,ax+ta,A.b+.45,bx+tb,B.b-.45,bx-tb,B.b-.45);
+  if(!near)return;
+  const strength=reducedMotion.matches?0:energy*.27+pulse*.14;
+  for(let i=0;i<(major?5:1);i++){
+   const delta=d=>(major?.38+strength:.05)*(sin(d*(.16+.041*i)+i*8)+.55*sin(d*.56+i*3));
+   const n=major&&z-dist<42?6:1;
+   c.beginPath();
+   for(let j=0;j<=n;j++){
+    const t=j/n,d=A.d+(B.d-A.d)*t,s=F/(d-dist),u=t*s/B.s;
+    c.lineTo(ax+(bx-ax)*u+s*delta(d),A.b+(B.b-A.b)*u)
+   }
+   c.strokeStyle=ink;c.lineWidth=hair*(i%2?1.65:1);c.stroke()
+  }
+ }
+ if(!link||z>=fork)brush(p=>p.a+p.s*p.l,true);
+ if(other||link||z<fork-160||z>=fork)brush(p=>p.a+p.s*p.r,true);
+ if(link){c.restore();return}
+ for(let i=0;i<4;i++){
+  const pos=p=>other?p.r-4.03-i*laneWidth:-laneWidth/2+i*laneWidth;
+  if(pos(A)<A.l+.4||pos(A)>A.r-.4)continue;
+  brush(p=>p.a+p.s*pos(p),false)
+ }
+ c.restore()
+}
+function inkRoads(items,river){
+ for(let z=floor(dist/24)*24+360;z>dist+4;z-=24){
+  for(const side of [-1,1])items.push([z,()=>inkScenery(z,side,river)])
+ }
+ for(let z=floor(dist/4)*4+384;z>dist-4;z-=4){
+  items.push([z+4,()=>drawOpposite(z,()=>inkStrip(z,1)),false,true],[z+4,()=>inkStrip(z,0)]);
+  if(z%32===0&&z>dist+2&&z<dist+240)items.push([z,()=>{inkLamp(z,-1);inkLamp(z,1)}])
+ }
+}
+function inkCar(point,k,side,oncoming,signal,gap){
+ const {length:L,width:w,roof:h,bus}=bodies[k],big=k===4||bus;
+ const rear=max(0,.4-gap);
+ if(rear>=L)return;
+ const P=(d,u,r)=>point(d,u*w,h*r);
+ const [a,b]=P(rear,0,0),[f,g]=P(L,0,0);
+ const s=F/max(.4,gap),t=F/(gap+L);
+ if(min(a-s*w,f-t*w)>W||max(a+s*w,f+t*w)<0)return;
+ c.save();c.lineCap=c.lineJoin='round';
+ const S=(d,r)=>P(d,side,r),stroke=max(.85,min(9,t*.06));
+ if(abs(f-a)>t*w*.45){
+  const d=max(rear,L*.23),e=max(rear,L*.75);
+  const base=P(rear,side*(big?.91:.48),.07);
+  pen([base,P(rear,side*(big?.97:.83),big?.98:.67),S(d,.96),S(e,.93),S(L,big?.88:.59),S(L,.13),base],stroke,ink,paper);
+  const count=bus?6:2;
+  if(k!==4)for(let i=0;i<count;i++){
+   const l=d+(e-d)*i/count,r=l+(e-d)*.91/count,low=k===7?.7:.54;
+   pen([S(l,low),S(l,.87),S(r,.88),S(r,low+.02),S(l,low)],stroke*.66)
+  }
+  for(const d of [L*.19,L*.81])if(d>rear){
+   const [x,y]=S(d,.105),u=F/(gap+d);
+   loopInk(x,y,u*.16,u*.32,max(.9,u*.046),ink,paper,d);
+   loopInk(x,y,u*.06,u*.14,max(.6,u*.03),ink,null,d*2)
+  }
+ }
+ if(gap>.35){
+  c.translate(a,b);c.scale(s*w,s*h);
+  const m=max(.058,1.05/s);
+  if(big){
+   pen([[-.9,-.06],[-1,-.98],[.91,-1],[1,-.09],[-.94,-.05]],m,ink,paper);
+   if(bus||oncoming)pen([[-.81,-.85],[.78,-.87],[.8,-.56],[-.76,-.52],[-.81,-.85]],m*.55);
+   else pen([[-.04,-.96],[.03,-.11]],m*.44)
+  }else{
+   c.beginPath();c.moveTo(-.49,-.04);c.bezierCurveTo(-1.05,-.11,-1.24,-.63,-.61,-.89);
+   c.bezierCurveTo(-.03,-1.18,.72,-.91,.96,-.62);c.bezierCurveTo(1.16,-.25,.77,-.08,.26,-.07);c.lineTo(-.53,-.035);
+   c.fillStyle=paper;c.fill();c.strokeStyle=ink;c.lineWidth=m*1.55;c.stroke();
+   loopInk(-.035,-.712,.53,.142,m,ink,paper,k);
+   pen([[-.42,-.79],[-.27,-.875]],m)
+  }
+  const color=oncoming?'#ffb510':'#ef2026',y=big?-.24:-.45;
+  for(const j of [-1,1]){
+   loopInk(j*.915,y+j*.027,.28,.071,m*.86,color,null,j);
+   pen([[j*.8,y-.03],[j*1.12,y+.015],[j*.75,y+.027],[j*.96,y-.036]],m*.89,color);
+   if(signal===j)for(let i=-1;i<=1;i++)pen([[j*1.29,y+i*.07],[j*1.51,y+i*.18]],m,'#ff8800')
+  }
+ }
+ c.restore()
+}
 function frame(){
  if(document.hidden){requestAnimationFrame(frame);return}
  if(graphicsSuspended){requestAnimationFrame(frame);return}
@@ -7973,7 +8196,8 @@ function frame(){
  const nextCam={...cam,y:cam.y-linkY(linkLength)};
  const sceneCam={...cam,y:cam.y-linkY(d)*(ramp?1:0)};
  cam=sceneCam;x=ramp?0:x;
- if(daylight||futureCity){aquaWorld(river);fireworks()}
+ if(doodle)inkSky(river);
+ else if(daylight||futureCity){aquaWorld(river);fireworks()}
  else{
   stormClouds();
   riverView(river);
@@ -7984,8 +8208,8 @@ function frame(){
   }
   if(dream)dreamCity()
  }
- if(deepDream)dreamSky();
- if(!daylight&&mistLevel>0)haze();
+ if(!doodle&&deepDream)dreamSky();
+ if(!doodle&&!daylight&&mistLevel>0)haze();
  if(crystalRoad||maglev){
   const pair=sceneColors??(lamps.find(l=>l.z>=dist+22)?.tone||lampTones[0]).colors;
   driveTint=blendColor('50ecff',pair[1].halo.slice(1),Math.round(tension*8)/10)
@@ -7995,6 +8219,8 @@ function frame(){
  const crests=ramp?[]:findCrests();
  let items=[];
  opposingTraffic(items);
+ if(doodle)inkRoads(items,river);
+ else{
  if(adFiles.length){
   const next=max(0,Math.ceil((dist-68)/200));
   for(let i=next;i<=next+2;i++)adImage(i)
@@ -8025,10 +8251,11 @@ function frame(){
   }
  }
  for(let z=floor(dist/10)*10+400+extraView;z>dist-10;z-=10)items.push([z+.1,()=>markings(z)]);
+ }
  // Allow nearby pools of light to spread onto the road toward the camera.
  const tunnel=live?.city.tunnel;
  const depthKey=z=>z-max(0,min(1,(60-z+dist)/30))*(z-dist)*.38;
- if(!daylight)for(const {z,tone} of lamps)if(z>dist+1&&z<dist+350+extraView){
+ if(!doodle&&!daylight)for(const {z,tone} of lamps)if(z>dist+1&&z<dist+350+extraView){
   if(tunnel&&z>=tunnel.entry-3&&z<tunnel.exit)continue;
   // Keep the far shoulder behind the median wall, even on tight turns.
   const d=oppositeAt(z).fork-z;
@@ -8051,21 +8278,26 @@ function frame(){
    c.save();c.translate(cx,cy);c.rotate(roll);c.translate(-cx,-cy)
   }
   car(z,l,a.model,yaw,false,a.color,a.art,litSignal(a),a.keepStyle);
-  if(beamStrength)rearReflection(z,l,a.model);
+  if(doodle&&a.gap>2&&a.gap<85&&performance.now()-a.lastHorn<720){
+   const [px,py,s]=project(z,l,bodies[a.model].roof+.36);
+   pen([[px,py-s*.82],[px+.08*s,py-.27*s]],s*.13,'#ec3425');
+   loopInk(px+.09*s,py,.06*s,.06*s,1,'#ec3425','#ec3425')
+  }
+  if(beamStrength&&!doodle)rearReflection(z,l,a.model);
   if(roll)c.restore()
  };
  if(tunnel&&z>=tunnel.entry&&z<tunnel.exit)tunnelCars.push(paintVehicle);
  else items.push([depthKey(z),paintVehicle])
  }
  for(const z of [fork-300,fork-164,fork+700,fork+1320]){
-  if(z>dist+4&&z<dist+300)items.push([z,()=>sign(z)])
+  if(z>dist+4&&z<dist+300)items.push([z,()=>doodle?inkSign(z):sign(z)])
  }
  // Paint the connector in its own coordinate system. The destination deck
  // shares its position and tangent at the end, where we rebase the camera.
  for(let z=floor(dist/4)*4+400+extraView;z>dist-4;z-=4){
-  if(z>=fork-160&&z<fork+linkLength)items.push([z+3.95,()=>drawLink(z),true])
+  if(z>=fork-160&&z<fork+linkLength)items.push([z+3.95,()=>doodle?inkStrip(z,2):drawLink(z),true])
  }
- if(!daylight)for(const {z,tone} of lamps){
+ if(!doodle&&!daylight)for(const {z,tone} of lamps){
   if(z>=fork-120&&z<fork+(ramp?linkLength:220)&&z>dist+2&&z<dist+310)items.push([z,()=>linkLamp(z,tone),true])
  }
  items.sort((a,b)=>b[0]-a[0]);
@@ -8079,7 +8311,7 @@ function frame(){
  });
  // The overhead slab leaves the forward view before the cabin enters shadow.
  let shelter=0;
- for(const z of roadEvents(floor(dist/interval)).bridges){
+ if(!doodle)for(const z of roadEvents(floor(dist/interval)).bridges){
   const cover=ease((dist-z+9)/12)*ease((z+28-dist)/12);
   shelter=max(shelter,cover);
   if(cover>0){
@@ -8127,7 +8359,7 @@ function frame(){
 const sceneCatalog={
  version:1,
  fields:{
-  scene:{city:'市區高架',river:'河濱高架',future:'未來城市，預設正午與 Frutiger Aero'},
+  scene:{city:'市區高架',river:'河濱高架',future:'未來城市，預設正午與 Frutiger Aero',doodle:'塗鴉公路'},
   time:{noon:'正午',night:'深夜'},
   style:{aero:'Frutiger Aero，泡泡、玻璃光澤與水舞',classic:'原色，無泡泡與水舞'},
   road:{crystal:'半透明水晶路面與發光導引線',asphalt:'柏油路面'},
@@ -8147,6 +8379,7 @@ const fogRide={version:1,playlist:'河岸霧夜',defaults:{scene:'river',weather
  songs:[{match:'*',cues:[{at:12,weather:'rain',lighting:['#817bff','#56e9c5']},{at:'latePeak',weather:'clear',burst:'fireworks'}]}]};
 const aeroRide={version:1,playlist:'FA 未來城市 · 晴空正午',defaults:{scene:'future',time:'noon',style:'aero',road:'crystal',vehicles:'maglev',weather:'clear',dreamcore:.16,traffic:.5,
  events:{construction:0,bridge:0,rail:1,metro:1,fireworks:0}},songs:[{match:'*'}]};
+const inkRide={version:1,playlist:'塗鴉公路',defaults:{scene:'doodle',weather:'clear',dreamcore:0,events:{construction:0,bridge:0,rail:0,metro:0,fireworks:0}},songs:[{match:'*'}]};
 const sceneGuide=`# 夜駛 · AI 場景編排 v1
 請依玩家的歌單和偏好，為每首歌設計高架道路風景。請使用繁體中文命名歌單。
 未來城市預設使用水晶道路、反重力載具與電子投影路標，其他場景預設柏油路、一般車輛與傳統路標。road、vehicles、signs 可分別覆寫，並搭配正午或深夜。投影路標用 signs 設為 hologram，傳統路標用 standard。正午時歌曲配色影響玻璃與道路飾帶，晴天可欣賞陽光反射。可使用下面兩份範例。
@@ -8275,14 +8508,19 @@ function sceneSummary(file){
   (cues.length?' · '+cues.length+tr(' 個時間點'):'')+(sheet.issues.length?tr('\n已略過不支援或格式錯誤的項目 ')+sheet.issues.join(tr('、')):'')
 }
 function setWorldStyle(settings){
+ doodle=settings.scene==='doodle';
  futureCity=settings.scene==='future';
  holoSigns=(settings.signs??(futureCity?'hologram':'standard'))==='hologram';
  crystalRoad=(settings.road??(futureCity?'crystal':'asphalt'))==='crystal';
  maglev=(settings.vehicles??(futureCity?'maglev':'standard'))==='maglev';
- daylight=(settings.time??(futureCity?'noon':'night'))==='noon';
+ daylight=doodle||(settings.time??(futureCity?'noon':'night'))==='noon';
  aeroStyle=(settings.style??(futureCity?'aero':'classic'))==='aero';
  routes[0]=futureCity?'未來城市':'市區高架';
  routes[1]=futureCity?'水晶灣':'河濱高架';
+ if(doodle){
+  routes[0]='塗鴉公路';routes[1]='塗鴉河岸';
+  holoSigns=crystalRoad=maglev=aeroStyle=false
+ }
  $('weather').querySelector('[data-sky=clear]').textContent=daylight?tr('晴天'):tr('晴夜');
 }
 function applyScene(settings){
@@ -8343,6 +8581,7 @@ function setSceneSheet(next){
 }
 $('sceneTry').onclick=()=>setSceneSheet({...parseScenes(fogRide),preset:true});
 $('aeroTry').onclick=()=>{setSceneSheet({...parseScenes(aeroRide),preset:true});$('scenes').hidePopover()};
+$('inkTry').onclick=()=>{setSceneSheet({...parseScenes(inkRide),preset:true});$('scenes').hidePopover()};
 $('sceneOff').onclick=()=>setSceneSheet(null);
 $('sceneFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
