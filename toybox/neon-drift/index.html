@@ -3491,7 +3491,7 @@ function surface(w,h){
 function rebuildGraphics(){
  graphicsDirty=false;
  glows={};fx=splitBuffer=skyMirror=deckMirror=cloudBank=azureSky=null;
- for(const cache of [aeroFacades,aeroProfiles,parkCache,treeCache,sunPosters])cache.clear();
+ for(const cache of [aeroFacades,aeroProfiles,parkCache,treeCache,sunPosters,orchard])cache.clear();
  sky();
  panels.forEach((_,i)=>panels[i]=facade(i));
  tubes.forEach((_,i)=>tubes[i]=neonArt(i,true));
@@ -9454,17 +9454,18 @@ function fieldBreeze(l,z){
  }
  return max(0,min(1,v))
 }
-function plotKind(n,side,band=0){
- const key=n*8+(side>0?4:0)+band;
- let kind=land.plots.get(key);
- if(kind)return kind;
- if(lonelyAt(n)||lonelyAt(n-1)||lonelyAt(n+1)){kind=n%3?'rice':'gold';land.plots.set(key,kind);return kind}
- const r=seatHash(n*7+band,side*5+23),mood=moodAt(n*plotLength+plotLength/2)??.2+.6*seatHash(n,91);
- // Quiet plots reflect the sky; fuller passages turn gold or burst into bloom.
+// One growing stage across both sides and the full depth of four plots.
+const plotsPerZone=4;
+function plotKind(n){
+ const zone=floor(n/plotsPerZone),first=zone*plotsPerZone;
+ if(land.plots.has(zone))return land.plots.get(zone);
+ const mood=moodAt((first+plotsPerZone/2)*plotLength)??.2+.6*seatHash(zone,91);
  const choices=mood<.36?['water','pasture','water','rice']:mood<.7?['rice','water','gold','pasture','rice']:['gold','flower','rice','flower','pasture'];
- kind=band?['rice','gold','rice','flower'][floor(r*4)]:choices[floor(r*choices.length)];
- if(land.plots.size>400)land.plots.clear();
- land.plots.set(key,kind);return kind
+ let kind=choices[floor(seatHash(zone*7,18)*choices.length)];
+ // Keep the tree and bench on a dry bank without punching a hole in a paddy.
+ for(let i=first;i<first+plotsPerZone;i++)if(lonelyAt(i)&&kind==='water')kind='rice';
+ if(land.plots.size>=128)land.plots.delete(land.plots.keys().next().value);
+ land.plots.set(zone,kind);return kind
 }
 const cropColors={
  rice:['#4f8f35','#6cac42','#93c956','#d6ee96'],gold:['#b2832a','#d2a338','#eec65a','#fff3b0'],
@@ -9481,7 +9482,8 @@ function landLine(z){
 }
 function fieldStrip(far,near){
  const d=far.d,step=d<9?.2:d<16?.4:d<30?.8:d<62?2:d<125?4:d<240?8:16;
- const n=floor(far.z/plotLength),edge=far.z-n*plotLength<1.3;
+ const n=floor((far.z+near.z)*.5/plotLength),edge=floor(far.z/plotLength)!==floor(near.z/plotLength);
+ const kind=plotKind(n);
  const detail=d<56;
  c.globalAlpha=1;
  for(const side of [-1,1]){
@@ -9494,7 +9496,7 @@ function fieldStrip(far,near){
   for(let i=0,a=start;a<last;i++){
    const b=a===start?floor(start/step)*step+step:a+step;
    const l=side*a,m=side*b,mid=(a+b)/2,band=mid<46?0:mid<112?1:2;
-   const kind=plotKind(n,side,band),ridge=edge||abs(mid-46)<.8+step*.3||abs(mid-112)<.8+step*.3;
+   const ridge=(edge&&d<34)||abs(mid-46)<.8+step*.3||abs(mid-112)<.8+step*.3;
    const X0=far.at(l),X1=far.at(m),N0=near.at(l),N1=near.at(m);
    if(ridge)put(lit('#8b7a48'),X0,far.y-.12*far.s,X1,far.y-.12*far.s,N1,near.y,N0,near.y);
    else{
@@ -9771,33 +9773,77 @@ function countrySky(){
 // Roadside pieces share one point helper in metres.
 const landPoint=(z,l,h=0)=>project(z,l,h);
 function fadeIn(z){c.globalAlpha=ease((330-z+dist)/70)}
+// Seeded crowns are painted once. Only the tint changes with time and weather.
+const orchard=new Map();
+function foliage(type,id){
+ const key=type+id;
+ let entry=orchard.get(key);
+ if(!entry){
+  const tall=type==='pine',low=type==='hedge',broad=type==='oak',pink=type==='blossom';
+  const width=broad?576:tall?144:low?224:320,height=broad?384:tall?352:low?132:272;
+  const g=surface(width,height),rand=parkRandom(1573+id*2917+type.length*53);
+  const colors=pink?['#66384a','#983f5b','#c95c79','#ef8594','#ffada9','#ffdbbf','#fff6dd']:
+   tall?['#13382e','#205240','#346944','#52894d','#75a957','#9fc768','#cfe990']:
+   ['#173931','#245637','#387534','#59953a','#83b844','#b7d95e','#eaf59a'];
+  const clumps=[];
+  const count=tall?30:low?22:broad?66:38;
+  for(let i=0;i<count;i++){
+   const t=(i+.5)/count,a=i*2.4+rand()*.42,d=Math.sqrt(t);
+   let x=.5+.362*d*cos(a),y=.5+.325*d*sin(a),r=.118+rand()*.064;
+   if(tall){x=.5+(.5-rand())*(.13+t*.56);y=.08+t*.8;r=.08+.115*t}
+   if(low){x=.1+.8*t;y=.46+rand()*.22+.12*abs(t-.5);r=.115+rand()*.066}
+   clumps.push([x,y,r])
+  }
+  g.lineCap='round';
+  for(const [x,y] of clumps){
+   if(low||tall)continue;
+   g.beginPath();g.moveTo(width*.5,height*.98);g.quadraticCurveTo(width*(.46+x*.08),height*.64,x*width,y*height);
+   g.lineWidth=width*.009;g.strokeStyle='#60412c';g.stroke()
+  }
+  clumps.sort((a,b)=>b[1]-a[1]);
+  for(const [x,y,r] of clumps){
+   const u=x*width,v=y*height,rx=r*width,ry=r*height*(low?1.54:tall?.67:1);
+   const tone=1.45+(1-y)*2.3-x*.67+rand()*.63;
+   const shade=k=>colors[max(0,min(6,floor(tone+k)))];
+   const fill=grad(g,v-ry,v+ry,shade(1),shade(-.3),shade(-1.65));
+   oval(g,u,v,rx*.82,ry*.81,fill);
+   for(let j=0;j<56;j++){
+    const a=rand()*tau,d=Math.sqrt(rand()),dx=cos(a)*d,dy=sin(a)*d;
+    const px=u+dx*rx,py=v+dy*ry,h=(.07+.16*rand())*(1-.35*d);
+    const light=-dy*1.68-dx*.64+rand()*1.35-.5;
+    oval(g,px,py,h*rx,h*ry,shade(light));
+    if(j%2===0){
+     const q=rx*(.042+rand()*.063);
+     g.fillStyle=shade(light+1.25);g.beginPath();g.ellipse(px-q,py-ry*h,q*1.5,q*.68,rand()*2-1,0,tau);g.fill()
+    }
+   }
+  }
+  entry={raw:g.canvas,paint:surface(width,height)};orchard.set(key,entry)
+ }
+ if(entry.tint!==land.key){
+  const g=entry.paint,{width,height}=entry.raw;
+  g.globalCompositeOperation='copy';g.drawImage(entry.raw,0,0);
+  g.globalCompositeOperation='multiply';rect(g,0,0,width,height,lit('#ffffff'));
+  g.globalCompositeOperation='destination-in';g.drawImage(entry.raw,0,0);
+  g.globalCompositeOperation='source-over';entry.tint=land.key
+ }
+ return entry.paint.canvas
+}
 function tree(z,l,size,kind){
  const [X,B,s]=landPoint(z,l),r=size*s;
  if(X<-r*2||X>W+r*2)return;
- const sway=(fieldBreeze(l,z)-.3)*.14*r;
+ const sway=(fieldBreeze(l,z)-.3)*.14*r,id=floor(seatHash(z*13,l*7)*4);
  c.save();fadeIn(z);
- poly(lit('#75573c'),X-.1*r,B,X+.1*r,B,X+.05*r+sway*.5,B-1.15*r,X-.05*r+sway*.5,B-1.15*r);
- const leaves=kind?['#803e5c','#b95a77','#e58895','#ffaeb1','#ffe5cf']:['#204939','#31633a','#60953c','#9dc951','#e1ed8c'];
- const key=floor(z*13),detail=r>15;
  oval(c,X,B,r*.86,r*.1,'#13203433');
+ c.translate(X,B);c.scale(r,r);c.transform(1,0,-sway/(r*1.6),1,0,0);
+ poly(lit('#60432e'),-.14,0,.12,0,.04,-1.4,-.05,-1.4);
+ poly(lit('#a7804f'),-.12,0,-.05,0,-.018,-1.18,-.05,-1.12);
  for(const j of [-1,1]){
-  poly(lit('#654636'),X-.07*r,B-.48*r,X+.07*r,B-.41*r,X+j*.54*r+sway,B-1.42*r);
-  line(X,B-r*.81,X+j*r*.36+sway,B-r*1.32,max(.6,.042*r),lit('#9c7445'))
+  poly(lit('#654636'),-.07,-.48,.07,-.41,j*.58,-1.42);
+  line(0,-.81,j*.36,-1.32,.042,lit('#9c7445'))
  }
- for(let k=0;k<5;k++){
-  c.fillStyle=lit(leaves[k]);c.beginPath();
-  for(let i=0;i<(detail?28:12);i++){
-   const a=i*2.4,h=seatHash(i,key),v=.65*seatHash(i+23,key)**.5;
-   const xx=X+sway*(1+v*sin(a))+r*(1.19*v*cos(a)-k*.047),yy=B-r*(1.62+v*sin(a)+k*.089);
-   const q=r*(.22+.23*h)*(1-.194*k);
-   c.moveTo(xx+q,yy);c.arc(xx,yy,q,0,tau);
-   if(detail)for(let j=0;j<5;j++){
-    const t=j*1.26+h,p=xx+q*cos(t),b=yy+q*sin(t),g=q*(.23+.13*cos(i+t));
-    c.moveTo(p+g,b);c.arc(p,b,g,0,tau)
-   }
-  }
-  c.fill()
- }
+ const w=2.28+id*.126;
+ c.drawImage(foliage(kind?'blossom':'leaf',id),-w*.5,-2.92,w,2.2);
  c.restore()
 }
 const poleAt=z=>{const n=floor(z/plotLength);return !lonelyAt(n)&&!lonelyAt(n-1)&&!lonelyAt(n+1)};
@@ -9981,17 +10027,24 @@ function countryWorld(items){
  for(let z=floor(dist/40)*40+320;z>dist-40;z-=40)items.push([z+20,()=>poleWire(z)]);
  for(let z=floor(dist/4)*4+300;z>dist-4;z-=4){const side=shelterAt(z);if(side&&!lonelyAt(floor(z/plotLength)))items.push([z+.2,()=>windbreak(z,side)])}
  for(let n=floor((dist-20)/plotLength);n*plotLength<dist+330;n++)for(const side of [-1,1]){
-  const z=n*plotLength,kind=plotKind(n,side),edge=pavedOut(z+36,side),r=seatHash(n,side*3+131);
+  const z=n*plotLength,kind=plotKind(n),edge=pavedOut(z+36,side),r=seatHash(n,side*3+131);
   const lonely=lonelyAt(n),lone=n%2?1:-1;
   const add=(p,draw)=>{if(p>dist+1.5&&p<dist+330)items.push([p,draw])};
   if(kind==='pasture'){
    for(let p=z;p<z+plotLength;p+=4)if(p>dist-4&&p<dist+200&&shelterAt(p)!==side)items.push([p+.1,()=>fence(p,side)]);
    for(let i=0;i<5;i++){const a=seatHash(n*5+i,side+201),b=seatHash(n*5+i,side+211),p=z+6+i*13+a*6;add(p,()=>cow(p,side*(edge+6+b*24),i+n))}
-  }else if(!lonely&&n%5===2&&!shelterAt(z+26)&&!shelterAt(z+40)&&side===(n%2?1:-1))add(z+26,()=>farmhouse(z+26,side,n));
+  }else if(kind!=='water'&&!lonely&&n%5===2&&!shelterAt(z+26)&&!shelterAt(z+40)&&side===(n%2?1:-1))add(z+26,()=>farmhouse(z+26,side,n));
   else if(!lonely&&(kind==='rice'||kind==='gold')&&r<.5&&!shelterAt(z+38))add(z+38,()=>scarecrow(z+38,side*(edge+7+r*14)));
   if(lonely&&side===lone)add(z+36,()=>lonelyTree(z+36,side,n));
-  if(!lonely&&!lonelyAt(n-1)&&!lonelyAt(n+1)&&r>.35&&!shelterAt(z+3)&&!hidesBoard(z+3,side))add(z+3,()=>tree(z+3,side*(pavedOut(z+3,side)+3.4+r*2),2.5+r*1.2,kind==='flower'||r>.86));
-  if(!lonely&&!lonelyAt(n+1))for(let i=0;i<3;i++){const a=seatHash(n*3+i,side+301),b=seatHash(n*3+i,side+311),p=z+a*plotLength;add(p,()=>tree(p,side*(50+b*80),3+b*2.6,0))}
+  if(!lonely&&!lonelyAt(n-1)&&!lonelyAt(n+1)&&r>.35&&!shelterAt(z+3)&&!hidesBoard(z+3,side)){
+   const offset=kind==='water'?verge*.55:3.4+r*2;
+   add(z+3,()=>tree(z+3,side*(pavedOut(z+3,side)+offset),2.5+r*1.2,kind==='flower'||r>.86))
+  }
+  if(!lonely&&!lonelyAt(n+1))for(let i=0;i<3;i++){
+   const a=seatHash(n*3+i,side+301),b=seatHash(n*3+i,side+311),p=z+a*plotLength;
+   const offset=kind==='water'?(b<.5?46:112):50+b*80;
+   add(p,()=>tree(p,side*offset,3+b*2.6,0))
+  }
   const shop=stallAt(n,side);if(shop)items.push([shop+2,()=>stall(shop,side,n)]);
   if(boardAt(n,side))add(z+14,()=>woodBoard(z+14,side,floor((n+(side>0?1:0))/3)));
   // A few egrets wait in the shallow paddies.
@@ -10050,16 +10103,9 @@ function lonelyTree(z,side,n){
  c.save();c.globalAlpha*=.3*low;c.fillStyle='#1d3324';c.beginPath();c.ellipse(X-side*2.2*s,B+.1*s,7.2*s,.95*s,0,0,tau);c.fill();c.restore();
  c.translate(X,B);c.scale(s*1.22,s*1.22);
  c.fillStyle=lit('#6d5038');c.beginPath();c.moveTo(-.75,.05);c.quadraticCurveTo(-.36,-1,-.42,-2.3);c.lineTo(-1.8+sway*.4,-4.4);c.lineTo(-1.45+sway*.4,-4.55);c.lineTo(-.1,-3);c.lineTo(.12+sway*.5,-4.9);c.lineTo(.5+sway*.5,-4.9);c.lineTo(.38,-2.9);c.lineTo(1.9+sway*.4,-4.5);c.lineTo(2.15+sway*.4,-4.25);c.lineTo(.48,-2);c.quadraticCurveTo(.38,-.9,.85,.05);c.fill();
- // Fixed clusters share one broad crown; the upper ones move farther.
- const crown=[[-3.5,4.5,1.75],[-2.1,5.6,2],[-.2,6.5,2.2],[1.9,5.9,2],[3.5,4.7,1.7],[.1,4.9,2.1],[-1.6,4.3,1.6],[1.9,4.3,1.6]];
- for(const [k,color] of ['#2f6436','#45833f','#68a64c','#a0cb66'].entries()){
-  c.fillStyle=lit(color);c.beginPath();
-  for(const [i,[u,v,r]] of crown.entries()){
-   const a=u+sway*v*.16+(still?0:.06*sin(clock*1.7+i*2)),q=r*(1-k*.2),h=v+k*.42;
-   for(let j=0;j<5;j++){const t=j*tau/5+i+k,g=q*(.58+.12*seatHash(i*5+j,k+17)),x0=a-k*.24+cos(t)*q*.46,y0=-h+sin(t)*q*.4;c.moveTo(x0+g,y0);c.arc(x0,y0,g,0,tau)}
-  }
-  c.fill()
- }
+ c.save();c.transform(1,0,-sway*.14,1,0,0);
+ c.drawImage(foliage('oak',wrapTo(n,2)),-5.75,-9.2,11.5,6.75);
+ c.restore();
  // A bench waits in the shade, and leaves drift down with stronger breezes.
  rect(c,-side*2.4-.9,-.55,1.8,.12,lit('#c79a62'));rect(c,-side*2.4-.9,-.95,1.8,.1,lit('#c79a62'));
  for(const u of [-.75,.65])rect(c,-side*2.4+u,-.95,.1,.95,lit('#8a6642'));
@@ -10105,17 +10151,10 @@ function windbreak(z,side){
   if(Math.round(p/2)%3===0&&!hidesBoard(p,side)){
    const h=5.2+2.2*r,u=side*1.5;
    c.strokeStyle=lit('#6f563f');c.lineWidth=.17;c.beginPath();c.moveTo(u,0);c.quadraticCurveTo(u,-h*.5,u+sway*1.2,-h*.9);c.stroke();
-   for(const [k,color] of ['#3c6b45','#568a51','#7fae66'].entries()){
-    c.fillStyle=lit(color);c.beginPath();
-    for(let j=0;j<15;j++){const q=seatHash(p*5+j,k+47),v=.24+.052*j,w=(1.02-.055*j)*(.62+.35*q)*(1-.2*k),a=u+sway*1.5*v*v+(q-.5)*(1.1-v)*1.1-.1*k,y=-h*v-.1*k;c.moveTo(a+w,y);c.ellipse(a,y,w*.72,h*.055,-.45+.9*q+sway*.4,0,tau)}
-    c.fill()
-   }
+   c.save();c.translate(u,0);c.transform(1,0,-sway*1.5/h,1,0,0);
+   c.drawImage(foliage('pine',floor(r*3)),-1.29,-h,2.58,h*.93);c.restore()
   }
-  for(const [k,color] of ['#37713a','#4f9146','#7db658'].entries()){
-   c.fillStyle=lit(color);c.beginPath();
-   for(let j=0;j<11;j++){const q=seatHash(p*3+j,7+k),a=-1.25+j*.25+sway*.2*q,g=(.34+.2*q)*(1-k*.27),y=-.3-.95*seatHash(p*3+j,19)*(1-abs(j-5)*.07)-k*.16;c.moveTo(a+g,y);c.arc(a,y,g,0,tau)}
-   c.rect(-1.5+k*.3,-.5,3-k*.6,k?0:.5);c.fill()
-  }
+  c.drawImage(foliage('hedge',floor(r*3)),-1.8+sway*.15,-1.98,3.6,2.08);
   if(r>.45){c.fillStyle=lit(r>.75?'#ffd2e2':'#fff6cf');c.beginPath();for(let j=0;j<5;j++){const a=-1.2+2.4*seatHash(p*3+j,29),y=-.5-.9*seatHash(p*3+j,37);c.moveTo(a+.07,y);c.arc(a,y,.07,0,tau)}c.fill()}
   c.restore()
  }
