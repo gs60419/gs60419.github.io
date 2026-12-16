@@ -2488,6 +2488,7 @@ function liveBend(z){
 function createLiveCity(){
  return {home:route,owned:false,manual:false,current:route?'river':'city',candidate:null,
   changed:clock,tunnel:null,weather:[rainfall,mistLevel,wetRoad,thunder,wind],glow:0,
+  bounce:0,lastChoice:null,reviewAt:0,
   drive:0,brightness:0,split:0,dream:0,burst:-Infinity,railChance:.55,
   cars:trafficLimit,passing:new Map(),holdDream:false,holdSplit:false}
 }
@@ -2497,7 +2498,7 @@ function restoreLiveWorld(city){
   setWorldStyle({});
   if(!city.manual&&!chosen)route=city.home
  }
- city.owned=false;city.current=route?'river':'city';city.changed=clock;city.candidate=null
+ city.owned=false;city.current=route?'river':'city';city.changed=clock;city.candidate=city.lastChoice=null
 }
 function restoreLiveCity(city){
  if(!city)return;
@@ -2510,7 +2511,7 @@ $('liveWorld').onchange=()=>{
  if(!live)return;
  const city=live.city;
  if(!$('liveWorld').checked)restoreLiveWorld(city);
- else{city.manual=false;city.home=route;city.changed=clock;city.candidate=null}
+ else{city.manual=false;city.home=route;city.changed=clock;city.candidate=city.lastChoice=null}
 };
 $('liveFilters').onchange=()=>{
  if(live){
@@ -2524,6 +2525,29 @@ function sceneTunnel(target,toRoute=0){
  const lead=max(58,min(142,cruise*1.65)),length=8*Math.round(max(80,min(184,cruise*2.25))/8);
  const entry=dist+lead;
  return {entry,exit:entry+length,lead,target,from:route,to:toRoute,river:route,switched:false}
+}
+function liveMood(city){
+ const intensity=city.drive+.24*city.brightness;
+ const drawing=city.candidate==='doodle';
+ const playful=city.brightness>(drawing?.19:.26)&&city.bounce>(drawing?.055:.09)
+  &&city.drive>(drawing?.13:.19)&&city.drive<(drawing?.72:.64);
+ if(playful)return 'doodle';
+ const bright=city.brightness>(city.current==='future'?.18:.28);
+ if(bright&&intensity>(city.current==='future'?.55:.69))return 'future';
+ return intensity<(city.current==='river'?.37:.29)?'river':'city'
+}
+// Draw once per stable passage. An alternate is always different from both
+// the main match and the scene already on screen.
+const liveAlternates={
+ river:['city','city','doodle'],
+ city:['river','doodle','doodle','future'],
+ doodle:['city','future','river'],
+ future:['city','doodle','doodle']
+};
+function chooseLiveScene(mood,current,roll=Math.random()){
+ if(roll>=.18)return mood;
+ const options=liveAlternates[mood].filter(scene=>scene!==current);
+ return options[floor(roll/.18*options.length)]
 }
 function liveScenery(s,city){
  if(sheet||city.manual||!$('liveWorld').checked||reducedMotion.matches){city.tunnel=null;return}
@@ -2541,18 +2565,18 @@ function liveScenery(s,city){
   if(t>=1)city.tunnel=null;
   return
  }
- // Use separate entry/exit thresholds so a verse near the boundary stays put.
- const intensity=city.drive+.24*city.brightness;
- const bright=city.brightness>(city.current==='future'?.18:.28);
- const target=bright&&intensity>(city.current==='future'?.55:.69)?'future':
-  intensity<(city.current==='river'?.37:.29)?'river':'city';
- if(city.candidate!==target||clock-s.audible>2){
-  city.candidate=target;city.steady=clock;return
+ const mood=liveMood(city);
+ if(clock-s.audible>2){city.candidate=city.lastChoice=null;return}
+ if(city.candidate!==mood){
+  city.candidate=mood;city.steady=clock;return
  }
- if(chosen||target===city.current||clock-city.steady<6||clock-city.changed<22)return;
- const next=sceneTunnel(target,Number(target==='river'));
+ if(chosen||clock-city.steady<6||clock-city.changed<22)return;
+ if(city.lastChoice===mood&&clock<city.reviewAt)return;
+ const next=sceneTunnel(mood);
  if(fork<next.exit+exitPreview()+20)return;
- city.tunnel=next
+ const target=chooseLiveScene(mood,city.current);
+ city.lastChoice=mood;city.reviewAt=clock+55;
+ if(target!==city.current)city.tunnel={...next,target,to:Number(target==='river')}
 }
 function updateLiveCity(s,dt,high){
  const city=s.city;
@@ -2560,6 +2584,9 @@ function updateLiveCity(s,dt,high){
  const active=clock-s.audible<2;
  city.drive=follow(city.drive,active?min(1,.78*s.groove+.29*s.lift+.19*s.level):0,4);
  city.brightness=follow(city.brightness,min(1,high*2.4),3);
+ // Average recent beat accents. A stale tempo estimate alone cannot qualify.
+ const bounce=active&&s.hits>=3&&s.period>0?pulse*ease((.84-s.period)/.32):0;
+ city.bounce=follow(city.bounce,bounce,2.5);
  const power=ease((city.drive-.15)/.56);
  const gentle=reducedMotion.matches;
  const excitement=min(1,.56*tension+.44*power);
@@ -3218,6 +3245,7 @@ function roadEvents(block){
 function oppositeAt(z){return roadEvents(floor(z/interval)).opposite}
 function siteAt(z,other=0){return other?oppositeAt(z).work:roadEvents(floor(z/interval)).work}
 function closure(z,other=0){
+ if(doodle)return 0;
  const site=siteAt(z,other);
  if(!site)return 0;
  const d=other?site.start+site.length-z:z-site.start;
