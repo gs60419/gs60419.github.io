@@ -240,22 +240,44 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
 .autoMode span{flex:1;text-align:right;color:#ffcf99;font:13px/1.4 system-ui;overflow-wrap:anywhere}
 .autoMode button[aria-pressed=true]+span{color:#90f7e3}
 #dreamPanel{max-height:76vh;overflow:auto}
-#scenes{box-sizing:border-box;width:min(460px,94vw);max-height:82vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid #86e6d766;background:linear-gradient(140deg,#102539,#090d20 70%);box-shadow:0 18px 68px #000b;color:#eefaff}
-#scenes .row{justify-content:space-between}
+#scenes{box-sizing:border-box;width:min(884px,95vw);max-height:82dvh;overflow:hidden;padding:0;border-radius:18px;border:1px solid #82bcd859;background:linear-gradient(145deg,#11263a,#081221 70%);box-shadow:0 18px 68px #000b;color:#eefaff}
+#scenes:popover-open{display:flex;flex-direction:column}
 #scenes p,#sceneStatus{display:block;font-size:13px;color:#b9cfe2;line-height:1.65;overflow-wrap:anywhere;margin:9px 0}
 #scenes button,#scenes label{height:36px;font-size:13px;padding:0 9px;white-space:nowrap}
 #scenes button:disabled{opacity:.45}
 #scenes .sceneActions{display:flex;flex-wrap:wrap;gap:7px}
 #scenes .sceneActions>*{flex:auto}
-#scenes #inkTry{background:#fff9e9;color:#24222a;border:2px solid #28242c;border-radius:13px 5px 16px 6px;font-weight:700;box-shadow:inset 0 -3px #e94b43}
-#scenes #inkTry:hover{background:#ffe8ad}
-#scenes #frontTry{background:linear-gradient(100deg,#6b5a3a,#b5482f 52%,#4a3a86);color:#fff0d0;font-weight:700;border:1px solid #ffb45e}
-#scenes #hallTry{background:linear-gradient(100deg,#e9d9b4,#b98a4c 48%,#4b3a7c);color:#fffaf0;text-shadow:0 1px 3px #2b1d12;font-weight:700;border:1px solid #f3d48a}
-#scenes #schoolTry{background:linear-gradient(100deg,#8dd2f8,#fff6d8 46%,#ffb3cf);color:#274a6b;font-weight:700;border:1px solid #fff}
-#scenes #pixelTry{background:#2b3478;color:#fff;font-weight:700;border:2px solid #f4f4ff;border-radius:2px;box-shadow:inset 0 0 0 2px #1a1f4a}
-#scenes #countryTry{background:linear-gradient(#bfe6f5,#f6e6ae 46%,#9fcb5c 52%,#6fa544);color:#2d4a24;font-weight:700;border:1px solid #fff6cf}
-#scenes #concertTry{background:linear-gradient(100deg,#5b1030,#a31c48 50%,#5a2596);color:#fff3d6;font-weight:700;border:1px solid #ffc56b;box-shadow:0 0 14px #ff4f9a55}
-#scenes #aeroTry{background:linear-gradient(#e5ffff,#8deaff 47%,#38bddf 51%,#98f4dc);color:#053f63;font-weight:700;border:1px solid white}
+#scenes [hidden]{display:none!important}
+.sceneHead,.sceneNav{display:flex;align-items:center;gap:10px;flex:none;padding:14px 18px 0}
+.sceneHead strong{font-size:18px;letter-spacing:.08em}
+.sceneHead .autoMode{margin:0;padding:0;border:0;flex:1;min-width:0}
+#sceneMode{text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#scenes .sceneHead button{height:32px;border-radius:18px}
+#scenes .sceneClose{width:32px;padding:0;font-size:21px;color:#d7ebfa}
+.sceneNav{padding-top:9px;gap:16px;border-bottom:1px solid #94b1cd33}
+#scenes .sceneNav button{position:relative;border:none;background:none;padding:0 3px;color:#a0b9cf;border-radius:0}
+#scenes .sceneNav button:hover,#scenes .sceneNav button[aria-pressed=true]{color:#82ffea}
+.sceneNav button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:#74ffe6;box-shadow:0 0 8px #74ffe666}
+#sceneTools{margin-left:auto}
+#sceneGrid,#sceneSetup{padding:16px 18px 18px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#40637c transparent;scrollbar-width:thin}
+#sceneGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;gap:12px}
+#scenes .sceneCard{position:relative;display:block;overflow:hidden;height:auto;padding:0;text-align:left;min-width:0;background:#101f30;border:1px solid #a6c8e338;border-radius:11px;transition:border-color .15s,background .15s}
+.sceneCard img{display:block;width:100%;aspect-ratio:2;object-fit:cover}
+.sceneCard span{display:block;overflow:hidden;text-overflow:ellipsis;line-height:34px;padding:0 10px;font-weight:600;letter-spacing:.02em}
+#scenes .sceneCard:hover{background:#213954;border-color:#badcf5}
+#scenes .sceneCard[aria-pressed=true]{border-color:#76ffea;color:#9bffef;background:#123738;box-shadow:0 0 0 1px #76ffea}
+.sceneCard[aria-pressed=true]::after{content:'✓';position:absolute;top:6px;right:6px;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#76ffea;color:#082127;font-weight:900;box-shadow:0 1px 5px #0008}
+@media(max-width:820px){#sceneGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){#sceneGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:500px){
+ #sceneGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .sceneHead,.sceneNav,#sceneGrid,#sceneSetup{padding-inline:12px}
+ .sceneHead{gap:7px}.sceneHead strong{font-size:15px}.sceneHead .autoMode{gap:6px}
+ #scenes .autoMode button{min-width:54px;padding-inline:7px}
+ #sceneMode{font-size:12px}.sceneNav{gap:8px}
+ #scenes .sceneNav button{padding:0 1px;font-size:12px}
+ .sceneCard span{letter-spacing:0;padding:0 6px}
+}
 #scenes label{background:#12383f;color:#99ffe8}
 #scenes input{position:absolute;width:1px;opacity:0}
 #sceneStatus{padding:10px;background:#040e1c;color:#90f7e3;border-radius:9px;white-space:pre-line}
@@ -356,13 +378,15 @@ i{display:block;width:clamp(11px,1.15vw,22px);aspect-ratio:1;border-radius:50%;b
  max-height:76dvh;overflow:auto;border-color:color-mix(in srgb,var(--lamp) 48%,transparent);
  box-shadow:0 14px 60px #000b,0 0 26px color-mix(in srgb,var(--lamp) 10%,transparent)
 }
-#scenes.fromLamp{left:min(81%,100vw - min(48vw,244px))}
+#scenes.fromLamp{left:min(74%,100vw - min(48.5vw,462px));overflow:hidden}
 @media(orientation:portrait){
  #dreamPanel.fromLamp,#ads.fromLamp,#scenes.fromLamp{left:50%;bottom:calc(var(--screen) + 14vh);max-height:calc(82dvh - var(--screen))}
 }
 @media(orientation:landscape) and (max-height:560px){
  #dreamPanel.fromLamp,#ads.fromLamp,#scenes.fromLamp{bottom:23vh;max-height:74dvh}
 }
+#scenes.fromLamp{bottom:var(--scene-bottom,21dvh);max-height:calc(97dvh - var(--scene-bottom,21dvh))}
+@media(max-height:500px){.sceneHead{padding-top:7px}.sceneNav{padding-top:2px}#sceneGrid{padding-block:8px;grid-template-columns:repeat(auto-fit,minmax(min(125px,42vw),1fr))}}
 :is(.fromLamp,#petPanel,#ads) .lampHeading{display:flex;align-items:center;justify-content:space-between;color:var(--lamp);margin-bottom:13px;border-bottom:1px solid #b2c6ff29;padding-bottom:10px}
 .fromLamp .lampHeading button,:is(#ads,#petPanel) .lampHeading button{background:transparent;color:#cee1f3;font-size:20px;width:30px;height:28px;padding:0;margin:0}
 #dreamPanel.fromLamp>[data-group]:not(.selected){display:none}
@@ -658,18 +682,20 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 </div>
 </aside>
 <aside id="scenes" popover aria-label="場景編排">
-<div class="row"><strong>場景編排 · AI 歌單</strong><button popovertarget="scenes" popovertargetaction="hide" aria-label="關閉場景編排">×</button></div>
+<div class="sceneHead"><strong>場景</strong>
 <div class="autoMode"><button id="sceneAuto" aria-describedby="sceneMode">自動</button><span id="sceneMode" role="status"></span></div>
-<p>試玩內建場景，或開啟一份 JSON 設定。重新整理即停用，不會更動原始歌單。</p>
-<div class="sceneActions"><button id="aeroTry">☀　FA 未來城市 · 晴空正午</button></div>
-<div class="sceneActions"><button id="inkTry">✎　塗鴉公路 · 隨手畫一趟</button></div>
-<div class="sceneActions"><button id="concertTry">♪　萬人應援大道 · 演唱會之夜</button></div>
-<div class="sceneActions"><button id="countryTry">❀　稻浪慢行 · 慢歌與風</button></div>
-<div class="sceneActions"><button id="frontTry">⚔　衝鋒前線 · 戰歌專用</button></div>
-<div class="sceneActions"><button id="hallTry">❖　殘響聖殿 · 古典與史詩</button></div>
-<div class="sceneActions"><button id="schoolTry">✿　青春校園 · 校園歌與放學後</button></div>
-<div class="sceneActions"><button id="pixelTry">◆　像素勇者 · 每拍一回合</button></div>
-<div class="sceneActions"><label>開啟本機設定<input id="sceneFile" type="file" accept=".json,application/json"></label><button id="sceneTry">試玩河岸霧夜</button><button id="sceneOff" disabled>停用</button></div>
+<button class="sceneClose" popovertarget="scenes" popovertargetaction="hide" aria-label="關閉場景編排">×</button></div>
+<div class="sceneNav" role="group" aria-label="場景分類">
+<button data-grouping="all" aria-pressed="true">全部</button>
+<button data-grouping="road" aria-pressed="false">公路</button>
+<button data-grouping="roam" aria-pressed="false">漫遊</button>
+<button data-grouping="action" aria-pressed="false">動感</button>
+<button id="sceneTools" data-grouping="tools" aria-pressed="false">AI 編排</button>
+</div>
+<div id="sceneGrid"></div>
+<div id="sceneSetup" hidden>
+<div class="sceneActions"><label>開啟本機設定<input id="sceneFile" type="file" accept=".json,application/json"></label><button id="sceneOff" disabled>停用</button></div>
+<p>開啟 JSON 設定，讓場景跟著歌單切換。重新整理即停用，不會更動原始歌單。</p>
 <output id="sceneStatus" aria-live="polite">目前使用遊戲原有設定</output>
 <p id="sceneError" role="alert" hidden></p>
 <details class="fold" id="sceneGuide"><summary>AI 編排說明與範本</summary>
@@ -677,6 +703,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 <div class="sceneActions"><button id="guideFile">AI 說明＋清單</button><button id="templateFile">歌單範本</button><button id="catalogFile">元素清單</button></div>
 <p>② 確認檔名適合分享後，自行把說明和範本交給 AI。也可以只給說明，請它做一份通用場景。</p>
 <p>③ 把 AI 回傳的 JSON 存到裝置，在上方開啟。沒有指定的項目沿用遊戲設定。</p></details>
+</div>
 </aside>
 <aside id="ads" popover>
 <div class="lampHeading"><strong>沿途圖庫</strong><button popovertarget="ads" popovertargetaction="hide" aria-label="關閉圖庫">×</button></div>
@@ -948,6 +975,14 @@ const englishLabels={
  "重音輕震": "Camera shake on accents",
  "車身避震與伸縮縫回彈": "Suspension and bridge joints",
  "場景編排": "Scenes",
+ "場景分類": "Scene categories",
+ "夜晚高架": "Night Viaduct",
+ "全部": "All",
+ "公路": "Roads",
+ "漫遊": "Explore",
+ "動感": "Action",
+ "AI 編排": "AI setup",
+ "開啟 JSON 設定，讓場景跟著歌單切換。重新整理即停用，不會更動原始歌單。": "Open a JSON file to match scenes to your playlist. Refresh to reset. Your playlist stays unchanged.",
  "場景編排 · AI 歌單": "Scenes · AI playlists",
  "關閉場景編排": "Close scenes",
  "試玩內建場景，或開啟一份 JSON 設定。重新整理即停用，不會更動原始歌單。": "Try a preset or open a JSON file. Reload to reset. Your playlist stays intact.",
@@ -13898,6 +13933,7 @@ const sceneCatalog={
  eventRules:'各事件填 0–1，代表每 2200 公尺路段的出現機率。對向分離路段會避開施工及平行列車。另可填 crane 布林值控制施工吊車，沒有施工就沒有吊車。',
  cues:'at 填秒數、peak（全曲最強拍）或 latePeak（末段最強拍）。可加 burst: "fireworks" 在該刻放煙火。'
 };
+const cityRide={version:1,playlist:'夜晚高架',defaults:{scene:'city',time:'night'},songs:[{match:'*'}]};
 const fogRide={version:1,playlist:'河岸霧夜',defaults:{scene:'river',weather:'fog',dreamcore:.82,traffic:.25,
  lighting:['#ff86ba','#69dfff'],events:{construction:0,rail:1,fireworks:0}},
  songs:[{match:'*',cues:[{at:12,weather:'rain',lighting:['#817bff','#56e9c5']},{at:'latePeak',weather:'clear',burst:'fireworks'}]}]};
@@ -14014,6 +14050,10 @@ function refreshAutoModes(){
   $(id+'Mode').textContent=text
  };
  const fixed=sheet||city?.manual||!$('liveWorld').checked;
+ for(const card of $('sceneGrid').children){
+  card.lastElementChild.textContent=tr(card.dataset.label);
+  card.setAttribute('aria-pressed',String(!!sheet?.preset&&sheet.defaults.scene===card.dataset.scene))
+ }
  const pauseText=msg('減少動態效果 · 暫停中','Paused · Reduced motion');
  show('scene',!fixed,sheet?(sheet.preset?msg('手動 · ','Manual · ')+tr(sheet.title):msg('歌單編排 · ','Playlist · ')+sheet.title):
   fixed?msg('手動鎖定','Manual lock'):paused?pauseText:city?msg('LIVE 自動選景','LIVE auto scenes'):msg('遊戲預設','Game default'));
@@ -14182,15 +14222,36 @@ function setSceneSheet(next){
  if(live&&!sheet)live.city.current=route?'river':'city';
  refreshAutoModes()
 }
-$('sceneTry').onclick=()=>setSceneSheet({...parseScenes(fogRide),preset:true});
-$('aeroTry').onclick=()=>{setSceneSheet({...parseScenes(aeroRide),preset:true});$('scenes').hidePopover()};
-$('inkTry').onclick=()=>{setSceneSheet({...parseScenes(inkRide),preset:true});$('scenes').hidePopover()};
-$('concertTry').onclick=()=>{setSceneSheet({...parseScenes(concertRide),preset:true});$('scenes').hidePopover()};
-$('frontTry').onclick=()=>{setSceneSheet({...parseScenes(frontRide),preset:true});$('scenes').hidePopover()};
-$('hallTry').onclick=()=>{setSceneSheet({...parseScenes(hallRide),preset:true});$('scenes').hidePopover()};
-$('schoolTry').onclick=()=>{setSceneSheet({...parseScenes(schoolRide),preset:true});$('scenes').hidePopover()};
-$('pixelTry').onclick=()=>{setSceneSheet({...parseScenes(pixelRide),preset:true});$('scenes').hidePopover()};
-$('countryTry').onclick=()=>{setSceneSheet({...parseScenes(countryRide),preset:true});$('scenes').hidePopover()};
+// One entry per preset. The scene key also names its in-game preview.
+const sceneCards=[
+ ['cityTry','road',cityRide],['sceneTry','road',fogRide],['aeroTry','road',aeroRide,'未來城市'],
+ ['inkTry','road',inkRide],['countryTry','roam',countryRide],['schoolTry','roam',schoolRide],
+ ['hallTry','roam',hallRide],['concertTry','action',concertRide],['frontTry','action',frontRide],['pixelTry','action',pixelRide]
+];
+for(const [id,group,ride,name=ride.playlist] of sceneCards){
+ const card=document.createElement('button'),img=document.createElement('img'),caption=document.createElement('span');
+ card.id=id;card.className='sceneCard';card.dataset.category=group;card.dataset.scene=ride.defaults.scene;
+ card.dataset.label=name;img.alt='';img.src='scenes/'+card.dataset.scene+'.jpg';img.loading='lazy';img.draggable=false;
+ card.append(img,caption);$('sceneGrid').append(card);
+ card.onclick=()=>{setSceneSheet({...parseScenes(ride),preset:true});$('scenes').hidePopover()}
+}
+function showSceneGroup(group){
+ const tools=group==='tools';
+ for(const tab of $('scenes').querySelectorAll('[data-grouping]'))tab.setAttribute('aria-pressed',String(tab.dataset.grouping===group));
+ $('sceneGrid').hidden=tools;$('sceneSetup').hidden=!tools;
+ for(const card of $('sceneGrid').children)card.hidden=group!=='all'&&card.dataset.category!==group;
+ (tools?$('sceneSetup'):$('sceneGrid')).scrollTop=0
+}
+for(const tab of $('scenes').querySelectorAll('[data-grouping]'))tab.onclick=()=>showSceneGroup(tab.dataset.grouping);
+function fitSceneMenu(){
+ const top=document.querySelector('.lamps [popovertarget=scenes]').getBoundingClientRect().top;
+ $('scenes').style.setProperty('--scene-bottom',Math.ceil(innerHeight-top+10)+'px')
+}
+$('scenes').addEventListener('beforetoggle',e=>{
+ if(e.newState==='open'){fitSceneMenu();showSceneGroup('all')}
+});
+window.addEventListener('resize',()=>{if($('scenes').matches(':popover-open'))fitSceneMenu()});
+refreshAutoModes();
 $('sceneOff').onclick=()=>setSceneSheet(null);
 $('sceneFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
