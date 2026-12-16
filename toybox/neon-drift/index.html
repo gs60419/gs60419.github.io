@@ -9630,6 +9630,44 @@ function meadowEdge(z){
   }
  }
 }
+// One candidate per three plots. Keep long stretches of dark road between lamps.
+function countryLamps(items){
+ const lamps=land.lamps=[],spacing=plotLength*3;
+ land.lampPower=ease((dream-.5)/.24);
+ for(let i=max(0,floor((dist-14)/spacing));i*spacing<dist+330;i++){
+  const n=i*3+(seatHash(i,512)<.5?1:2),z=n*plotLength+24;
+  if(z<dist-14||z>dist+330||lonelyAt(n))continue;
+  const preferred=seatHash(i,513)<.52?1:-1;
+  for(const side of [preferred,-preferred]){
+   if(shelterAt(z)===side||hidesBoard(z,side)||lotAt(z,side))continue;
+   lamps.push({z,side});
+   if(z>dist+1.5)items.push([z,()=>countryLamp(z,side)]);
+   break
+  }
+ }
+}
+function countryLamp(z,side){
+ const [X,B,s]=landPoint(z,side*(pavedOut(z,side)+.44));
+ if(X<-6*s||X>W+6*s)return;
+ const tip=X-side*2.52*s,y=B-5.96*s,power=land.lampPower;
+ c.save();fadeIn(z);
+ line(X,B,X,B-5.52*s,max(.8,.13*s),lit('#525962'));
+ line(X-.04*s,B,X-.04*s,B-5.52*s,max(.4,.036*s),lit('#d2d4c4'));
+ rect(c,X-.13*s,B-.58*s,.26*s,.58*s,lit('#626661'));
+ c.beginPath();c.moveTo(X,B-5.45*s);
+ c.quadraticCurveTo(X,y-.1*s,X-side*.89*s,y-.1*s);c.lineTo(tip,y-.1*s);
+ c.lineWidth=max(.8,.096*s);c.strokeStyle=lit('#71787a');c.stroke();
+ oval(c,tip,y-.074*s,.5*s,.126*s,lit('#494f56'));
+ line(tip-.37*s,y,tip+.37*s,y,max(.7,.085*s),lit('#e5e2ce'));
+ if(power>0){
+  c.globalAlpha*=power;
+  glow(c,tip,y,max(7,3.1*s),'#ffa64c',.82);
+  glow(c,tip,y,max(4,1.35*s),'#ffe499',.92);
+  glow(c,tip,y+1.24*s,1.52*s,'#ffc472',.19,2.32*s);
+  line(tip-.36*s,y,tip+.36*s,y,max(1.4,.11*s),'#fff8cb')
+ }
+ c.restore()
+}
 function laneStrip(z){
  const a=landLine(max(z,dist+.5)),b=landLine(z+4);if(b.z-dist<.6)return;
  const strip=(l,r,color,L=l,R=r)=>poly(color,a.at(l),a.y+1,a.at(r),a.y+1,b.at(R),b.y,b.at(L),b.y);
@@ -9651,6 +9689,22 @@ function laneStrip(z){
  if(own>.9&&other>.9){strip(-1.95,-1.84,lit('#f3cf63'));strip(-1.72,-1.61,lit('#f3cf63'))}
  else if(dash)strip(-1.83,-1.71,lit('#f3cf63'));
  if(dash){if(own>.9)strip(1.72,1.84,lit('#f1efe2'));if(other>.9)strip(-5.4,-5.28,lit('#f1efe2'))}
+ // Clip a single continuous ellipse to the pavement at each depth.
+ if(land.lampPower)for(const lamp of land.lamps){
+  const d=lamp.z-dist;
+  if(d<3||d>150||abs(z+2-lamp.z)>18)continue;
+  const center=lamp.side*(pavedOut(lamp.z,lamp.side)-2.08);
+  const p=landLine(lamp.z),q=landLine(lamp.z+1);
+  const rise=p.y-q.y;
+  if(abs(rise)<.001)continue;
+  c.save();c.globalAlpha*=land.lampPower*ease((150-d)/50)*ease((d-3)/6);
+  c.beginPath();c.moveTo(a.at(l-shoulder),a.y);c.lineTo(a.at(r+shoulder),a.y);
+  c.lineTo(b.at(R+shoulder),b.y);c.lineTo(b.at(L-shoulder),b.y);c.closePath();c.clip();
+  c.transform(5*p.s,0,(p.at(center)-q.at(center))*9,rise*9,p.at(center),p.y);
+  const light=c.createRadialGradient(0,0,0,0,0,1);
+  light.addColorStop(0,'#ffdc8e98');light.addColorStop(.5,'#ffc35750');light.addColorStop(1,'#ffb04400');
+  rect(c,-1,-1,2,2,light);c.restore()
+ }
  const gap=z-dist;
  if(gap<38&&gap>1)for(let i=0;i<7;i++){
   const r=seatHash(z*4+i,171),p=z+r*4;if(p-dist<1||lotAt(p,i%2?1:-1)>0)continue;
@@ -10019,6 +10073,7 @@ function woodBoard(z,side,n){
  if(land.night>0){c.globalAlpha*=.3*land.night;rect(c,X-w/2,y,w,h,'#101a44')}c.restore()
 }
 function countryWorld(items){
+ countryLamps(items);
  for(let z=floor(dist/4)*4+64;z>dist+.6;z-=4)items.push([z,()=>meadowEdge(z)]);
  for(let z=floor(dist/4)*4+320;z>dist-4;z-=4)items.push([z+4,()=>laneStrip(z)]);
  // The grid becomes coarser in exact multiples, so plants stay in place.
