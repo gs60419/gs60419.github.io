@@ -8111,10 +8111,45 @@ function inkCar(point,k,side,oncoming,signal,gap){
  if(min(a-s*w,f-t*w)>W||max(a+s*w,f+t*w)<0)return;
  c.save();c.lineCap=c.lineJoin='round';
  const S=(d,r)=>P(d,side,r),stroke=max(.85,min(9,t*.06));
- if(abs(f-a)>t*w*.45){
+ if(!big){
+  // Draw the roof, nose and sill as one contour with the rear. Mirror
+  // the silhouette only, so indicators remain on their actual side.
+  c.save();c.translate(a,b);c.scale(side*s*w,s*h);
+  const m=max(.058,1.05/s),q=t/s;
+  const span=max(0,side*(f-a)/(s*w)+q-1);
+  const show=ease((span-.08)/.85),dx=span*(.18+.82*show);
+  const rise=(g-b)/(s*h)*show;
+  c.beginPath();c.moveTo(-.49,-.04);
+  c.bezierCurveTo(-1.05,-.11,-1.24,-.63,-.61,-.89);
+  const roofX=.42+dx*.54,roofY=rise*.54-1.05*(1+q)*.5;
+  const noseX=.94+dx,noseY=rise-.77*q;
+  c.bezierCurveTo(-.12,-1.14,roofX,roofY,(roofX+noseX)/2,(roofY+noseY)/2);
+  c.bezierCurveTo(noseX,noseY,1.1+dx,rise-.48*q,.96+dx,rise-.26*q);
+  c.bezierCurveTo(.82+dx,rise-.07*q,.53+dx*.48,rise*.48-.07,.26,-.065);
+  c.lineTo(-.53,-.035);c.fillStyle=paper;c.fill();c.strokeStyle=ink;c.lineWidth=m*1.42;c.stroke();
+  loopInk(-.035,-.712,.53,.142,m,ink,paper,k);
+  pen([[-.42,-.79],[-.27,-.875]],m);
+  if(dx>.24){
+   const windowY=u=>rise*u-.65*(1+(q-1)*u);
+   const start=.66,end=.57+dx*.84;
+   const panes=dx>1?2:1;
+   for(let i=0;i<panes;i++){
+    const u=(i+.5)/panes;
+    loopInk(start+(end-start)*u,windowY(u*.78),(end-start)*.41/panes,.103*(1+(q-1)*u),m*.66,ink,paper,i)
+   }
+   for(const u of [.18,.81]){
+    const size=1+(q-1)*u;
+    const X=.74+dx*u,B=rise*u-.09*size;
+    const r=min(.245,dx*.24)*size;
+    loopInk(X,B,r,.157*size,m*.84,ink,paper,u*6);
+    loopInk(X,B,r*.4,.068*size,m*.46,ink,null,u*4)
+   }
+  }
+  c.restore()
+ }else if(abs(f-a)>t*w*.45){
   const d=max(rear,L*.23),e=max(rear,L*.75);
-  const base=P(rear,side*(big?.91:.48),.07);
-  pen([base,P(rear,side*(big?.97:.83),big?.98:.67),S(d,.96),S(e,.93),S(L,big?.88:.59),S(L,.13),base],stroke,ink,paper);
+  const base=P(rear,side*.91,.07);
+  pen([base,P(rear,side*.97,.98),S(d,.96),S(e,.93),S(L,.88),S(L,.13),base],stroke,ink,paper);
   const count=bus?6:2;
   if(k!==4)for(let i=0;i<count;i++){
    const l=d+(e-d)*i/count,r=l+(e-d)*.91/count,low=k===7?.7:.54;
@@ -8133,12 +8168,6 @@ function inkCar(point,k,side,oncoming,signal,gap){
    pen([[-.9,-.06],[-1,-.98],[.91,-1],[1,-.09],[-.94,-.05]],m,ink,paper);
    if(bus||oncoming)pen([[-.81,-.85],[.78,-.87],[.8,-.56],[-.76,-.52],[-.81,-.85]],m*.55);
    else pen([[-.04,-.96],[.03,-.11]],m*.44)
-  }else{
-   c.beginPath();c.moveTo(-.49,-.04);c.bezierCurveTo(-1.05,-.11,-1.24,-.63,-.61,-.89);
-   c.bezierCurveTo(-.03,-1.18,.72,-.91,.96,-.62);c.bezierCurveTo(1.16,-.25,.77,-.08,.26,-.07);c.lineTo(-.53,-.035);
-   c.fillStyle=paper;c.fill();c.strokeStyle=ink;c.lineWidth=m*1.55;c.stroke();
-   loopInk(-.035,-.712,.53,.142,m,ink,paper,k);
-   pen([[-.42,-.79],[-.27,-.875]],m)
   }
   const color=oncoming?'#ffb510':'#ef2026',y=big?-.24:-.45;
   for(const j of [-1,1]){
