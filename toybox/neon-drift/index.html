@@ -4816,15 +4816,31 @@ function billboardSite(index){
   if(left||right)return {z,side:left&&(!right||index%2)?-1:1,nearLeft:away>28}
  }
 }
-function billboard(z,index,side,nearLeft){
+function boardOffset(z,side,nearLeft){
  const d=oppositeAt(z).fork-z;
- const offset=side>0?rightEdge(z)+8.5:nearLeft?-14.4:oppositeEdge(z)-8-(d<=0&&d>=-160?opposingLink(d).outer:0);
+ return side>0?rightEdge(z)+8.5:nearLeft?-14.4:oppositeEdge(z)-8-(d<=0&&d>=-160?opposingLink(d).outer:0)
+}
+function billboard(z,index,side,nearLeft){
+ const offset=boardOffset(z,side,nearLeft);
  const [P,B,s]=project(z,offset);
  if(P+7*s<0||P-7*s>W)return;
  const img=adImage(index,true),col=neonColors[signIndex(index,posters.length)%neonColors.length];
  const k=min(11.8/img.width,8/img.height),w=img.width*k,h=img.height*k;
  const y=B-(4.8+h)*s;
  c.save();c.globalAlpha=ease((300-z+dist)/95);
+ if(doodle){
+  c.translate(P,y);c.scale(s,s);c.lineJoin=c.lineCap='round';
+  const r=w/2,k=max(.1,1/s);
+  for(const j of [-1,1]){
+   const x=j*w*.31;
+   pen([[x,h],[x+.06,h+3],[x-.1*j,h+6.3]],k*1.8);
+   pen([[x,h+1.9],[x-j*min(1.6,w*.28),h]],k)
+  }
+  pen([[-r-.31,-.25],[r+.34,-.36],[r+.23,h+.29],[-r-.26,h+.38]],k*1.35,ink,paper);
+  pen([[-r-.47,-.09],[-r+.4,-.37],[r+.19,-.25]],k*.55);
+  c.drawImage(img,-r,0,w,h);
+  c.restore();return
+ }
  rect(c,P-.32*s,y,.64*s,B-y+16*s,daylight?'#9fbacb':'#0b1320');
  rect(c,P-.32*s,y,.09*s,B-y+16*s,'#2b3748');
  glow(c,P,y+h*s*.5,(w*.68+2)*s,col,.22+dream*.27,(h*.73+2)*s);
@@ -7935,7 +7951,7 @@ function drawSceneTunnel(tunnel,cars){
 
 // Ink is anchored in world space so the same marks travel past the driver.
 const paper='#fffaf0',ink='#201e25',pencil='#6c6663';
-const inkSkyColor='#a7ddf5',inkRoadColor='#ffdaaa';
+const inkSkyColor='#a7ddf5',inkRoadColor='#ffdaaa',inkGrass='#cbebb0';
 function pen(points,width=2,color=ink,fill=null){
  c.beginPath();c.moveTo(...points[0]);
  for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
@@ -7978,7 +7994,7 @@ function inkSky(river){
    pts.push([W*i*.01,y+H*(.019*j-.057+.046*sin(17*t)+.017*cos(43*t)+.004*sin(i*13+j)+.008*j*cos(26*t))])
   }
   if(!j)pts.push([W*1.03,H*2],[-W*.02,H*2]);
-  pen(pts,1.25,'#a29a90',j?null:paper)
+  pen(pts,1.25,'#77986d',j?null:inkGrass)
  }
  for(let i=0;i<500;i++){
   const px=(i*713.17%1)*W,py=(i*27.7133%1)*H;
@@ -7991,7 +8007,10 @@ function inkSky(river){
 }
 function inkScenery(z,side,river){
  const id=floor(z/24)*17+side*7,n=abs(id),type=n%5;
- const [a,b,s]=project(z,side*(side<0?32:18)+side*(n%11),-3);
+ // Leave open meadows in roughly half the building slots.
+ if(type>1&&sin(id*31.71)<0)return;
+ const offset=side<0?min(-32,oppositeEdge(z)-14):max(18,rightEdge(z)+12);
+ const [a,b,s]=project(z,offset+side*(n%11),-3);
  if(a< -s*16||a>W+s*16||river>.5&&side>0&&type>1)return;
  c.save();c.translate(a,b);c.scale(s,s);c.lineCap=c.lineJoin='round';
  c.globalAlpha*=ease((365-z+dist)/185);
@@ -8028,15 +8047,35 @@ function inkScenery(z,side,river){
  }
  c.restore()
 }
-function inkLamp(z,side){
+function inkLamp(z,side,boards){
  const [a,b,s]=project(z,rail(z,side)+side*.24);
  if(a< -4*s||a>W+4*s||side>0&&z>=fork-160&&z<=fork)return;
  c.save();c.translate(a,b);c.scale(-side*s,s);c.lineCap=c.lineJoin='round';
+ // On curves even a distant sign can line up with a nearby pole.
+ for(const site of boards){
+  if(site.z<=z||site.z>dist+300)continue;
+  const [px,,scale]=project(site.z,boardOffset(site.z,site.side,site.nearLeft));
+  const margin=abs(px-a)-6*scale-.25*s;
+  c.globalAlpha*=1-ease((300-site.z+dist)/95)*(1-ease(margin/(2*scale+s)))
+ }
  const k=max(.085,.9/s);
  pen([[0,0],[.08,-2],[-.14,-6.8],[.18,-7.4],[1.9,-7.7],[2.7,-7.4]],k*1.55);
  pen([[.14,-.5],[.02,-6.5],[.22,-7.55],[1.55,-7.8]],k*.6);
- loopInk(2.7,-7.4,.45,.18,k,ink,'#ffbf25');
- for(let i=-1;i<=1;i++)pen([[2.7+i*.28,-7],[2.7+i*.58,-6.65-.15*abs(i)+pulse*.23]],k,'#e59812');
+ const flash=running&&!reducedMotion.matches?min(1,pulse*1.65):0;
+ if(flash>.02){
+  c.save();c.globalAlpha*=flash*.72;
+  loopInk(2.7,-7.38,.63+.52*flash,.31+.46*flash,k*.55,'#ffbe25','#ffef75');
+  c.restore()
+ }
+ loopInk(2.7,-7.4,.45,.18,k,ink,flash>.42?'#fffef1':'#ffbf25');
+ for(let i=-1;i<=1;i++){
+  pen([[2.7+i*.28,-7],[2.7+i*(.58+.35*flash),-6.65-.15*abs(i)+flash*.48]],k*(1+.52*flash),'#e59812');
+ }
+ if(flash>.22){
+  c.save();c.globalAlpha*=flash;
+  for(const j of [-1,1])pen([[2.7+j*.76,-7.3],[2.7+j*1.35,-7.1]],k,'#ff9e10');
+  c.restore()
+ }
  c.restore()
 }
 function inkSign(z){
@@ -8095,13 +8134,23 @@ function inkStrip(z,kind){
  }
  c.restore()
 }
-function inkRoads(items,river){
+function inkRoads(items,river,boards){
+ // A building extends below its projected anchor. Paint the whole backdrop
+ // before any deck so even a bend or a crest masks the foot of the wall.
  for(let z=floor(dist/24)*24+360;z>dist+4;z-=24){
-  for(const side of [-1,1])items.push([z,()=>inkScenery(z,side,river)])
+  for(const side of [-1,1]){
+   if(boards.some(b=>b.side===side&&abs(b.z-z)<23))continue;
+   inkScenery(z,side,river)
+  }
  }
  for(let z=floor(dist/4)*4+384;z>dist-4;z-=4){
   items.push([z+4,()=>drawOpposite(z,()=>inkStrip(z,1)),false,true],[z+4,()=>inkStrip(z,0)]);
-  if(z%32===0&&z>dist+2&&z<dist+240)items.push([z,()=>{inkLamp(z,-1);inkLamp(z,1)}])
+  if(z%32===0&&z>dist+2&&z<dist+240){
+   for(const side of [-1,1]){
+    if(boards.some(b=>b.side===side&&b.z>=z&&b.z-z<=(side<0?64:48)))continue;
+    items.push([z,()=>inkLamp(z,side,boards)])
+   }
+  }
  }
 }
 function inkCar(point,k,side,oncoming,signal,gap){
@@ -8251,16 +8300,19 @@ function frame(){
  const crests=ramp?[]:findCrests();
  let items=[];
  opposingTraffic(items);
- if(doodle)inkRoads(items,river);
- else{
+ const boards=[];
  if(adFiles.length){
   const next=max(0,Math.ceil((dist-68)/200));
   for(let i=next;i<=next+2;i++)adImage(i)
  }
  for(let i=max(0,Math.ceil((dist-164)/200));i*200-8<dist+300;i++){
   const site=billboardSite(i);
-  if(site&&site.z>dist+4&&site.z<dist+300)items.push([site.z,()=>billboard(site.z,i,site.side,site.nearLeft)])
+  if(!site)continue;
+  if(doodle)boards.push(site);
+  if(site.z>dist+4&&site.z<dist+300)items.push([site.z,()=>billboard(site.z,i,site.side,site.nearLeft)])
  }
+ if(doodle)inkRoads(items,river,boards);
+ else{
  for(let n=max(0,floor((dist-500)/interval));n<=floor((dist+420)/interval);n++){
   const event=roadEvents(n);
   for(const z of event.bridges)if(z+20>dist&&z<dist+395)items.push([z,()=>crossBridge(z,z===event.metro)]);
