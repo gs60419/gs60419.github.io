@@ -677,6 +677,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 <strong>行駛模式</strong>
 <div class="row"><button id="normalRide">巡航</button><button id="freeRide">解放</button></div>
 <p id="rideInfo"></p>
+<label><input type="checkbox" id="autoExit" checked>隨機切換主線與支線（30%）</label>
 <label><input type="checkbox" id="motionFX" checked>高速漂浮、光軌與速度線</label>
 <label><input type="checkbox" id="shakeFX" checked>重音輕震</label>
 <label><input type="checkbox" id="suspensionFX" checked>車身避震與伸縮縫回彈</label>
@@ -972,6 +973,8 @@ const englishLabels={
  "行駛模式": "Drive mode",
  "巡航": "Cruise",
  "解放": "Overdrive",
+ "隨機切換主線與支線（30%）": "Random route changes (30%)",
+ "E　取消自動轉出": "E  Cancel auto exit",
  "高速漂浮、光軌與速度線": "Float, light trails and speed lines",
  "重音輕震": "Camera shake on accents",
  "車身避震與伸縮縫回彈": "Suspension and bridge joints",
@@ -1331,7 +1334,7 @@ const englishLabels={
  "未來城市": "Aero City",
  "塗鴉公路": "Doodle Highway",
  "塗鴉河岸": "Doodle River",
- "萬人應援大道": "Encore Avenue",
+ "星光大道": "Starlight Avenue",
  "稻浪慢行": "Slow Fields",
  "衝鋒前線": "Frontline Charge",
  "歸營路": "Homeward Camp",
@@ -1366,7 +1369,7 @@ const englishLabels={
  "亮片＋彩帶": "Foil + streamers",
  "彩帶禮炮": "Paper cannons",
  "彩帶風暴": "Streamer storm",
- "♪　萬人應援大道 · 演唱會之夜": "♪ Encore Avenue · Concert night",
+ "♪　星光大道 · 演唱會之夜": "♪ Starlight Avenue · Concert night",
  "演唱會，固定深夜，兩側觀眾隨節拍跳動。dreamcore 提高時出現舞台探照燈、欄杆燈泡與紅地毯。rain 為亮片，storm 加彩帶，thunder 為彩帶禮炮，typhoon 為彩帶風暴": "Concert, always night, with crowds jumping to the beat. Higher dreamcore adds stage spotlights, railing bulbs and a red carpet. Rain is foil, storm adds streamers, thunder fires paper cannons and typhoon is a streamer storm",
  "✎　塗鴉公路 · 隨手畫一趟": "✎ Doodle Highway · A sketchbook ride",
  "水晶灣": "Crystal Bay",
@@ -3824,22 +3827,28 @@ const routes=['市區高架','河濱高架'];
 let futureCity=false,daylight=false,aeroStyle=false,holoSigns=false,doodle=false,concert=false,country=false,openLand=null;
 let crystalRoad=false,maglev=false,skyMirror=null,deckMirror=null,driveTint='#67faff';
 let passage=null,route=0,fork=firstFork,chosen=false,approachX=null;
+let exitChecked=false,autoChosen=false;
 function exitDistance(z){return z-firstFork-interval*Math.round((z-firstFork)/interval)}
 // Declared early because the first reset happens while the page loads.
 function resetRouteScene(){try{routeScene=null}catch{}}
 function resetRoute(){
  journeySeed=floor(Math.random()*4294967296);events.clear();
- route=0;fork=firstFork;chosen=false;approachX=null;resetRouteScene()
+ route=0;fork=firstFork;chosen=exitChecked=autoChosen=false;approachX=null;resetRouteScene()
 }
 function exitPreview(){return openLand&&!openLand.branch?0:unleashed?590:430}
 function canChoose(){return !passage&&fork-dist<=exitPreview()&&fork-dist>90}
 function onRamp(){return !openLand&&chosen&&dist>=fork&&dist<fork+linkLength}
-function chooseExit(value){
- if(!canChoose())return;
- if(live){live.city.manual=true;refreshAutoModes()}
+function selectExit(value,automatic){
+ exitChecked=true;
+ autoChosen=automatic&&value;
  if(value!==chosen)setTurn((value?1:-1)*(openLand&&route?-1:1),true);
  chosen=value;
- if(value&&!openLand)lane=max(1,lane);
+ if(value&&!openLand)lane=max(1,lane)
+}
+function chooseExit(value){
+ if(!canChoose())return;
+ if(live&&!autoChosen){live.city.manual=true;refreshAutoModes()}
+ selectExit(value,false);
  updateRoute()
 }
 $('exitChoice').onclick=()=>chooseExit(!chosen);
@@ -3852,9 +3861,15 @@ function updateRoute(){
    for(const a of traffic)a.gap+=145;
    notice(tr('已駛入')+tr(routes[route]))
   }
-  fork+=interval*(1+floor((dist-fork-linkLength)/interval));chosen=false;approachX=null
+  fork+=interval*(1+floor((dist-fork-linkLength)/interval));chosen=exitChecked=autoChosen=false;approachX=null
  }
  const remain=fork-dist;
+ // Roll once per approach. Leave time to cancel, even after a tunnel or seek.
+ if(!exitChecked&&running&&canChoose()){
+  exitChecked=true;
+  if($('autoExit').checked&&remain-90>=max(160,cruise*3)&&Math.random()<.3)selectExit(true,true)
+ }
+ if(autoChosen&&chosen&&!$('autoExit').checked&&canChoose())selectExit(false,false);
  if(!openLand&&chosen&&remain<=90&&approachX===null)approachX=x;
  if(!openLand&&chosen&&remain>90&&lane<1&&!traffic.some(a=>a.gap<13&&occupies(a,lane+1)))lane++;
  const name=onRamp()?'↗ '+dest+tr('・連絡匝道'):remain>0&&remain<=exitPreview()?
@@ -3864,7 +3879,7 @@ function updateRoute(){
  button.hidden=!canChoose();
  if(!button.hidden){
   button.setAttribute('aria-pressed',String(chosen));
-  const call=chosen?tr('E　取消轉出，保持直行'):tr('E　↗ 轉往')+dest,text=left?call.replace('↗','↖'):call;
+  const call=chosen?tr(autoChosen?'E　取消自動轉出':'E　取消轉出，保持直行'):tr('E　↗ 轉往')+dest,text=left?call.replace('↗','↖'):call;
   if(button.textContent!==text)button.textContent=text
  }
 }
@@ -6668,7 +6683,7 @@ function setRide(value){
  setup(file?.demoID!==undefined,true,file?.palette,cursor);
  offset=oldOffset
 }
-for(const id of ['motionFX','shakeFX','lightningFX','suspensionFX']){
+for(const id of ['autoExit','motionFX','shakeFX','lightningFX','suspensionFX']){
  try{$(id).checked=localStorage.getItem('nightDrive.'+id)!=='false'}catch{}
  $(id).onchange=()=>{try{localStorage.setItem('nightDrive.'+id,String($(id).checked))}catch{}}
 }
@@ -8050,7 +8065,7 @@ function crossOver(p){
  for(const a of traffic)if(a.gap<min(250,p.exit-dist))a.keepStyle??={maglev,daylight,futureCity};
  if(p.settings){baseScene??={};applyScene(p.settings);pendingRoute=null;refreshAutoModes()}
  else if(live){const city=live.city;city.current=p.target;city.changed=clock;city.owned=true;if(city.current==='doodle')city.inkReady=clock+600;setWorldStyle({scene:city.current})}
- route=p.to;chosen=false;approachX=null;venue.seen=-1e9;brook.turn=0
+ route=p.to;chosen=autoChosen=false;approachX=null;venue.seen=-1e9;brook.turn=0
 }
 // Inside the first half nothing of the old world remains in view.
 const passageHides=()=>passage&&!passage.switched&&dist>passage.entry+.5;
@@ -8075,7 +8090,7 @@ function travelTo(settings,short=cardTravel){
   p.settings=settings;p.live=false;p.target=target;p.b=boreOf[target]??'road';return
  }
  const transit=chosen&&fork-dist<100;if(target===worldKey()||!running||reducedMotion.matches||document.hidden||transit||!roads.length||cruise<9){applyScene(settings);return}
- chosen=false;openPassage(target,{short,settings,to:settings.scene==='river'?1:!short&&Math.random()<.25?1:0})
+ chosen=autoChosen=false;openPassage(target,{short,settings,to:settings.scene==='river'?1:!short&&Math.random()<.25?1:0})
 }
 function boreEdge(z){const p=passage,e=rightEdge(z);return p.switched?p.oldEdge+(e-p.oldEdge)*ease((dist-p.crossed)/60):e}
 // Each profile has fifteen points from the left kerb, over the top, to the right.
@@ -16344,7 +16359,7 @@ const fogRide={version:1,playlist:'河岸霧夜',defaults:{scene:'river',weather
 const aeroRide={version:1,playlist:'FA 未來城市 · 晴空正午',defaults:{scene:'future',time:'noon',style:'aero',road:'crystal',vehicles:'maglev',weather:'clear',dreamcore:.16,traffic:.5,
  events:{construction:0,bridge:0,rail:1,metro:1,fireworks:0}},songs:[{match:'*'}]};
 const inkRide={version:1,playlist:'塗鴉公路',defaults:{scene:'doodle',events:{construction:0,bridge:0,rail:0,metro:0,fireworks:0}},songs:[{match:'*'}]};
-const concertRide={version:1,playlist:'萬人應援大道',defaults:{scene:'concert',weather:'rain',dreamcore:.6,traffic:.3,events:{construction:0,bridge:0,rail:0,metro:1,fireworks:.5}},songs:[{match:'*',cues:[{at:'latePeak',burst:'fireworks'}]}]};
+const concertRide={version:1,playlist:'星光大道',defaults:{scene:'concert',weather:'rain',dreamcore:.6,traffic:.3,events:{construction:0,bridge:0,rail:0,metro:1,fireworks:.5}},songs:[{match:'*',cues:[{at:'latePeak',burst:'fireworks'}]}]};
 const countryRide={version:1,playlist:'稻浪慢行',defaults:{scene:'country',weather:'clear',dreamcore:.34,traffic:.34},songs:[{match:'*'}]};
 const frontRide={version:1,playlist:'衝鋒前線',defaults:{scene:'front',weather:'clear',dreamcore:.5,traffic:.34},songs:[{match:'*'}]};
 const hallRide={version:1,playlist:'殘響聖殿',defaults:{scene:'hall',weather:'clear',dreamcore:.85,traffic:.34},songs:[{match:'*'}]};
@@ -16551,10 +16566,10 @@ function setWorldStyle(settings){
  routes[1]=futureCity?'水晶灣':'河濱高架';
  if(concert){
   daylight=false;
-  routes[0]='萬人應援大道';routes[1]='安可環線'
+  routes[0]='星光大道';routes[1]='安可環線'
  }
  if(openLand){
-  if(chosen||lane<0||lane>1){chosen=false;lane=0;x=0}
+  if((chosen&&settings.scene!==routeScene)||lane<0||lane>1){chosen=autoChosen=false;lane=0;x=0}
   daylight=true;holoSigns=crystalRoad=maglev=aeroStyle=false;
   [routes[0],routes[1]]=openLand.routes
  }
