@@ -2633,39 +2633,54 @@ function liveMood(city){
  if(bright&&intensity>(city.current==='future'?.55:.69))return 'future';
  return intensity<(city.current==='river'?.37:.29)?'river':'city'
 }
-// Draw once per stable passage. An alternate is always different from both
-// the main match and the scene already on screen.
-const liveAlternates={
- // Repeated entries weight the draw without changing the overall 18% chance.
- river:['city','country','country','hall','hall','school','front','pixel','cosmos'],
- city:['river','future','concert','country','school','hall','front','pixel','cosmos'],
- future:['city','concert','concert','school','school','hall','front','pixel','cosmos'],
- concert:['future','future','city','front','front','hall','school','pixel','cosmos'],
- country:['river','river','city','school','school','hall','front','pixel','cosmos']
+// Every world has several moods it suits. Recently visited worlds wait their
+// turn, so a whole evening of similar songs still travels through all of them.
+const liveFits={
+ //        quiet and dark, middle ground, bright and strong, heavy or bouncy, gentle and bright
+ city:   {river:3,  city:3,  future:1,  concert:1,  country:1},
+ future: {river:.8, city:1.6,future:3,  concert:1.7,country:1},
+ country:{river:1.6,city:1,  future:1,  concert:.7, country:3},
+ school: {river:1,  city:2,  future:2,  concert:.9, country:3},
+ hall:   {river:2.2,city:1.6,future:.9, concert:2.2,country:1.6},
+ cosmos: {river:3,  city:1.6,future:1.2,concert:1.4,country:1.8},
+ concert:{river:.6, city:1.2,future:1.8,concert:3,  country:.6},
+ front:  {river:.8, city:2,  future:1.2,concert:3,  country:.7},
+ pixel:  {river:.8, city:2.4,future:3,  concert:2.2,country:1.1}
 };
-function chooseLiveScene(mood,current,roll=Math.random(),city=live?.city){
- // The secret scene uses a small slice of the existing 18% variation budget.
+const liveVisits={};
+const markVisit=scene=>{liveVisits[keyOfScene(scene)]=performance.now()/1000};
+function liveWeight(world,mood,now=performance.now()/1000){
+ const since=liveVisits[world]===undefined?1200:now-liveVisits[world];
+ return liveFits[world][mood]*(.03+ease(since/1000))*(since>=1200?1.25:1)
+}
+function chooseLiveScene(mood,current,roll=Math.random(),city=live?.city,now=performance.now()/1000){
+ // Doodle Road stays a small surprise outside the rotation.
  const lively=city&&city.brightness>.26&&city.bounce>.09&&city.drive>.19&&city.drive<.64;
- const rare=current==='doodle'||clock<(city?.inkReady??0)?0:lively?.03:.01;
+ const rare=current==='doodle'||clock<(city?.inkReady??0)?0:lively?.05:.03;
  if(roll<rare)return 'doodle';
- if(roll>=.18)return mood;
- const options=liveAlternates[mood].filter(scene=>scene!==current);
- return options[floor((roll-rare)/(.18-rare)*options.length)]
+ const here=keyOfScene(current),options=Object.keys(liveFits).filter(world=>world!==here).map(world=>[world,liveWeight(world,mood,now)]);
+ let at=(roll-rare)/(1-rare)*options.reduce((sum,v)=>sum+v[1],0),pick=options.at(-1)[0];
+ for(const [world,weight] of options){if((at-=weight)<0){pick=world;break}}
+ return pick==='city'&&mood==='river'?'river':pick
 }
 function liveScenery(s,city){
  if(sheet||city.manual||!$('liveWorld').checked||reducedMotion.matches){if(passage?.live&&!passage.switched)passage=null;return}
  if(passage)return;
- const mood=liveMood(city);
+ const mood=liveMood(city),stay=clock-city.changed;
  if(clock-s.audible>2){city.candidate=city.lastChoice=null;return}
- if(city.candidate!==mood){
-  city.candidate=mood;city.steady=clock;return
- }
- if(chosen||clock-city.steady<6||clock-city.changed<22)return;
- if(city.lastChoice===mood&&clock<city.reviewAt)return;
+ if(city.candidate!==mood){city.candidate=mood;city.steady=clock}
+ // A fitting world lasts about a minute and a half. A clear change in the music
+ // may end an unsuitable visit sooner; flickering moods cannot hold it forever.
+ const fit=liveFits[keyOfScene(city.current)]?.[mood]??1.5;
+ if(chosen||stay<40||clock-city.steady<6&&stay<115)return;
+ if(stay<(city.reviewAt??95)&&fit>=1.5)return;
+ if(stay<65&&fit>=1)return;
+ markVisit(city.current);
  const target=chooseLiveScene(mood,city.current,Math.random(),city);
- city.lastChoice=mood;city.reviewAt=clock+55;
- // Sometimes the far door opens straight onto a world's second road.
- if(target!==city.current)openPassage(target,{live:true,to:target==='river'?1:target!=='city'&&Math.random()<.25?1:0})
+ city.lastChoice=mood;city.reviewAt=80+30*Math.random();
+ markVisit(target);
+ // The far door often opens straight onto a world's second road.
+ openPassage(target,{live:true,to:target==='river'?1:target!=='city'&&Math.random()<.4?1:0})
 }
 function updateLiveCity(s,dt,high){
  const city=s.city;
