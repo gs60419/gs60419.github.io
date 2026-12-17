@@ -1359,7 +1359,7 @@ const englishLabels={
  "稻浪小路": "Ricefield Lane",
  "溪畔小路": "Brookside Lane",
  "❀　稻浪慢行 · 慢歌與風": "❀ Slow Fields · Ballads and breeze",
- "鄉間小路，車速放慢，適合慢歌。dreamcore 由午後、夕陽推進到星空與螢火蟲": "Country lane at a slower pace for ballads. Dreamcore moves from afternoon through sunset to stars and fireflies",
+ "鄉間小路，適合抒情歌。dreamcore 由午後、夕陽推進到星空與螢火蟲": "Country lane for ballads. Dreamcore moves from afternoon through sunset to stars and fireflies",
  "安可環線": "Encore Loop",
  "無飄落物": "Nothing falling",
  "乾冰": "Dry ice",
@@ -10344,6 +10344,9 @@ function countryAir(){
  c.restore()
 }
 
+// Local speed comes from the song itself. Places grow longer on fast passages,
+// so each chapter keeps roughly the same time on screen at any speed.
+const roadSpeed=z=>110/max(.4,songTime(z+110)-songTime(z)),speedStretch=z=>max(1,min(3.4,roadSpeed(z)/19));
 // Change only the distance curve; the song continues from the same moment.
 function setPace(value){
  if(pace===value)return;
@@ -10873,7 +10876,7 @@ const frontKeys=[
  [1,['#080920','#2a1c62','#a24aa6'],'#b6aee0','#2e2668']];
 const war={stamp:0,last:0,calls:0,step:0,beat:9,detail:1,load:17,tick:0,rest:0,blastRest:0,flyRest:6,cheer:0,drive:0,blasts:[],shots:[],flyers:[],sections:[],source:null};
 const eraOf=r=>{const v=dream+(r-.5)*.15;return v<.29?0:v<.68?1:2};
-const field=340;
+const field=720;
 function trench(z){
  if(war.source!==levels){war.source=levels;war.sections.length=min(war.sections.length,max(0,floor(dist/field)+2))}
  const k=floor(z/field),list=war.sections;
@@ -10884,7 +10887,7 @@ function trench(z){
   list.push(n===0||!list[n-1]&&(mood<.5||n>2&&opened)?1:0)
  }
  const now=list[max(0,k)]??0,before=k>0?list[k-1]:now;
- return before+(now-before)*ease((z-k*field)/44)
+ return before+(now-before)*ease((z-k*field)/60)
 }
 const ground=z=>3.05*trench(z),wallSide=6.25;
 const warPoint=(z,l,h=0)=>project(z,l,h);
@@ -11608,8 +11611,8 @@ function warBoard(z,side,n){
 }
 // Each open world supplies its own road, scenery, air and horn response.
 const worlds={
- country:{pace:.36,rise:.62,routes:['稻浪小路','溪畔小路'],edge:z=>lineRight(z)+.17,lanes:z=>laneExtra(z,0)>.96&&laneExtra(z+34,0)>.96?1:0,sky:countrySky,build:countryWorld,air:countryAir,horn(){land.calls++}},
- front:{pace:.5,label:['時代','Era'],ends:[['中古','未來'],['Medieval','Future']],rise:.45,routes:['衝鋒前線','焦土防線'],edge:()=>5.51,lanes:()=>1,sky:frontSky,build:frontWorld,air:frontAir,horn(){war.calls++}}
+ country:{pace:1,rise:.62,routes:['稻浪小路','溪畔小路'],edge:z=>lineRight(z)+.17,lanes:z=>laneExtra(z,0)>.96&&laneExtra(z+34,0)>.96?1:0,sky:countrySky,build:countryWorld,air:countryAir,horn(){land.calls++}},
+ front:{pace:1,label:['時代','Era'],ends:[['中古','未來'],['Medieval','Future']],rise:.45,routes:['衝鋒前線','焦土防線'],edge:()=>5.51,lanes:()=>1,sky:frontSky,build:frontWorld,air:frontAir,horn(){war.calls++}}
 };
 // An occasional giant rises beyond the skyline. Horn volleys can bring it
 // down; otherwise it withdraws by itself. The slider may change its era.
@@ -12229,7 +12232,7 @@ function hallAir(){
  c.save();c.globalCompositeOperation='multiply';c.globalAlpha=1;const shade=c.createRadialGradient(W/2,H*.4,H*.3,W/2,H*.4,W*.66);shade.addColorStop(0,'#ffffff');shade.addColorStop(1,['#e0d0c0','#cda894','#9a8ea8'][style]);rect(c,0,0,W,H*.8,shade);c.restore();
  c.save();for(let i=0;i<n;i++){const a=seatHash(i,1103),b=seatHash(i,1109),e=seatHash(i,1117),d=5+wrapTo(e*40-dist*.3-t*.4,40),v=wrapTo(a*9+t*(.12+.75*hall.raise)*(.5+b),9)-.4,l=wrapTo(b*32+sin(t*.5+i)*1.4,32)-16,[X,y,s]=foilPoint(l,v,d);if(X<0||X>W||y<0||y>H*.8)continue;c.globalAlpha=ease((45-d)/8)*ease((d-5)/4)*(.3+.6*hall.raise);const r=max(.6,.02*s);c.fillStyle='#fff1c6';c.beginPath();c.arc(X,y,r,0,tau);c.fill();if(i%4===0)glow(c,X,y,r*5+2,'#ffd27c',.6)}c.restore()
 }
-worlds.hall={pace:.42,label:['殿堂','Architecture'],ends:[['海邊神殿','大教堂'],['Seaside temple','Cathedral']],rise:.4,routes:['殘響聖殿','迴聲長廊'],edge:()=>5.51,lanes:()=>1,sky:hallSky,build:hallWorld,air:hallAir,horn(){hall.calls++}};
+worlds.hall={pace:1,label:['殿堂','Architecture'],ends:[['海邊神殿','大教堂'],['Seaside temple','Cathedral']],rise:.4,routes:['殘響聖殿','迴聲長廊'],edge:()=>5.51,lanes:()=>1,sky:hallSky,build:hallWorld,air:hallAir,horn(){hall.calls++}};
 // School days. Quiet passages stay in the corridors; a chorus throws the car
 // out onto the track, the courts or the front yard. The slider moves the clock
 // from a quiet morning to midnight. Nobody appears at any hour.
@@ -12263,12 +12266,12 @@ function planSchool(){
  while(!s.zones.length||s.zones.at(-1).to<dist+420){
   const last=s.zones.at(-1),from=last?last.to:8*floor(dist/8)-16,n=last?last.n+1:0;
   const mood=moodAt(from+120)??seatHash(from/8,1201),out=last?last.out?mood>.62&&!last.again:!(mood<.36&&!last.again):false;
-  let to=from+(out?256:240),type;
+  const k=speedStretch(from);let to=from+32*Math.round((out?256:240)*k/32),type;
   if(out)type=['track','yard','court'][wrapTo((last.tour??-1)+1,3)];
   else{
    type=n%2?'double':'open';
    // End the corridor exactly where the song lifts.
-   const lift=liftBetween(from+96,from+424);if(lift)to=8*Math.round(lift.z/8)
+   const lift=liftBetween(from+96,from+max(424,to-from+168));if(lift)to=8*Math.round(lift.z/8)
   }
   s.zones.push({from,to,type,out,n,side:seatHash(n,1213)<.5?-1:1,again:!!last&&last.out===out,tour:(last?.tour??-1)+(out?1:0),first:!last})
  }
@@ -12800,7 +12803,7 @@ function schoolAir(){
  }
  const ring=max(0,...school.bells.map(b=>1-b.age/.45));if(ring>0&&!still){c.globalAlpha=1;glow(c,W*.5,Y,W*.45,'#fff0b0',.22*ring,H*.4)}c.restore()
 }
-worlds.school={pace:.42,rise:.35,label:['校園時刻','School time'],ends:[['早晨','深夜'],['Morning','Midnight']],routes:['青春走廊','放學後的操場'],edge:()=>5.51,lanes:()=>1,sky:schoolSky,build:schoolWorld,air:schoolAir,horn(){school.calls++}};
+worlds.school={pace:1,rise:.35,label:['校園時刻','School time'],ends:[['早晨','深夜'],['Morning','Midnight']],routes:['青春走廊','放學後的操場'],edge:()=>5.51,lanes:()=>1,sky:schoolSky,build:schoolWorld,air:schoolAir,horn(){school.calls++}};
 // A role-playing adventure drawn on a coarse pixel grid. Every beat is one
 // party turn, the horn casts a spell, and the song's lift becomes a boss fight.
 // The slider moves from the starting meadow to the dark lord's land.
@@ -13080,7 +13083,7 @@ function awardPrize(){
  if(!reducedMotion.matches)for(let i=0;i<14+e.rank*8;i++)q.fx.push({type:'bit',age:0,life:.9,z:dist+26,l:0,h:2.4,a:PI*(.15+.7*Math.random()),b:4+6*Math.random(),color:i%3?rarity[e.rank][1]:'#ffffff',big:1.3})
 }
 function tuneChest(dt,beat,calls){
- const q=quest,e=q.event,next=q.zones.find(v=>v.type==='boss'&&!v.done&&v.to>dist+30),room=next?next.from-dist:999;
+ const q=quest,e=q.event,next=q.zones.find(v=>v.type==='boss'&&!v.done&&v.to>dist+30),room=next?next.from-dist:1e5;
  q.gather+=((e?1:0)-q.gather)*(1-exp(-dt*3));
  if(!e){if(running&&!q.boss)q.eventWait-=dt;if(q.eventWait<0&&!q.boss&&questZone(dist+30).type!=='boss'&&room>q.v*18+40&&q.win>3){startChest();q.eventWait=40+45*Math.random()}return}
  e.age+=dt;e.t+=dt;e.flash=max(0,e.flash-dt);e.idle=beat?0:(e.idle??0)+dt;const tick=beat||e.idle>1.1;if(tick)e.idle=0;
@@ -13128,9 +13131,9 @@ function planQuest(){
    type=['village','field','bridge','dungeon','sky','airship','sea','map','clock',...(n>5&&n-(q.used.glitch??-9)>9?['glitch']:[])].filter(v=>v!==last.type).sort((u,v)=>order(u)-order(v))[0]
   }
   q.used[type]=n;
-  let to=from+questSets[type].long,lead=false;
+  let to=from+8*Math.round(questSets[type].long*speedStretch(from)/8),lead=false;
   // The road into a boss fight ends exactly where the song lifts.
-  if(type!=='boss'){const lift=liftBetween(from+96,from+424);if(lift){to=8*Math.round(lift.z/8);lead=true}}
+  if(type!=='boss'){const lift=liftBetween(from+96,from+max(424,to-from+168));if(lift){to=8*Math.round(lift.z/8);lead=true}}
   q.zones.push({from,to,type,n,lead,side:seatHash(n,1511)<.5?-1:1})
  }
 }
@@ -13707,7 +13710,7 @@ function pixelAir(){
  if(q.win<2.6){const a=min(1,q.win*4,(2.6-q.win)*3),y=(narrow?82:h*.22)-(1-a)*10;word('VICTORY!',w/2,y,'#ffe36a',3,true);word('LEVEL UP!',w/2,y+25,'#8af0a0',2,true)}
  c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=false;c.drawImage(g.canvas,0,0,w*P,h*P);c.restore()
 }
-worlds.pixel={pace:.42,rise:.45,label:['冒險章節','Chapter'],ends:[['新手村','魔王城'],['First village','Dark castle']],routes:['勇者之路','魔王城前哨'],edge:()=>5.51,lanes:()=>1,sky:pixelSky,build:pixelWorld,air:pixelAir,horn(){quest.calls++}};
+worlds.pixel={pace:1,rise:.45,label:['冒險章節','Chapter'],ends:[['新手村','魔王城'],['First village','Dark castle']],routes:['勇者之路','魔王城前哨'],edge:()=>5.51,lanes:()=>1,sky:pixelSky,build:pixelWorld,air:pixelAir,horn(){quest.calls++}};
 // A quiet voyage on a ribbon of light. The slider travels from the orbit of a
 // blue world, past ringed planets and a sea of constellations, to a galaxy.
 // Long voices breathe through the nebulae; beats only run softly down the road.
@@ -13975,7 +13978,7 @@ function paintCometTail(g){
 // The metro event becomes a bright visitor crossing high above the ribbon.
 // Its position follows the same song clock, so every replay keeps the moment.
 function crossingComet(z){
- const gap=z-dist;if(gap<3||gap>395)return;const way=z%8?1:-1,speed=23,center=(clock-songTime(z-105))*speed,size=1+.35*seatHash(z,9981),[X,B,s]=project(z),long=92*size,height=u=>12.5+3.4*sin(u*.016+z)-.0016*u*u*.12;if(center<-170||center-long>190)return;const list=cosmosLater('comet',1024,384,paintCometTail);if(!list)return;
+ const gap=z-dist;if(gap<3||gap>395)return;const way=z%8?1:-1,{time,scale}=cometMeeting(z),speed=23*scale,center=(clock-time)*speed,size=(1+.35*seatHash(z,9981))*scale**.6,[X,B,s]=project(z),long=92*size,height=u=>12.5+3.4*sin(u*.016+z)-.0016*u*u*.12;if(center<-170*scale||center-long>190*scale)return;const list=cosmosLater('comet',1024,384,paintCometTail);if(!list)return;
  const y=B-height(center)*s,head=X+center*way*s,fade=ease((395-gap)/90)*ease((gap-3)/14)*cosmosFade(list),still=reducedMotion.matches,t=still?0:clock,near=exp(-((center/34)**2));cosmos.flare=max(cosmos.flare,.3*near);
  c.save();c.globalCompositeOperation='lighter';
  // A trail of fine ice keeps shining after the head has passed.
@@ -13987,12 +13990,15 @@ function crossingComet(z){
  // The ribbon below receives a short, moving pool of its light.
  if(abs(center)<60){const l=center*way,[u,v,q]=project(z,max(-5.8,min(5.8,l)));c.save();c.globalCompositeOperation='lighter';c.globalAlpha=fade*near;glow(c,u,v,15*q,'#bfe8ff',.75,3.2*q);glow(c,u,v,6*q,'#fff4dc',.7,1.3*q);c.restore()}
 }
+// The meeting point moves further ahead on fast passages. A comet therefore
+// crosses the windscreen well before the car arrives beneath it.
+function cometMeeting(z){const reach=max(105,min(260,roadSpeed(z-105)*2.3));return {time:songTime(z-reach),scale:reach/105}}
 // Crossings alternate between one great comet and a loose flock of small ones.
 const cometFlock=17,flockCrossing=n=>!!((n+(journeySeed&1))&1);
 function flockComet(z,i){
  const r=k=>seatHash(z+i*31,9990+k),place=z+(i?r(0)*70-18:0),gap=place-dist;if(gap<3||gap>395)return;const list=cosmosLater('comet',1024,384,paintCometTail);if(!list)return;
- const way=z%8?1:-1,still=reducedMotion.matches,t=still?0:clock,big=i?.16+.2*r(1)**2:.46,long=92*big,lag=i?8+74*r(2)**1.15:0,center=(clock-songTime(z-105))*(25+(i?2.4*(r(3)-.5):0))-lag+14;if(center<-170||center-long>170)return;
- const [X,B,s]=project(place),wave=u=>(i?9+14*r(4):15)-.1*u+1.1*sin(u*.035+i*1.7)+.5*sin(t*.9+i*2.1),x=X+center*way*s,y=B-wave(center)*s,slope=(wave(center+2)-wave(center-2))/4,fade=ease((395-gap)/90)*ease((gap-3)/14)*cosmosFade(list),tint=['#8fd4ff','#ffb4e2','#9affdc','#ffe0a4','#c4b0ff'][i%5],k=long*s/900;
+ const way=z%8?1:-1,still=reducedMotion.matches,t=still?0:clock,{time,scale}=cometMeeting(z),big=(i?.16+.2*r(1)**2:.46)*scale**.6,long=92*big,lag=(i?8+74*r(2)**1.15:0)*scale,center=((clock-time)*(25+(i?2.4*(r(3)-.5):0))+14)*scale-lag;if(center<-170*scale||center-long>170*scale)return;
+ const [X,B,s]=project(place),wave=u=>(i?9+14*r(4):15)*scale**.5-.1*u/scale+1.1*sin(u*.035+i*1.7)+.5*sin(t*.9+i*2.1),x=X+center*way*s,y=B-wave(center)*s,slope=(wave(center+2)-wave(center-2))/4,fade=ease((395-gap)/90)*ease((gap-3)/14)*cosmosFade(list),tint=['#8fd4ff','#ffb4e2','#9affdc','#ffe0a4','#c4b0ff'][i%5],k=long*s/900;
  if(x<-60-long*s||x>W+60+long*s)return;cosmos.flare=max(cosmos.flare,.14*exp(-((center/40)**2)));
  c.save();c.globalCompositeOperation='lighter';c.translate(x,y);c.save();c.scale(way,1);c.rotate(-Math.atan(slope));c.scale(k,k*1.25);c.globalAlpha=fade*(.88+.12*sin(t*2.3+i));c.drawImage(levelFor(list,1/k),-960,-232,1024,384);c.restore();
  c.globalAlpha=fade*(.85+.15*sin(t*3.1+i*1.9));const q=s*(.45+big);glow(c,0,0,5.2*q,tint,.6);glow(c,0,0,1.8*q,'#ffffff',1);
@@ -14021,7 +14027,7 @@ function cosmosWorld(items){
   for(const [from,side] of [[event.rail,1],[event.opposite.rail,-1]]){const v=from&&dist>from-5&&companionComet(from,side);if(v)items.push([dist+max(2.3,v.ahead),()=>drawCompanion(from,side),false,side<0])}
  }
  if(adFiles.length)for(let n=floor(dist/150);n*150+70<dist+260;n++){const z=n*150+70;if(z>dist+5)items.push([z,()=>starFrame(z,n%2?1:-1,n),false,n%2===0])}
- const lift=liftBetween(dist-10,dist+330);if(lift&&lift.z>dist+2)items.push([lift.z,()=>starGate(lift.z,floor(lift.z/10),true)]);for(let n=floor(dist/440);n*440+260<dist+310;n++){const z=n*440+260;if(z>dist+2&&(!lift||abs(lift.z-z)>120))items.push([z,()=>starGate(z,n,false)])}
+ const lift=liftBetween(dist-10,dist+330);if(lift&&lift.z>dist+2)items.push([lift.z,()=>starGate(lift.z,floor(lift.z/10),true)]);for(let n=floor(dist/880);n*880+260<dist+310;n++){const z=n*880+260;if(z>dist+2&&(!lift||abs(lift.z-z)>120))items.push([z,()=>starGate(z,n,false)])}
 }
 function stockCosmos(){
  cosmosStock++;advanceCosmos();if(cosmosStock%20||cosmosJobs.size)return;
@@ -14036,7 +14042,7 @@ function cosmosAir(){
  // Dust close to the windscreen gives the quiet sky a sense of travel.
  c.save();for(let i=0;i<n;i++){const a=seatHash(i,9971),b=seatHash(i,9973),e=seatHash(i,9977),d=3+wrapTo(e*70-dist*.8-t*.6,70),l=(b-.5)*56+.8*sin(t*.2+i),h=(a-.42)*30,[X,y,s]=foilPoint(l,h,d);if(abs(l)<6.3&&h<4&&h>-2||X<0||X>W||y<0||y>H*.86)continue;const r=max(.5,.018*s);c.globalAlpha=ease((73-d)/14)*ease((d-3)/5)*(.4+.6*cosmos.air+.2*b);c.fillStyle=i%4?'#eaf2ff':spectral(b);c.beginPath();c.arc(X,y,r,0,tau);c.fill();if(i%5===0)glow(c,X,y,r*6+1,spectral(b),.7)}c.restore()
 }
-worlds.cosmos={pace:.3,rise:1.15,dry:true,label:['航行深度','Voyage'],ends:[['藍色行星','銀河之心'],['Blue planet','Galactic heart']],routes:['星河之路','永夜航線'],edge:()=>5.1,lanes:()=>1,sky:cosmosSky,build:cosmosWorld,air:cosmosAir,horn(){cosmos.calls++}};
+worlds.cosmos={pace:1,rise:1.15,dry:true,label:['航行深度','Voyage'],ends:[['藍色行星','銀河之心'],['Blue planet','Galactic heart']],routes:['星河之路','永夜航線'],edge:()=>5.1,lanes:()=>1,sky:cosmosSky,build:cosmosWorld,air:cosmosAir,horn(){cosmos.calls++}};
 function frame(){
  if(document.hidden){requestAnimationFrame(frame);return}
  if(graphicsSuspended){requestAnimationFrame(frame);return}
@@ -14267,7 +14273,7 @@ function frame(){
 const sceneCatalog={
  version:1,
  fields:{
-  scene:{city:'市區高架',river:'河濱高架',future:'未來城市，預設正午與 Frutiger Aero',doodle:'塗鴉公路',concert:'演唱會，固定深夜，兩側觀眾隨節拍跳動。dreamcore 提高時出現舞台探照燈、欄杆燈泡與紅地毯。rain 為亮片，storm 加彩帶，thunder 為彩帶禮炮，typhoon 為彩帶風暴',country:'鄉間小路，車速放慢，適合慢歌。dreamcore 由午後、夕陽推進到星空與螢火蟲',front:'戰場，壕溝與平原交替，部隊伴隨衝鋒。dreamcore 由中古騎兵、世界大戰推進到未來機甲',hall:'隨音樂復原的長廊，適合古典與史詩。dreamcore 由海邊神殿、宮廷推進到大教堂',school:'校園，走廊與操場、球場、校門交替，適合青春與校園歌曲。dreamcore 由早晨、放學黃昏推進到無人的夜晚',pixel:'像素 RPG，村莊、原野、地下城、天空、飛空艇、海底、世界地圖、機關塔等場景交替，隊伍隨節拍攻擊，副歌對上首領戰，途中隨機遇到寶箱。dreamcore 由新手村推進到魔王城',cosmos:'大宇宙，漂浮的光之路經過行星、恆星、星雲與連線星座，適合新世紀、恩雅、氛圍與慢歌。rain 變成流星雨，metro 為橫越上空的大彗星或彗星群，rail 為並行彗星。dreamcore 由藍色行星軌道航向銀河之心'},
+  scene:{city:'市區高架',river:'河濱高架',future:'未來城市，預設正午與 Frutiger Aero',doodle:'塗鴉公路',concert:'演唱會，固定深夜，兩側觀眾隨節拍跳動。dreamcore 提高時出現舞台探照燈、欄杆燈泡與紅地毯。rain 為亮片，storm 加彩帶，thunder 為彩帶禮炮，typhoon 為彩帶風暴',country:'鄉間小路，適合抒情歌。dreamcore 由午後、夕陽推進到星空與螢火蟲',front:'戰場，壕溝與平原交替，部隊伴隨衝鋒。dreamcore 由中古騎兵、世界大戰推進到未來機甲',hall:'隨音樂復原的長廊，適合古典與史詩。dreamcore 由海邊神殿、宮廷推進到大教堂',school:'校園，走廊與操場、球場、校門交替，適合青春與校園歌曲。dreamcore 由早晨、放學黃昏推進到無人的夜晚',pixel:'像素 RPG，村莊、原野、地下城、天空、飛空艇、海底、世界地圖、機關塔等場景交替，隊伍隨節拍攻擊，副歌對上首領戰，途中隨機遇到寶箱。dreamcore 由新手村推進到魔王城',cosmos:'大宇宙，漂浮的光之路經過行星、恆星、星雲與連線星座，適合新世紀、恩雅、氛圍與慢歌。rain 變成流星雨，metro 為橫越上空的大彗星或彗星群，rail 為並行彗星。dreamcore 由藍色行星軌道航向銀河之心'},
   time:{noon:'正午',night:'深夜'},
   style:{aero:'Frutiger Aero，泡泡、玻璃光澤與水舞',classic:'原色，無泡泡與水舞'},
   road:{crystal:'半透明水晶路面與發光導引線',asphalt:'柏油路面'},
