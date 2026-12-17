@@ -3786,9 +3786,12 @@ function dreamLens(){
  rect(c,dx,dy,W,H,grain);
  c.restore()
 }
+// The pixel world may use a denser canvas, because its cells hide no blur.
+var finePixels=false;
+function viewDensity(){return min(finePixels?2:1.6,devicePixelRatio)}
 function sky(){
  W=innerWidth;H=innerHeight;F=min(W*.76,H*1.35);Y=H*.438;
- let d=min(1.6,devicePixelRatio);c.canvas.width=W*d;c.canvas.height=H*d;c.scale(d,d);
+ let d=viewDensity();c.canvas.width=W*d;c.canvas.height=H*d;c.scale(d,d);
  seed=33;let g=surface(W*2,H);bg=g.canvas;
  rect(g,0,0,W*2,H,grad(g,0,Y*1.3,'#010105','#02040b','#060e1c','#101d2e','#060b14'));
  for(let i=0;i<W*.85;i++)rect(g,rand()*2*W,rand()*Y,rand()*1.3,1,'#a8c5ed45');
@@ -12807,16 +12810,17 @@ const pixelKeys=[
  [.72,['#392a78','#a24a92','#ff8f6c'],'#cf9fc0','#5c3a72'],
  [1,['#0c0620','#3a1048','#a82a48'],'#b196cc','#2a1238']];
 const quest={stamp:0,last:0,seen:-1e9,v:14,step:0,beat:9,calls:0,cast:0,zones:[],source:null,mobs:[],spawn:0,fx:[],opened:new Map(),acts:[9,9,9,9],boss:null,level:1,gold:0,power:0,items:[],event:null,eventWait:22,safe:0,gather:0,bossClock:0,bossDue:85,used:{},title:null,zone:null,win:9};
-const pixelSize=()=>max(2,Math.round(min(H/230,W/165)));
+// Cells cover whole device pixels, so every display scale keeps crisp squares.
+const pixelSize=()=>{const d=viewDensity();return max(2,Math.round(min(H/350,W/215)*d))/d};
 const questHalf={village:7.4,field:7.4,bridge:8.4,dungeon:8.8,boss:9};
 const biomeAt=r=>{const v=dream+(r-.5)*.08;return v<.33?0:v<.7?1:2};
 // Sprites are painted cell by cell, outlined, then cached for the hour.
 // Colours that start with * keep their own light at night.
 const pixelArt={},pixelTints=new Map();
 let pixelTintKey='';
-function drawArt(w,h,paint,edge='#221a33'){
+function drawArt(w,h,paint,edge='#221a33',drop=0){
  const grid=new Array(w*h).fill(null);let mirror=false;
- const set=(x,y,color)=>{x=floor(x);y=floor(y);if(y<0||y>=h)return;if(x>=0&&x<w)grid[y*w+x]=color;if(mirror&&w-1-x>=0&&w-1-x<w)grid[y*w+w-1-x]=color};
+ const set=(x,y,color)=>{x=floor(x);y=floor(y)+drop;if(y<0||y>=h)return;if(x>=0&&x<w)grid[y*w+x]=color;if(mirror&&w-1-x>=0&&w-1-x<w)grid[y*w+w-1-x]=color};
  const tool={
   r(x,y,a,b,color){for(let j=0;j<b;j++)for(let i=0;i<a;i++)set(x+i,y+j,color)},
   o(x,y,a,b,color,shade,light){for(let j=floor(y-b);j<=y+b;j++)for(let i=floor(x-a);i<=x+a;i++){const u=(i+.5-x)/a,v=(j+.5-y)/b;if(u*u+v*v>1)continue;const t=u*.55+v;set(i,j,shade&&(t>.62||t>.35&&(i+j)%2)?shade:light&&t<-.62?light:color)}},
@@ -12833,10 +12837,19 @@ function drawArt(w,h,paint,edge='#221a33'){
  }
  return {w:w+2,h:h+2,base:base.canvas,glow:glowing.canvas}
 }
+// Sprites gain finer steps along their diagonals. Each cell becomes four, and a
+// corner follows its neighbours when both sides agree on a colour.
+function refineArt(art){
+ const w=art.w,h=art.h,a=art.base.getContext('2d').getImageData(0,0,w,h),b=art.glow.getContext('2d').getImageData(0,0,w,h),A=new Uint32Array(a.data.buffer),B=new Uint32Array(b.data.buffer),n=w*h,key=new Float64Array(n);for(let i=0;i<n;i++)key[i]=B[i]?B[i]+4294967296:A[i];
+ const base=surface(w*2,h*2),glowing=surface(w*2,h*2),p=base.createImageData(w*2,h*2),q=glowing.createImageData(w*2,h*2),P=new Uint32Array(p.data.buffer),Q=new Uint32Array(q.data.buffer);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,e=i,u=y?i-w:i,d=y<h-1?i+w:i,l=x?i-1:i,r=x<w-1?i+1:i,U=key[u],D=key[d],L=key[l],R=key[r],split=U!==D&&L!==R,pick=[split&&L===U?l:e,split&&U===R?r:e,split&&L===D?l:e,split&&D===R?r:e];for(let k=0;k<4;k++){const o=(y*2+(k>>1))*w*2+x*2+(k&1);P[o]=A[pick[k]];Q[o]=B[pick[k]]}}
+ base.putImageData(p,0,0);glowing.putImageData(q,0,0);return {w:w*2,h:h*2,base:base.canvas,glow:glowing.canvas}
+}
+const fineArt={};
 function sprite(name,flash=false,haze=0){
  const age=land.key+questHaze;if(pixelTintKey!==age){pixelTintKey=age;pixelTints.clear()}
  const key=name+(flash?'!':haze);let v=pixelTints.get(key);if(v)return v;
- const [kind,...rest]=name.split(':'),art=pixelArt[name]??=artists[kind](...rest.map(Number)),g=surface(art.w,art.h);
+ const [kind,...rest]=name.split(':'),art=fineArt[name]??=(()=>{let v=refineArt(pixelArt[name]??=artists[kind](...rest.map(Number)));if(v.w<120)v=refineArt(v);return v})(),g=surface(art.w,art.h);
  g.drawImage(art.base,0,0);g.globalCompositeOperation='source-atop';
  if(flash){g.drawImage(art.glow,0,0);g.fillStyle=bossKind.includes(kind)?'#ffffff70':'#ffffffd0';g.fillRect(0,0,art.w,art.h);g.globalCompositeOperation='source-over';g.drawImage(art.glow,0,0)}
  else{
@@ -13343,13 +13356,13 @@ Object.assign(artists,{
   t.o(10,8,5.6,5.6,...skin);t.o(10,4.6,6.2,4,hair[0],hair[1],blendColor(hair[0].slice(1),'ffffff',.35));t.r(4,5,2,girl?10:4,hair[0]);t.r(14,5,2,girl?10:4,hair[1]);if(girl&&n%4===0){t.r(3,2,14,2,'#f4e2c0');t.o(10,1.5,4,2.4,'#f4e2c0','#d4b888')}if(!girl&&n%4===1){t.o(10,2.4,6.4,3,'#8a5c34','#64402a');t.r(3,4,14,1,'#b07a44')}
   t.r(7,8,2,2,'#2c2038');t.r(12,8,2,2,'#2c2038');t.r(8,8,1,1,'#fff');t.r(13,8,1,1,'#fff');t.r(6,10,2,1,'#f09a8a');t.r(13,10,2,1,'#f09a8a');t.r(9,11,3,1,'#a85448')
  }),
- tree:(n,k)=>drawArt(50,58,t=>{
+ tree:(n,k)=>drawArt(50,64,t=>{
   const bark=n===2?['#5c4468','#3c2c4c','#80648c']:['#80563a','#583828','#a87a50'];
   t.p([[21,30],[29,30],[30,50],[35,57],[15,57],[20,50]],bark[0],bark[1]);t.r(27,32,2,22,bark[2]);t.r(21,34,2,20,bark[1]);t.r(24,40,1,12,bark[1]);t.p([[23,36],[13,27],[15,25],[25,33]],bark[0]);t.p([[27,34],[37,25],[39,27],[28,38]],bark[0]);
   if(n===2&&!k){for(const [x,y,u,v] of [[24,32,10,10],[25,32,38,8],[14,20,5,14],[34,17,44,14],[25,30,25,3],[25,16,31,6]])t.p([[x,y],[x+3,y],[u+1,v],[u,v]],bark[0]);leafMass(t,12,12,9,7,leafTones[2],2633,12);leafMass(t,37,12,10,8,leafTones[2],2647,14);leafMass(t,25,6,8,6,leafTones[2],2657,10)}
-  else{leafMass(t,14,24,13,10,leafTones[n],2659+k,24);leafMass(t,36,23,13,10,leafTones[n],2663+k,24);leafMass(t,25,14,17,13.5,leafTones[n],2671+k,42)}
+  else{leafMass(t,14,24,13,10,leafTones[n],2659+k,24);leafMass(t,36,23,13,10,leafTones[n],2663+k,24);leafMass(t,25,14,17,13.5,leafTones[n],2671+k,42);leafMass(t,24,3.5,9,6,leafTones[n],2687,16)}
   for(let i=0;i<(k?15:n===2?9:0);i++){const x=7+seatHash(i,2677)*36,y=6+seatHash(i,2683)*24;if(n===2)t.r(x,y,2,2,'*#ff9aec');else if(n===1)t.r(x,y,2,2,'#fff0a8');else{t.r(x,y,3,3,'#e2463e');t.r(x+1,y,1,1,'#ffb0a0')}}
- }),
+ },undefined,6),
  pine:n=>drawArt(38,62,t=>{const a=[['#164a3a','#1f6446','#2f8452','#56a862','#9ad88a'],['#6c5420','#927428','#bc9636','#e0bc50','#fbe48c'],['#160f28','#271a40','#3b2858','#58407c','#8a68b0']][n];t.r(16,50,6,12,n===2?'#4a3858':'#74492e');t.r(20,50,2,12,n===2?'#64507a':'#9a6a42');t.r(16,50,2,12,n===2?'#302440':'#4e3020');
   for(let j=5;j>=0;j--){const top=j*8.2,w=5.5+j*2.7,low=top+14;t.p([[19,top],[19+w,low],[19-w,low]],a[1],a[0]);for(let i=-floor(w/3);i<=floor(w/3);i++){const x=19+i*3,y=low-1-abs(i)*.4+(i&1);t.p([[x-2.4,y-4],[x+2.4,y-4],[x,y+2.5]],i>0?a[2]:a[1]);if(i>=0)t.r(x,y-4,2,2,a[3])}for(let i=0;i<5+j*2;i++){const u=seatHash(i+j*9,2689),v=seatHash(i+j*9,2693);const y=top+3+v*9;t.r(19+(u-.4)*w*(y-top)/13,y,2,1,a[u>.5?3:2])}t.r(20,top+1,2,4,a[4])}
   if(n===2)for(const [x,y] of [[18,12],[11,30],[25,39],[15,46]])t.r(x,y,2,2,'*#ff5a8a')}),
@@ -13452,7 +13465,7 @@ Object.assign(artists,{
 });
 surfaces.mapway=b=>{const t=surfacePainter(112,128),g=meadow[b],d=trail[b];t.blend([g[1],g[2],g[2],g[3]],32,2819);for(let j=0;j<4;j++){for(let x=0;x<112;x+=3)t.r(x,j*32,2,1,g[0]);for(let y=0;y<32;y+=3)for(const x of [28,84])t.r(x,j*32+y,1,2,g[0]);t.r(50,j*32+6,12,18,b===2?'*#c8641e':'#a83a34');t.r(51,j*32+6,10,16,b===2?'*#ffb04a':'#e05a48');t.r(51,j*32+6,10,2,b===2?'*#ffe08a':'#ff9a80')}for(const x of [0,108])for(let y=0;y<128;y++){t.r(x,y,4,1,d[2]);t.r(x?x:3,y,1,1,d[0]);if(dither(x,y)<.3)t.r(x+1,y,2,1,d[3])}for(let i=0;i<50;i++){const x=6+seatHash(i,2833)*96,y=seatHash(i,2837)*128;if(abs(x-56)<10)continue;t.r(x,y,1,3,g[0]);t.r(x+2,y+1,1,2,g[3])}return t.done()};
 // Far rows use averaged copies, which stops small stones from flickering.
-function clearPixelPictures(){surfaceArt.clear();surfaceTints.clear();pixelTints.clear();skyPieces.clear();wordCache.clear();for(const k in pixelArt)delete pixelArt[k];skyPicture=bloomSmall=bloomWide=pixelBuffer=null;skyPictureKey=skyHour=surfaceKey=pixelTintKey='';skyBuilt=-1e9}
+function clearPixelPictures(){surfaceArt.clear();surfaceTints.clear();pixelTints.clear();skyPieces.clear();wordCache.clear();for(const k in pixelArt)delete pixelArt[k];for(const k in fineArt)delete fineArt[k];skyPicture=bloomSmall=bloomWide=pixelBuffer=null;skyPictureKey=skyHour=surfaceKey=pixelTintKey='';skyBuilt=-1e9}
 const stockNames=['cobble','wild','trail','plank','water','stone','wall','cloudway','deck','seabed','mosaic','mapway','iron','arena'];
 function stockSurfaces(){
  const b=biomeAt(.5);for(const name of stockNames)if(!surfaceArt.has(name+b)){surfaceArt.set(name+b,surfaces[name](b));return}
@@ -13690,7 +13703,7 @@ function pixelAir(){
  const e=q.event;
  if(e?.phase==='fight'){const a=min(110,floor(w*.4)),x=floor(w/2-a/2),y=narrow?63:8;word('MIMIC',w/2,y-2,'#ffb0a0',1,true);frame(x,y+6,a,9);rect(g,x+3,y+9,a-6,3,'#10122c');rect(g,x+3,y+9,Math.round((a-6)*max(0,e.hp)),3,e.hp>.5?'#62e07a':e.hp>.22?'#ffd23e':'#ff4a4a')}
  if(e?.phase==='prize'&&e.t>.45){const a=min(1,(e.t-.45)*5,(4.2-e.t)*3),y=(narrow?70:h*.12)-(1-a)*8;word(rarity[e.rank][0],w/2,y,rarity[e.rank][1],1,true);word(treasures[e.prize][0],w/2,y+9,'#ffffff',2,true)}
- if(q.title&&q.win>=2.6&&e?.phase!=='prize'){const v=q.title,a=min(1,v.age*4,(3.2-v.age)*3),size=2;if(a>.05){const y=floor((narrow?82:h*.2)-(1-a)*10);word(v.text,w/2,y,v.boss?'#ff6a5a':'#ffffff',size,true)}}
+ if(q.title&&q.win>=2.6&&e?.phase!=='prize'){const v=q.title,a=min(1,v.age*4,(3.2-v.age)*3),size=w>620?3:2;if(a>.05){const y=floor((narrow?82:h*.2)-(1-a)*10);word(v.text,w/2,y,v.boss?'#ff6a5a':'#ffffff',size,true)}}
  if(q.win<2.6){const a=min(1,q.win*4,(2.6-q.win)*3),y=(narrow?82:h*.22)-(1-a)*10;word('VICTORY!',w/2,y,'#ffe36a',3,true);word('LEVEL UP!',w/2,y+25,'#8af0a0',2,true)}
  c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=false;c.drawImage(g.canvas,0,0,w*P,h*P);c.restore()
 }
@@ -14029,7 +14042,7 @@ function frame(){
  if(graphicsSuspended){requestAnimationFrame(frame);return}
  checkTextures();
  if(graphicsDirty)rebuildGraphics();
- const density=min(1.6,devicePixelRatio);
+ finePixels=openLand===worlds.pixel;const density=viewDensity();if(abs(c.canvas.width-W*density)>1)sky();
  c.setTransform(density,0,0,density,0,0);
  c.globalAlpha=1;c.globalCompositeOperation='source-over';
  frameAds.clear();
