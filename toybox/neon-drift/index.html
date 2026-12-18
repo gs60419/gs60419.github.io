@@ -1769,6 +1769,7 @@ function scoreLighting(power,onset,bass,treble,lag){
   const timbre=(lo*.32+hi*.8)/(local+1e-8)-low*.32-high*.8;
   return makeTone(.5+.68*Math.log2(max(.1,ratio))+timbre+.35*hits/(local+1e-8))
  })
+ return {density,bpm,high}
 }
 // Keep the motion envelopes separate from the lighting and route analysis.
 // Both use the song's beat grid, including on seek and at the loop boundary.
@@ -1986,7 +1987,7 @@ function analyse(b){
  const mean=total/power.length;
  beats=traceBeats(attacks,lag);if(!beats.length)beats=[0];
  const sums=phrases;
- scoreLighting(power,onset,bass,treble,lag);
+ const character=scoreLighting(power,onset,bass,treble,lag);
  phrases=beats.map((t,i)=>{
   const a=Math.round(t*100),b=i+1<beats.length?Math.round(beats[i+1]*100):power.length;
   const value=(sums[b-1]-(sums[a-1]||0))/max(1,b-a);
@@ -2004,7 +2005,9 @@ function analyse(b){
   const relative=max(0,min(1,(v-lo+margin*.5)/(hi-lo+margin)));
   return min(1,.38*v/hi+.62*relative)*min(1,v/(.12*hi))
  })
- driveProfiles.set(b,measureDrive(b,beats))
+ const motion=measureDrive(b,beats);
+ motion.character=character;
+ driveProfiles.set(b,motion)
 }
 const minKmh=70,maxKmh=300;
 let unleashed=true,flight=0,impact=0,highlights=[];
@@ -2623,6 +2626,9 @@ $('liveStart').onclick=async()=>{
    since:clock,stamp:ac.currentTime,audible:-Infinity,peak:.09,level:0,low:0,mid:0,mean:0,
    groove:0,lift:0,build:0,last:-Infinity,period:.5,hits:0,strike:null,beat:null,
    turns:[],nextTurn:joinHeading.z+120,side:1,tones:new Map(),tone:lampTones[0],colorAt:0};
+  if(!sheet&&fileJourney){
+   passage=null;setWorldStyle({});routeScene=null;pendingRoute=null
+  }
   live.city=createLiveCity();
   refreshAutoModes();
   track.addEventListener('ended',()=>{if(live?.track===track)endLive()},{once:true});
@@ -2647,6 +2653,7 @@ function endLive(restore=true){
  anchorDrive();
  live=null;running=false;playIntent=false;
  restoreLiveCity(session.city);
+ if(fileJourney&&!sheet)fileJourney.resume=true;
  refreshAutoModes();
  session.input.disconnect();releaseInput(session.stream);
  updateBackgroundTimer();
@@ -2756,7 +2763,8 @@ function liveWeight(world,mood,now=performance.now()/1000){
 function chooseLiveScene(mood,current,roll=Math.random(),city=live?.city,now=performance.now()/1000){
  // Doodle Road stays a small surprise outside the rotation.
  const lively=city&&city.brightness>.26&&city.bounce>.09&&city.drive>.19&&city.drive<.64;
- const rare=current==='doodle'||clock<(city?.inkReady??0)?0:lively?.05:.03;
+ const cooling=now-(liveVisits.doodle??-Infinity)<600||clock<(city?.inkReady??0);
+ const rare=current==='doodle'||cooling?0:lively?.05:.03;
  if(roll<rare)return 'doodle';
  const here=keyOfScene(current),options=Object.keys(liveFits).filter(world=>world!==here).map(world=>[world,liveWeight(world,mood,now)]);
  let at=(roll-rare)/(1-rare)*options.reduce((sum,v)=>sum+v[1],0),pick=options.at(-1)[0];
@@ -2958,6 +2966,10 @@ async function changeTrack(files,index,direction,play,options={}){
    else analyse(track.audio);
    queuedSeek=null;scrubbing=false;buf=track.audio;setup(file.demoID!==undefined,dist>0,file.palette);
    library=files;songIndex=i;failed=skipped;
+   if(fileJourney&&!sheet&&file.demoID!==undefined){
+    passage=null;setWorldStyle({});routeScene=null;pendingRoute=null
+   }
+   fileJourney=null;refreshAutoModes();
    if(!options.package&&$('petCycle').value==='track')autoPet();
    if(replacing){
     subset=[];usingSubset=false;showText=false;$('search').value='';
@@ -3671,6 +3683,7 @@ function tick(timelineOnly=false){
  // A track may have already looped before switching back to the playlist.
  if(src?.loop===false)clock=min(clock,trackTime+(1+floor(max(0,previousClock-trackTime)/buf.duration))*buf.duration);
  const played=max(0,clock-trackTime);
+ if(src?.loop&&floor(played/buf.duration)>floor(max(0,previousClock-trackTime)/buf.duration))fileJourney=null;
  let t=played%buf.duration,i=0,h=beats.length;
  while(i<h){let m=(i+h)>>1;if(beats[m]<=t)i=m+1;else h=m}
  let a=beats[i-1]??0,b=beats[i]??buf.duration,u=marks[i-1]??0;
@@ -17065,6 +17078,57 @@ function parseScenes(data){
  return {title:typeof data.playlist==='string'?data.playlist.slice(0,64):tr('自訂場景'),defaults,songs,issues:[...issues]}
 }
 let sheet=null,sceneTrack=null,sceneGrid=null,sceneRows=[],sceneIndex=-1,sceneBurst=null;
+let fileJourney=null;
+const fileAuto=()=>!!buf&&library[songIndex]?.demoID===undefined;
+// Compare adjacent musical phrases, ignoring brief hits and the intro/outro.
+function fileSceneBreak(profile){
+ if(buf.duration<=300||!profile?.weight)return null;
+ const from=buf.duration*.3,to=buf.duration*.75;
+ let score=.18,best=null;
+ const w=profile.weight;
+ for(let i=16;i+16<=w.length;i++){
+  if(beats[i]<from||beats[i]>to)continue;
+  let delta=0;
+  for(let k=0;k<16;k++)delta+=w[i+k]-w[i-16+k];
+  delta/=16;
+  if(abs(delta)>score){score=abs(delta);best={at:beats[i],delta}}
+ }
+ for(const drop of profile.drops||[]){
+  if(drop.time>=from&&drop.time<=to&&drop.power>score){
+   score=drop.power;best={at:drop.time,delta:.35}
+  }
+ }
+ // Allow the approach and the first half of the tunnel before the hit.
+ return best&&{at:best.at-5,delta:best.delta}
+}
+function syncFileWorld(){
+ if(live||!running||!fileAuto()||scrubbing||busy||chosen)return;
+ // A skip before the midpoint can redirect the existing tunnel.
+ if(passage&&(passage.switched||fileJourney))return;
+ const profile=driveProfiles.get(buf);
+ const trip=fileJourney??={cue:fileSceneBreak(profile),target:null};
+ const t=songPosition();
+ if(trip.resume&&trip.target){
+  trip.resume=false;
+  baseScene??={};travelTo({scene:trip.target});return
+ }
+ if(trip.target&&(!trip.cue||t<trip.cue.at))return;
+ // Skip missed transitions after a seek or background playback.
+ const cue=trip.cue&&t>=trip.cue.at?trip.cue:null;
+ if(cue){
+  trip.cue=null;
+  if(trip.target&&t>cue.at+6)return
+ }
+ const {density=1,bpm=110,high=.16}=profile?.character||{};
+ const drive=min(1,density/4)*.7+min(1,max(0,(bpm-75)/90))*.3;
+ const sound={drive:drive+(cue?.delta??0),brightness:high,bounce:density/20};
+ const current=worldKey(),now=performance.now()/1000;
+ markVisit(current);
+ const target=chooseLiveScene(liveMood(sound),current,Math.random(),sound,now);
+ markVisit(target);
+ trip.target=target;
+ baseScene??={};travelTo({scene:target})
+}
 let sceneColors=null,baseScene=null,pendingRoute=null,routeScene=null;
 function refreshAutoModes(){
  const city=live?.city,paused=city&&reducedMotion.matches;
@@ -17073,14 +17137,14 @@ function refreshAutoModes(){
   $(id+'Auto').setAttribute('aria-pressed',String(on));
   $(id+'Mode').textContent=text
  };
- const fixed=sheet||city?.manual||!$('liveWorld').checked;
+ const fixed=sheet||city?.manual||(city&&!$('liveWorld').checked);
  for(const card of $('sceneGrid').children){
   card.lastElementChild.textContent=tr(card.dataset.label);
   card.setAttribute('aria-pressed',String(!!sheet?.preset&&sheet.defaults.scene===card.dataset.scene))
  }
  const pauseText=msg('減少動態效果 · 暫停中','Paused · Reduced motion');
  show('scene',!fixed,sheet?(sheet.preset?msg('手動 · ','Manual · ')+tr(sheet.title):msg('歌單編排 · ','Playlist · ')+sheet.title):
-  fixed?msg('手動鎖定','Manual lock'):paused?pauseText:city?msg('LIVE 自動選景','LIVE auto scenes'):msg('遊戲預設','Game default'));
+  fixed?msg('手動鎖定','Manual lock'):paused?pauseText:city?msg('LIVE 自動選景','LIVE auto scenes'):fileAuto()?msg('依歌曲自動選景','Auto scenes by song'):msg('遊戲預設','Game default'));
  const preset=sceneRows[sceneIndex]?.settings.dreamcore;
  const off=!$('liveFilters').checked;
  const heldDream=off||(city?city.holdDream||(!city.followPreset&&preset!==undefined):
@@ -17106,6 +17170,10 @@ $('filterAuto').onclick=()=>{
  $('liveFilters').checked=true;$('liveFilters').onchange()
 };
 $('sceneAuto').onclick=()=>{
+ if(!live&&fileAuto()){
+  if(sheet)setSceneSheet(null);
+  return
+ }
  if(!sheet&&!live?.city.manual&&$('liveWorld').checked)return;
  if(sheet)setSceneSheet(null);
  $('liveWorld').checked=true;
@@ -17230,6 +17298,7 @@ function syncScene(){
    refreshAutoModes()
   }
  }
+ if(!sheet)syncFileWorld();
  if(pendingRoute!==null&&!chosen){route=pendingRoute;pendingRoute=null}
 }
 function setSceneSheet(next){
@@ -17240,6 +17309,7 @@ function setSceneSheet(next){
  }
  baseScene??={};
  $('sceneError').hidden=true;
+ fileJourney=null;
  sheet=next;routeScene=null;sceneTrack=sceneGrid=sceneBurst=null;sceneRows=[];
  $('sceneOff').disabled=!sheet;
  if(!sheet){
