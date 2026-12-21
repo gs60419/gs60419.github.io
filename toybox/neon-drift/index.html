@@ -675,7 +675,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 </div>
 <div id="driveSettings" data-group="drive">
 <strong>行駛模式</strong>
-<div class="row"><button id="normalRide">巡航</button><button id="freeRide">解放</button></div>
+<div class="row"><button id="normalRide">巡航</button><button id="freeRide">飆速</button></div>
 <p id="rideInfo"></p>
 <label><input type="checkbox" id="autoExit" checked>隨機切換主線與支線（30%）</label>
 <label><input type="checkbox" id="motionFX" checked>高速漂浮、光軌與速度線</label>
@@ -861,7 +861,7 @@ body.minimal #petTouch{bottom:0;height:clamp(72px,min(24vw,22vh),228px);filter:d
 <div id="miniLevel" title="輸入音量"><small><span id="miniSource">AUDIO</span><span id="miniValue">0%</span></small><div><b id="miniMask"></b></div></div>
 <button id="restoreUI" aria-label="還原完整介面 (I)" title="還原完整介面 (I)" aria-keyshortcuts="I"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 14h20M8 14v6m8-6v6"/></svg></button>
 </section>
-<section class="cluster"><small>OVERDRIVE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div>
+<section class="cluster"><small>AUTO CRUISE</small><span id="speed">0</span><em>km/h</em><div class="hint" id="distance">0.00 km</div>
 <div id="driverPads" role="group" aria-label="行車控制">
 <button id="leftTurn" title="左方向燈 (Z)" aria-label="左方向燈" aria-keyshortcuts="Z" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 12l10-8v5h10v6H12v5z"/></svg></button>
 <button id="rightTurn" title="右方向燈 (C)" aria-label="右方向燈" aria-keyshortcuts="C" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M22 12L12 4v5H2v6h10v5z"/></svg></button>
@@ -972,7 +972,7 @@ const englishLabels={
  "雷雨閃電跟隨重拍": "Sync lightning to the beat",
  "行駛模式": "Drive mode",
  "巡航": "Cruise",
- "解放": "Overdrive",
+ "飆速": "Turbo",
  "隨機切換主線與支線（30%）": "Random route changes (30%)",
  "E　取消自動轉出": "E  Cancel auto exit",
  "高速漂浮、光軌與速度線": "Float, light trails and speed lines",
@@ -1284,8 +1284,8 @@ const englishLabels={
  "圖片無法讀取，使用內建看板": "Can't read images. Using built-in signs.",
  "晴天": "Sunny",
  "自動 · ": "Auto · ",
- "旋律與高潮倍率相乘，最高約 560 km/h。": "Melody and peak boosts combine for speeds up to about 560 km/h.",
- "平穩巡航，時速 70～300 km/h。": "Steady cruising at 70–300 km/h.",
+ "隨節奏巡航，旋律與高潮會進一步加速。": "Cruise to the beat, with extra speed from melody and musical peaks.",
+ "巡航車速 × 2，不另設速限。": "Twice the cruising speed, with no added speed cap.",
  " 系統已開啟減少動態效果。": " Reduced motion is on.",
  "前方施工": "ROAD WORK",
  "右道封閉": "RIGHT CLOSED",
@@ -2009,8 +2009,10 @@ function analyse(b){
  motion.character=character;
  driveProfiles.set(b,motion)
 }
-const minKmh=70,maxKmh=300;
-let unleashed=true,flight=0,impact=0,highlights=[];
+const minKmh=70;
+let rideScale=1,flight=0,impact=0,highlights=[];
+// Shared by preanalysed songs and LIVE. Only the visual effects saturate.
+const rideKmh=(beat,melody,peak)=>(minKmh+180*beat)*(1+.4*melody)*(1+.6*peak)*rideScale;
 let motionBeats=[],trailStrength=0;
 let lightningBeats=[],lastStrike=null;
 const strikeGap=4.5;
@@ -2048,7 +2050,7 @@ function planAccents(profile,rhythm){
  }
  lightningBeats.sort((a,b)=>a.time-b.time)
 }
-const speedFraction=kmh=>max(0,min(1,(kmh-minKmh)/(maxKmh-minKmh)));
+const speedFraction=kmh=>max(0,min(1,(kmh/rideScale-minKmh)/(300-minKmh)));
 let phrases=[],turns=[];
 let tension=0,sectionCurve=[];
 let pace=1;
@@ -2080,9 +2082,8 @@ function setup(isDemo=false,keepDrive=false,palette='合成波',cursor=0){
  }
  const rhythm=isDemo?levels.map(e=>max(0,min(1,(e-.18)/.53))):profile?.rhythm||levels;
  const base=smooth(rhythm,.21);
- const attack=unleashed?smooth(rhythm,.38):base;
+ const attack=smooth(rhythm,.38);
  const lift=profile?smooth(profile.lift,.53):null;
- const bonus=lift?50:0;
  tension=0;sectionCurve=profile?.tensionCurve||[];
  // A gradual musical build can be prominent even without a sudden volume jump.
  highlights=base.map((v,i)=>{
@@ -2107,17 +2108,12 @@ function setup(isDemo=false,keepDrive=false,palette='合成波',cursor=0){
  planAccents(profile,rhythm);
  impact=trailStrength=0;
  let surge=0;
- velocities=base.map((v,i)=>{
-  if(unleashed){
-   // Carry a phrase accent into the following beats as the bass builds.
-   const release=exp(-(beats[i]-(beats[i-1]??0))/3.2);
-   surge=max(highlights[i],surge*release);
-   const boost=surge*ease((buf.duration-beats[i])/2);
-   return (minKmh+(250-minKmh)*attack[i])*(1+.4*(lift?.[i]||0))*(1+.6*boost)/3.6
-  }
-  const kmh=minKmh+(maxKmh-minKmh-bonus)*v+bonus*(lift?.[i]||0);
-  const extra=min(18,(maxKmh-kmh)*.55)*(sectionCurve[i]||0);
-  return (kmh+extra)/3.6
+ velocities=attack.map((v,i)=>{
+  // Carry a phrase accent into the following beats as the bass builds.
+  const release=exp(-(beats[i]-(beats[i-1]??0))/3.2);
+  surge=max(highlights[i],surge*release);
+  const boost=surge*ease((buf.duration-beats[i])/2);
+  return rideKmh(v,lift?.[i]||0,boost)/3.6
  });
  if(pace!==1)velocities=velocities.map(v=>v*pace);
  velocities.push(velocities[0]);
@@ -2139,7 +2135,7 @@ function setup(isDemo=false,keepDrive=false,palette='合成波',cursor=0){
  resetRoute();
  lane=0;x=0;
  lap=0;dist=clock=offset=0;roads=[];lamps=[];extend();resetTraffic();
- cruise=minKmh/3.6;rush=0;
+ cruise=minKmh*rideScale/3.6;rush=0;
 }
 // The view opens about 176 metres into the bend. Align that point with
 // a sustained rise in energy, leaving room for the straight on either side.
@@ -2189,7 +2185,7 @@ function bend(z){
  return {d,side,heading:side*1.25*(t*t*(3-2*t)-.5)}
 }
 function extend(){
- const ahead=unleashed?820:500;
+ const ahead=820*rideScale;
  if(live)extendLive(dist+ahead+50);
  while(!live&&(!lamps.length||lamps.at(-1).z<dist+ahead+50)){
  let z=trackDistance+lap*lengthM,last=lamps.at(-1)?.z??-50;
@@ -2621,7 +2617,7 @@ $('liveStart').onclick=async()=>{
   clearSeek();
   const position=songPosition();
   bookmark(true);anchorDrive();
-  live={stream,input,meter,track,tab,resume,position,originalRide:unleashed,originalPace:pace,
+  live={stream,input,meter,track,tab,resume,position,originalRide:rideScale,originalPace:pace,
    wave:new Float32Array(meter.fftSize),spectrum:new Uint8Array(meter.frequencyBinCount),
    since:clock,stamp:ac.currentTime,audible:-Infinity,peak:.09,level:0,low:0,mid:0,mean:0,
    groove:0,lift:0,build:0,last:-Infinity,period:.5,hits:0,strike:null,beat:null,
@@ -2662,7 +2658,7 @@ function endLive(restore=true){
  lights.forEach(light=>{light.style.transform='none';light.style.opacity=''});
  $('seek').removeAttribute('aria-valuetext');
  const file=library[songIndex];
- if(buf&&(session.originalRide!==unleashed||session.originalPace!==pace))setup(file.demoID!==undefined,true,file.palette,session.position);
+ if(buf&&(session.originalRide!==rideScale||session.originalPace!==pace))setup(file.demoID!==undefined,true,file.palette,session.position);
  else{
   if(buf)alignSong(session.position);
   lamps=lamps.filter(l=>l.z<dist+140);lap=0;extend()
@@ -2889,8 +2885,7 @@ function liveTick(timelineOnly){
  const swell=ease((s.groove-s.mean-.06)/.32)*ease((s.groove-.28)/.46);
  s.build=follow(s.build,swell,swell>s.build?.5:3);
  tension=min(1,s.build*.72+s.lift*.28);
- const target=unleashed?(70+180*s.groove)*(1+.4*s.lift)*(1+.6*s.build):
-  min(maxKmh,minKmh+(maxKmh-minKmh-50)*s.groove+50*s.lift+16*s.build);
+ const target=rideKmh(s.groove,s.lift,s.build);
  const previous=cruise;
  cruise=follow(cruise,target*pace/3.6,1.1);dist+=(previous+cruise)*dt*.5;
  updateLiveCity(s,dt,high);
@@ -3967,7 +3962,7 @@ function resetRoute(){
  journeySeed=floor(Math.random()*4294967296);events.clear();
  route=0;fork=firstFork;chosen=exitChecked=autoChosen=false;approachX=null;resetRouteScene()
 }
-function exitPreview(){return openLand&&!openLand.branch?0:unleashed?590:430}
+function exitPreview(){return openLand&&!openLand.branch?0:590*rideScale}
 function canChoose(){return !passage&&fork-dist<=exitPreview()&&fork-dist>90}
 function onRamp(){return !openLand&&chosen&&dist>=fork&&dist<fork+linkLength}
 function selectExit(value,automatic){
@@ -6584,15 +6579,15 @@ function dash(){
   const start=PI*.78,sweep=PI*1.44;
   arc(r*1.1,start,start+sweep,1,'#3b4b5c');
   arc(r,start,start+sweep,r*.047,'#253448');
-  const dialKmh=unleashed?600:320,redline=(unleashed?480:270)/dialKmh;
+  const dialKmh=600*rideScale,redline=.8;
   arc(r,start+sweep*redline,start+sweep,r*.043,'#cf6277');
   if(speed>0){
    c.shadowBlur=7;c.shadowColor=accent;
    arc(r,start,start+sweep*speed/dialKmh,r*.05,accent);c.shadowBlur=0
   }
-  const step=unleashed?20:10;
+  const step=20*rideScale;
   for(let j=0;j<=dialKmh;j+=step){
-   const major=j%(unleashed?100:40)===0;
+   const major=j%(100*rideScale)===0;
    const a=start+sweep*j/dialKmh,inner=major?.84:.9;
    line(cx+cos(a)*r*inner,cy+sin(a)*r*inner,cx+cos(a)*r*.955,cy+sin(a)*r*.955,major?1.8:1,j/dialKmh>=redline?'#ff8394':j<=speed?'#80fff0':'#637d96')
   }
@@ -6799,16 +6794,19 @@ function windscreen(cover){
 }
 let extraView=0;
 function refreshRide(){
- $('normalRide').setAttribute('aria-pressed',String(!unleashed));
- $('freeRide').setAttribute('aria-pressed',String(unleashed));
- document.querySelector('.cluster small').textContent=unleashed?'OVERDRIVE':'AUTO CRUISE';
- $('rideInfo').textContent=unleashed?tr('旋律與高潮倍率相乘，最高約 560 km/h。'):tr('平穩巡航，時速 70～300 km/h。');
+ const turbo=rideScale===2;
+ $('normalRide').setAttribute('aria-pressed',String(!turbo));
+ $('freeRide').setAttribute('aria-pressed',String(turbo));
+ document.querySelector('.cluster small').textContent=turbo?'TURBO ×2':'AUTO CRUISE';
+ $('rideInfo').textContent=turbo?tr('巡航車速 × 2，不另設速限。'):tr('隨節奏巡航，旋律與高潮會進一步加速。');
  if(reducedMotion.matches)$('rideInfo').textContent+=tr(' 系統已開啟減少動態效果。');
  for(const id of ['motionFX','shakeFX','lightningFX','suspensionFX','petSpring'])$(id).disabled=reducedMotion.matches
 }
 function setRide(value){
- if(unleashed===value)return;
- unleashed=value;refreshRide();
+ const next=value?2:1;
+ if(rideScale===next)return;
+ cruise*=next/rideScale;
+ rideScale=next;refreshRide();
  if(live||!buf){extend();return}
  // Change the distance curve around the current playhead without restarting audio.
  const file=library[songIndex],cursor=songPosition(),oldOffset=offset;
@@ -7490,7 +7488,7 @@ function suspension(dt,from){
 }
 function moveCamera(dt){
  const enabled=!reducedMotion.matches;
- const speed=unleashed?ease((cruise*3.6-245)/125):0;
+ const speed=ease((cruise*3.6-245)/125);
  const target=enabled&&$('motionFX').checked?speed:0;
  flight+=(target-flight)*(1-exp(-dt*3.4));
  if(!enabled||!$('motionFX').checked)flight=0;
@@ -16739,7 +16737,7 @@ function frame(){
  trafficTime=clock;trafficDist=dist;
  for(let t=elapsed;t>0;t-=1/60)trafficStep(min(t,1/60),player);
  rush+=(speedFraction(cruise*3.6)-rush)*(1-exp(-elapsed*3));
- extraView=unleashed?200:0;
+ extraView=200;
  F=min(W*.76,H*1.35)*(1-.226*rush*(1.65-.65*rush))*(1-(reducedMotion.matches?0:.044*tension+.075*flight));
  blur=running?cruise*rush*(.016+.012*flight):0;
  x+=(lane*laneWidth-x)*(elapsed>0?1-exp(-elapsed*4):.065);
